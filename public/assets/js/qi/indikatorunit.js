@@ -3,6 +3,10 @@ let   indikatorUnitMap  = {};
 
 load();
 
+$(document).on("change", "#indikatorunit-periode", function () {
+    dataindikatorunit();
+});
+
 $(document).on("click", "#assessment-month-tabs [role='tab']", function () {
     $("#assessment-months").attr("data-month", this.dataset.month);
     loadIndikatorUnitSubmit();
@@ -349,7 +353,7 @@ function loadIndikatorUnitSubmit(){
             : data.target_capaian === 'L' ? pencapaian <= target : pencapaian >= target);
         const monthKey = periods[i].month;
         const inputStatus = (data.inputStatuses || {})[monthKey];
-        const canInput = inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
+        const canInput = String(data.can_manage) === "1" && inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
         const statusLabels = {
             unlimited: ['badge-light-success', 'Tanpa batas tanggal'],
             open: ['badge-light-success', 'Masih dibuka'],
@@ -482,10 +486,20 @@ function dataindikatorunit() {
         beforeSend: function () {
             showDataLoading('Menyiapkan indikator unit', 'Memuat indikator, periode penilaian, dan capaian pengukuran.');
 
+            $("#indikatorunit-periode").prop("disabled", true);
+            if ($.fn.DataTable.isDataTable("#dataindikatorunit_table")) {
+                $("#dataindikatorunit_table").DataTable().destroy();
+            }
             $("#resultdataindikatorunit").empty();
         },
         success: function (response) {
             if (response.responseCode !== "00") {
+                if (!$("#uuid").val()) {
+                    initDataTable("#dataindikatorunit_table", "#searchtable", 10, {
+                        language: { emptyTable: "Tidak ada indikator yang dapat diakses untuk periode ini." }
+                    });
+                    return;
+                }
                 Swal.fire({
                     icon             : "info",
                     title            : "No Records Found",
@@ -496,7 +510,7 @@ function dataindikatorunit() {
                 return;
             }
 
-            const result = Array.isArray(response.responseResult) ? response.responseResult : [];
+            let result = Array.isArray(response.responseResult) ? response.responseResult : [];
             indikatorUnitData = result;
 
             let tableResult    = "";
@@ -511,6 +525,11 @@ function dataindikatorunit() {
             if ($("#uuid").length > 0 && $("#uuid").val() !== "") {
                 loadIndikatorUnitSubmit();
                 return;
+            }
+
+            const selectedPeriod = $("#indikatorunit-periode").val();
+            if (selectedPeriod) {
+                result = result.filter(item => String(item.periode_id) === selectedPeriod);
             }
 
             for (var i in result) {
@@ -580,6 +599,10 @@ function dataindikatorunit() {
                 btnaction += "<a href='javascript:void(0);' class='dropdown-item btn btn-sm text-primary indikatorunit-fishbone' data-uuid='"+String(result[i].transaksi_id || "").replace(/&/g,"&amp;").replace(/'/g,"&#39;")+"'><i class='bi bi-diagram-3 text-primary me-4'></i>Fishbone</a>";
                 btnaction += "<a class='dropdown-item btn btn-sm text-primary' href='"+url+"qi/pdsa?indikator_ref_id="+encodeURIComponent(result[i].transaksi_id)+"'><i class='bi bi-arrow-repeat text-primary me-4'></i>Siklus PDSA</a>";
                 
+
+                if (String(result[i].can_manage) !== "1") {
+                    btnaction = "<a class='dropdown-item btn btn-sm text-primary' href='"+url+"qi/indikatorunit?uuid="+encodeURIComponent(result[i].transaksi_id)+"'><i class='bi bi-eye text-primary me-4'></i>Detail penilaian</a>";
+                }
 
                 tableResult += "<tr>";
                 tableResult += "<td class='ps-4'>"+(parseInt(i) + 1)+"</td>";
@@ -654,6 +677,9 @@ function dataindikatorunit() {
 
             $("#resultdataindikatorunit").html(tableResult);
             initDataTable("#dataindikatorunit_table","#searchtable",10);
+        },
+        complete: function () {
+            $("#indikatorunit-periode").prop("disabled", false);
         },
         error: function () {
             Swal.fire({

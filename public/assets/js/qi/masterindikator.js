@@ -1,4 +1,22 @@
 let masterIndicatorRecords = [];
+let masterIndicatorStatus = 'all';
+$.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+    if (settings.nTable.id !== 'datamasterindikator_table' || masterIndicatorStatus === 'all') return true;
+    const row = settings.aoData[dataIndex].nTr;
+    return row && row.dataset.active === masterIndicatorStatus;
+});
+$('#datamasterindikator_table').on('draw.dt.masterIndicatorStatus', function () {
+    const table = $(this).DataTable();
+    const label = {all: 'Semua', '1': 'Aktif', '0': 'Nonaktif'}[masterIndicatorStatus];
+    $('#master-indikator-status-caption').text(label + ' · Menampilkan ' + table.rows({search: 'applied'}).count().toLocaleString('id-ID') + ' dari ' + table.rows().count().toLocaleString('id-ID') + ' indikator.');
+});
+$('#master-indikator-status-options').on('click', '[data-status]', function () {
+    masterIndicatorStatus = this.dataset.status;
+    $('#master-indikator-status-options [data-status]').attr('aria-pressed', 'false');
+    $(this).attr('aria-pressed', 'true');
+    if ($.fn.DataTable.isDataTable('#datamasterindikator_table')) $('#datamasterindikator_table').DataTable().draw();
+});
+
 datamasterindikator();
 
 function finishIndicatorLoading() {
@@ -146,7 +164,7 @@ function datamasterindikator() {
                 btnaction += "<a href='javascript:void(0);' class='dropdown-item btn btn-sm "+(result[i].active === '1' ? 'text-danger' : 'text-success')+"' "+getvariabel+" data-active='"+result[i].active+"' onclick='updateActivation($(this));'><i class='bi "+(result[i].active === '1' ? 'bi-x-circle text-danger' : 'bi-check-circle text-success')+" me-4'></i>"+(result[i].active === '1' ? 'Nonaktifkan' : 'Aktifkan')+"</a>";
                 btnaction += "<a class='dropdown-item btn btn-sm text-primary' data-bs-toggle='modal' data-bs-target='#modal_edit_masterindikator' "+getvariabel+" onclick='getdata($(this));'><i class='bi bi-pencil text-primary me-4'></i>Edit</a>";
 
-                tableResult += "<tr>";
+                tableResult += "<tr data-active='" + result[i].active + "'>";
 
                     tableResult += "<td class='text-end'>"+(parseInt(i) + 1)+"</td>";
                     tableResult += "<td>"+(result[i].indikator_code || "-")+"</td>";
@@ -194,6 +212,9 @@ function datamasterindikator() {
                             tableResult += "</div>";
                         tableResult += "</div>";
                     tableResult += "</td>";
+
+                    const statusActive = String(result[i].active) === "1";
+                    tableResult += "<td><span class='badge " + (statusActive ? "badge-light-success" : "badge-light-danger") + "'>" + (statusActive ? "Aktif" : "Nonaktif") + "</span></td>";
 
                     tableResult += "<td class='text-end'>";
                         tableResult += "<div class='d-inline-flex align-items-center gap-2'>";

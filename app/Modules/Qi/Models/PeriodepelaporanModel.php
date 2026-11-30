@@ -52,6 +52,7 @@ class PeriodepelaporanModel extends Model{
                                 separator ';'
                             )
                             from dt01_qi_indikator_hd x
+                            INNER JOIN dt01_qi_indikator_ms visible_master ON visible_master.indikator_id=x.indikator_id AND visible_master.group_id=x.group_id AND visible_master.org_id=x.org_id AND visible_master.active='1'
                             left join dt01_gen_user_data b
                                 on b.user_id = x.pic
                             where x.active = '1'

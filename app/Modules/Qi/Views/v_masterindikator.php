@@ -6,6 +6,20 @@
         </div>
     </header>
     <div id="master-indikator-feedback" class="alert alert-danger mb-0" role="alert" hidden></div>
+    <section class="app-filter-card" aria-labelledby="master-indikator-status-title">
+        <div class="app-filter-heading">
+            <h2 id="master-indikator-status-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter status indikator</h2>
+            <p>Pilih status untuk menampilkan master indikator aktif atau nonaktif.</p>
+        </div>
+        <div class="app-filter-fields">
+            <div class="app-filter-options" role="group" aria-label="Status master indikator" id="master-indikator-status-options">
+                <button type="button" class="btn btn-sm app-filter-option" data-status="all" aria-pressed="true"><i class="bi bi-grid me-2" aria-hidden="true"></i>Semua</button>
+                <button type="button" class="btn btn-sm app-filter-option" data-status="1" aria-pressed="false"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>Aktif</button>
+                <button type="button" class="btn btn-sm app-filter-option" data-status="0" aria-pressed="false"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Nonaktif</button>
+            </div>
+        </div>
+        <div class="app-filter-scope" id="master-indikator-status-caption" role="status" aria-live="polite">Memuat daftar indikator…</div>
+    </section>
     <section class="card app-table-card" aria-labelledby="master-indikator-title">
         <div class="card-header app-table-heading">
             <div>
@@ -28,6 +42,7 @@
                         <th scope="col">Frekuensi pelaporan</th>
                         <th scope="col">Satuan</th>
                         <th scope="col">Diperbarui oleh</th>
+                        <th scope="col">Status</th>
                         <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>

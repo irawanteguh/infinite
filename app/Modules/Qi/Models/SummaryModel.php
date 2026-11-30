@@ -16,7 +16,7 @@ class SummaryModel extends Model
                 t.bulan AS period_key, t.numerator, t.denumerator, t.active
             FROM dt01_qi_indikator_it t
             JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
-            JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id
+            INNER JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1'
             JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
             WHERE t.group_id={$group} AND t.org_id={$org} AND t.active='1'
             AND (LOWER(TRIM(f.frekuensi))='bulanan'
@@ -29,7 +29,7 @@ class SummaryModel extends Model
             FROM dt01_qi_penilaian_harian t
             JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
             JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
-            JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id
+            INNER JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1'
             JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
             WHERE t.group_id={$group} AND t.org_id={$org} AND LOWER(TRIM(f.frekuensi))='harian'
                 AND YEAR(t.tanggal)=p.tahun)";
@@ -54,7 +54,7 @@ class SummaryModel extends Model
             FROM dt01_qi_indikator_hd h
             JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id AND p.active='1'
             LEFT JOIN dt01_gen_department_ms d ON d.department_id=h.department_id AND d.group_id=h.group_id AND d.org_id=h.org_id
-            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=h.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             WHERE h.active='1' AND h.group_id=? AND h.org_id=? AND p.tahun=?", [$group, $org, $year])->getResult();
         $submissions = [];
@@ -64,6 +64,7 @@ class SummaryModel extends Model
                 FROM {$table} t
                 JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
                 JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
+                INNER JOIN dt01_qi_indikator_ms visible_master ON visible_master.indikator_id=h.indikator_id AND visible_master.group_id=h.group_id AND visible_master.org_id=h.org_id AND visible_master.active='1'
                 WHERE t.group_id=? AND t.org_id=? AND p.tahun=? {$active}
                     AND t.numerator IS NOT NULL AND t.denumerator IS NOT NULL", [$group, $org, $year])->getResult();
             foreach ($rows as $row) $submissions[$row->referensi_id][(string) $row->period_key] = $row->first_submitted_at;
@@ -115,7 +116,7 @@ class SummaryModel extends Model
             FROM dt01_qi_indikator_hd a
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.tahun=?
             INNER JOIN dt01_gen_department_ms d ON d.department_id=a.department_id AND d.group_id=a.group_id AND d.org_id=a.org_id AND d.active='1'
-            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j ON j.jenis_indikator_id=i.jenis_indikator_id
             LEFT JOIN {$source} it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.active='1'
@@ -224,8 +225,7 @@ class SummaryModel extends Model
                 AND p.tahun = ?
             LEFT JOIN dt01_gen_department_ms d
                 ON d.department_id = a.department_id
-            LEFT JOIN dt01_qi_indikator_ms i
-                ON i.indikator_id = a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j
                 ON j.jenis_indikator_id = i.jenis_indikator_id
@@ -311,8 +311,7 @@ class SummaryModel extends Model
                 ON p.periode_id = a.periode_id
                 AND p.active = '1'
                 AND p.tahun = ?
-            LEFT JOIN dt01_qi_indikator_ms i
-                ON i.indikator_id = a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j
                 ON j.jenis_indikator_id = i.jenis_indikator_id
@@ -372,7 +371,7 @@ class SummaryModel extends Model
                 AND p.active = '1'
                 AND p.status_id IN ('3', '4')
             LEFT JOIN dt01_gen_department_ms d ON d.department_id = a.department_id
-            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id = a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_satuan_ms s ON s.satuan_id = i.satuan_id
             LEFT JOIN {$source} it

@@ -262,14 +262,14 @@
     <div class="card-header app-table-heading">
         <div>
             <h3 class="app-table-title"><?= esc($aggregateTitle) ?> — Agregat</h3>
-            <p class="app-table-description">Gabungan seluruh departemen pada periode terpilih.</p>
+            <p class="app-table-description">Gabungan seluruh departemen pada periode terpilih. Jumlah departemen adalah jumlah unit unik; buka Lihat departemen untuk nama dan rinciannya.</p>
         </div>
         <div class="app-table-search"><input type="search" class="form-control form-control-solid w-250px" id="aggregate-<?= esc($aggregateKey, 'attr') ?>-search" placeholder="Cari indikator" aria-label="Cari <?= esc($aggregateTitle, 'attr') ?>"></div>
     </div>
     <div class="card-body pt-0"><div class="table-responsive">
         <table class="table align-middle table-row-dashed fs-8 gy-2" id="aggregate-<?= esc($aggregateKey, 'attr') ?>-table" data-datatable="manual">
             <thead><tr class="fw-semibold text-muted bg-light">
-                <th class="ps-4 rounded-start">#</th><th>Indikator</th><th class="text-center">Departemen</th>
+                <th class="ps-4 rounded-start">#</th><th>Indikator</th><th class="text-center">Jumlah departemen</th>
                 <th class="text-center">Target</th><th class="text-center">Penilaian</th>
                 <th class="text-center">Total numerator</th><th class="text-center">Total denominator</th>
                 <th class="text-center">Capaian gabungan</th><th class="text-end">Ketercapaian target</th>

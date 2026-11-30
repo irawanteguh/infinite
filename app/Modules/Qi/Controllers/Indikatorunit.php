@@ -25,7 +25,9 @@ class Indikatorunit extends BaseController{
             ]);
         }else{
             return view('template/dashboard-light-aside', [
-                'contents' => view('Modules\Qi\Views\v_indikatorunit', $data)
+                'contents' => view('Modules\Qi\Views\v_indikatorunit', $data),
+                'indikatorUnitPeriods' => $this->md->filterPeriods(session()->get('groupid'), session()->get('orgid')),
+                'canManageIndikatorUnit' => $data['canCreateIndikatorUnit']
             ]);
         }
     }
@@ -41,8 +43,10 @@ class Indikatorunit extends BaseController{
             $data['masterperiodepelaporan'] .= '<option value="' . $row->periode_id . '">' . $row->tahun . '</option>';
         }
 
+        $data['canCreateIndikatorUnit'] = false;
         $data['masterdatadepartment'] = '';
         foreach ($resultdatamasterdepartment as $row) {
+            if ((string) $row->managerid === (string) session()->get('userid')) $data['canCreateIndikatorUnit'] = true;
             $data['masterdatadepartment'] .= '<option value="' . $row->department_id . '">' . $row->department . '</option>';
         }
 
@@ -65,6 +69,10 @@ class Indikatorunit extends BaseController{
         $target       = request()->getPost("modal_add_pengajuanindikatorunit_target");
         $indikatorid  = request()->getPost("modal_add_pengajuanindikatorunit_indikatorid");
         $departmentid = request()->getPost("modal_add_pengajuanindikatorunit_departmentid");
+
+        if (!is_string($departmentid) || !$this->md->departmentManagedBy($departmentid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+            return response()->setStatusCode(403)->setJSON(['responseCode'=>'01','responseHead'=>'error','responseDesc'=>'Anda tidak memiliki hak mengelola indikator atau departemen tujuan.']);
+        }
 
         $datainsert = [
             'group_id'      => $_SESSION['groupid'] ?? null,
@@ -99,6 +107,12 @@ class Indikatorunit extends BaseController{
         $target       = request()->getPost("modal_edit_pengajuanindikatorunit_target");
         $indikatorid  = request()->getPost("modal_edit_pengajuanindikatorunit_indikatorid");
         $departmentid = request()->getPost("modal_edit_pengajuanindikatorunit_departmentid");
+
+        if (!is_string($uuid) || !is_string($departmentid)
+            || !$this->md->indikatorReferenceBelongsTo($uuid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))
+            || !$this->md->canUpdateIndicatorDepartment($uuid, $departmentid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+            return response()->setStatusCode(403)->setJSON(['responseCode'=>'01','responseHead'=>'error','responseDesc'=>'Anda tidak memiliki hak mengelola indikator atau departemen tujuan.']);
+        }
 
         $dataupdate = [
             'periode_id'       => $periode ?? null,
@@ -228,7 +242,7 @@ class Indikatorunit extends BaseController{
         $referenceid = (string) request()->getGet('reference_id');
         $bulan = (string) request()->getGet('bulan');
 
-        if (!$this->md->indikatorReferenceBelongsTo($referenceid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+        if (!$this->md->indicatorReadable($referenceid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
@@ -301,6 +315,10 @@ class Indikatorunit extends BaseController{
 
     public function deleteindikator(){
         $transaksiid = request()->getPost('transaksiid');
+
+        if (!is_string($transaksiid) || !$this->md->indikatorReferenceBelongsTo($transaksiid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+            return response()->setStatusCode(403)->setJSON(['responseCode'=>'01','responseHead'=>'error','responseDesc'=>'Anda tidak memiliki hak mengelola indikator atau departemen tujuan.']);
+        }
 
         $dataupdate['active']           = "0";
         $dataupdate['last_update_by']   = session()->get('userid');

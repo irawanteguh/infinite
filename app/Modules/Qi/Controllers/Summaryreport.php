@@ -16,6 +16,8 @@ class Summaryreport extends BaseController
         $this->md = new SummaryreportModel();
     }
 
+    private $reportVisibilityRevision;
+
     public function index()
     {
         return view('template/dashboard-light-aside', [
@@ -75,7 +77,8 @@ class Summaryreport extends BaseController
             $storage = new StoredSummaryReport();
             $updatedAt = $storage->updatedAt($groupId, $orgId, $periodId);
             // Buat ulang laporan lama setelah rumus perhitungan diperbarui.
-            if ($updatedAt !== null && strtotime($updatedAt) < filemtime(APPPATH . 'Modules/Qi/Models/SummaryreportModel.php')) {
+            if ($updatedAt !== null && (strtotime($updatedAt) < filemtime(APPPATH . 'Modules/Qi/Models/SummaryreportModel.php')
+                || !$storage->matchesVisibility($groupId,$orgId,$periodId,$this->md->indicatorVisibilityRevision($groupId,$orgId,$periodId)))) {
                 return $this->generate();
             }
             $content = $storage->read($groupId, $orgId, $periodId);
@@ -99,7 +102,7 @@ class Summaryreport extends BaseController
 
     private function saveReportResponse($content, $filename, $periodId)
     {
-        (new StoredSummaryReport())->save(session()->get('groupid'), session()->get('orgid'), $periodId, $content);
+        (new StoredSummaryReport())->save(session()->get('groupid'), session()->get('orgid'), $periodId, $content, $this->reportVisibilityRevision);
         $this->reportProgress((string) request()->getGet('job'), session()->get('groupid'), session()->get('orgid'), 'saved');
         if (request()->getGet('prepare') === '1') {
             return response()->setJSON([
@@ -130,6 +133,7 @@ class Summaryreport extends BaseController
         if (!$organization) {
             return response()->setStatusCode(404)->setBody('Periode pelaporan tidak ditemukan.');
         }
+        $this->reportVisibilityRevision=$this->md->indicatorVisibilityRevision($groupId,$orgId,$periodeId);
         $this->reportProgress($jobId, $groupId, $orgId, 'loading');
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $periode = $organization;

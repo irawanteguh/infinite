@@ -29,7 +29,8 @@ class PdsaModel extends Model
         if (!$departmentIds) return [];
         return $this->db->table('dt01_qi_indikator_hd h')
             ->select('h.transaksi_id, h.department_id, h.periode_id, i.indikator, d.department, p.tahun')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = h.indikator_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id', 'left')
+            ->where("i.active = '1'", null, false)
             ->join('dt01_gen_department_ms d', 'd.department_id = h.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id = h.periode_id', 'left')
             ->where('h.active', '1')->where('h.group_id', $groupId)->where('h.org_id', $orgId)
@@ -43,7 +44,8 @@ class PdsaModel extends Model
         if (!$departmentIds) return null;
         return $this->db->table('dt01_qi_indikator_hd h')
             ->select('h.transaksi_id, h.department_id, h.periode_id, i.indikator, d.department, p.tahun')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = h.indikator_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id', 'left')
+            ->where("i.active = '1'", null, false)
             ->join('dt01_gen_department_ms d', 'd.department_id = h.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id = h.periode_id', 'left')
             ->where('h.transaksi_id', $referenceId)->where('h.group_id', $groupId)->where('h.org_id', $orgId)
@@ -58,9 +60,10 @@ class PdsaModel extends Model
 
     public function indicatorExists($referenceId, $groupId, $orgId, $departmentId)
     {
-        return $this->db->table('dt01_qi_indikator_hd')->where('transaksi_id', $referenceId)
-            ->where('group_id', $groupId)->where('org_id', $orgId)->where('department_id', $departmentId)
-            ->where('active', '1')->countAllResults() > 0;
+        return $this->db->table('dt01_qi_indikator_hd h')
+            ->join('dt01_qi_indikator_ms i', "i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id AND i.active='1'")
+            ->where('h.transaksi_id',$referenceId)->where('h.group_id',$groupId)->where('h.org_id',$orgId)
+            ->where('h.department_id',$departmentId)->where('h.active','1')->countAllResults() > 0;
     }
 
     public function listCycles($groupId, $orgId, $userId, $referenceId = '')
@@ -70,8 +73,9 @@ class PdsaModel extends Model
             ->select('x.*, d.department, p.tahun, i.indikator')
             ->join('dt01_gen_department_ms d', 'd.department_id = x.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id = x.periode_id', 'left')
-            ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id = x.indikator_ref_id', 'left')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = ih.indikator_id', 'left')
+            ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id=x.indikator_ref_id AND ih.group_id=x.group_id AND ih.org_id=x.org_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id AND i.group_id=ih.group_id AND i.org_id=ih.org_id', 'left')
+            ->where("(x.indikator_ref_id IS NULL OR x.indikator_ref_id = '' OR i.active = '1')", null, false)
             ->where('x.active', '1')->where('x.group_id', $groupId)->where('x.org_id', $orgId);
         if ($referenceId !== '') $builder->where('x.indikator_ref_id', $referenceId);
         $rows = $builder->orderBy('x.last_update_date', 'DESC')->get()->getResult();
@@ -105,8 +109,9 @@ class PdsaModel extends Model
             ->select('x.*, d.department, p.tahun, i.indikator')
             ->join('dt01_gen_department_ms d', 'd.department_id = x.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id = x.periode_id', 'left')
-            ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id = x.indikator_ref_id', 'left')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = ih.indikator_id', 'left')
+            ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id=x.indikator_ref_id AND ih.group_id=x.group_id AND ih.org_id=x.org_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id AND i.group_id=ih.group_id AND i.org_id=ih.org_id', 'left')
+            ->where("(x.indikator_ref_id IS NULL OR x.indikator_ref_id = '' OR i.active = '1')", null, false)
             ->where('x.pdsa_id', $id)->where('x.group_id', $groupId)->where('x.org_id', $orgId)
             ->where('x.active', '1')->get()->getRow();
     }

@@ -8,6 +8,16 @@ class SummaryreportModel extends Model
 {
     protected $DBGroup = null;
 
+    public function indicatorVisibilityRevision($group,$org,$period): string
+    {
+        $rows=$this->db->table('dt01_qi_indikator_hd h')
+            ->select('h.indikator_id, i.active')->distinct()
+            ->join('dt01_qi_indikator_ms i','i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id','left')
+            ->where('h.group_id',$group)->where('h.org_id',$org)->where('h.periode_id',$period)
+            ->where('h.active','1')->orderBy('h.indikator_id')->get()->getResultArray();
+        return hash('sha256',serialize($rows));
+    }
+
     public function periodeHeader($groupId, $orgId, $periodeId): ?object
     {
         $row = $this->db->table('dt01_qi_periode_mutu p')
@@ -47,7 +57,7 @@ class SummaryreportModel extends Model
             FROM dt01_qi_indikator_hd a
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
             LEFT JOIN dt01_gen_department_ms d ON d.department_id=a.department_id
-            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_jenis_indikator_ms j ON j.jenis_indikator_id=i.jenis_indikator_id
             LEFT JOIN dt01_qi_satuan_ms s ON s.satuan_id=i.satuan_id
             LEFT JOIN dt01_qi_indikator_it it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.bulan IS NOT NULL AND it.active='1'
@@ -65,6 +75,7 @@ class SummaryreportModel extends Model
             FROM dt01_qi_indikator_it it
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             WHERE a.group_id=? AND a.org_id=? AND it.bulan IS NOT NULL AND it.active='1'
             GROUP BY it.bulan ORDER BY CAST(it.bulan AS UNSIGNED)";
         return $this->db->query($sql, [$periodeId, $groupId, $orgId])->getResult();
@@ -78,6 +89,7 @@ class SummaryreportModel extends Model
             FROM dt01_qi_indikator_it it
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             WHERE a.group_id=? AND a.org_id=? AND it.bulan IS NOT NULL AND it.active='1'
             GROUP BY a.transaksi_id, it.bulan
             ORDER BY a.transaksi_id, CAST(it.bulan AS UNSIGNED)";
@@ -91,7 +103,8 @@ class SummaryreportModel extends Model
             ->join('dt01_gen_department_ms d', 'd.department_id=x.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id=x.periode_id', 'left')
             ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id=x.indikator_ref_id AND ih.group_id=x.group_id AND ih.org_id=x.org_id', 'left')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id AND i.group_id=ih.group_id AND i.org_id=ih.org_id', 'left')
+            ->where("(x.indikator_ref_id IS NULL OR x.indikator_ref_id = '' OR i.active = '1')", null, false)
             ->where(['x.group_id' => $groupId, 'x.org_id' => $orgId, 'x.periode_id' => $periodeId, 'x.active' => '1'])
             ->orderBy('x.created_date', 'DESC')->get()->getResult();
     }
@@ -124,7 +137,8 @@ class SummaryreportModel extends Model
             ->join('dt01_gen_department_ms d', 'd.department_id=x.department_id', 'left')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id=x.periode_id', 'left')
             ->join('dt01_qi_indikator_hd ih', 'ih.transaksi_id=x.indikator_ref_id AND ih.group_id=x.group_id AND ih.org_id=x.org_id', 'left')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id', 'left')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id=ih.indikator_id AND i.group_id=ih.group_id AND i.org_id=ih.org_id', 'left')
+            ->where("(x.indikator_ref_id IS NULL OR x.indikator_ref_id = '' OR i.active = '1')", null, false)
             ->where(['x.group_id' => $groupId, 'x.org_id' => $orgId, 'x.periode_id' => $periodeId, 'x.active' => '1'])
             ->orderBy('x.created_date', 'DESC')->get()->getResult();
     }
@@ -158,7 +172,7 @@ class SummaryreportModel extends Model
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
             LEFT JOIN dt01_gen_department_ms d ON d.department_id=a.department_id
-            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id
+            INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             WHERE a.group_id=? AND a.org_id=? AND it.bulan IS NOT NULL AND it.active='1'
             ORDER BY d.department,i.indikator_code,CAST(it.bulan AS UNSIGNED)";
         return $this->db->query($sql, [$periodeId, $groupId, $orgId])->getResult();

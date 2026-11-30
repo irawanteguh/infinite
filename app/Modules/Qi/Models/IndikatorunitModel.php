@@ -22,6 +22,17 @@ class IndikatorunitModel extends Model{
         return $recordset->getResult();
     }
 
+    public function filterPeriods($groupId, $orgId): array
+    {
+        return $this->db->table('dt01_qi_periode_mutu')
+            ->select('periode_id, tahun')
+            ->where('group_id', $groupId)
+            ->where('org_id', $orgId)
+            ->where('active', '1')
+            ->orderBy('tahun', 'DESC')
+            ->get()->getResult();
+    }
+
     function datamasterperiodepelaporan($groupid,$orgid){
         $query =
                 "
@@ -39,19 +50,19 @@ class IndikatorunitModel extends Model{
     }
 
     function datamasterdepartment($groupid,$orgid,$userid){
-        $query =
-                "
-                    select a.department_id, department
-                    from dt01_gen_department_ms a
-                    where a.active='1'
-                    and   a.group_id='".$groupid."'
-                    and   a.org_id='".$orgid."'
-                    and   a.user_id='".$userid."'
-                    order by department asc
-                ";
-
-        $recordset = $this->db->query($query);
-        return $recordset->getResult();
+        $sql="SELECT a.department_id, a.department, a.user_id AS managerid
+              FROM dt01_gen_department_ms a
+              WHERE a.active='1' AND a.group_id=? AND a.org_id=?
+              AND (a.user_id=? OR EXISTS (
+                  SELECT 1 FROM dt01_qi_indikator_hd h
+                  JOIN dt01_gen_user_data viewer ON viewer.user_id=h.pic
+                    AND viewer.group_id=h.group_id AND viewer.org_id=h.org_id
+                    AND viewer.department_id=h.department_id AND viewer.active='1'
+                  WHERE h.department_id=a.department_id AND h.group_id=a.group_id
+                    AND h.org_id=a.org_id AND h.active='1' AND h.pic=?
+                    AND EXISTS (SELECT 1 FROM dt01_qi_indikator_ms m WHERE m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1')
+              )) ORDER BY a.department ASC";
+        return $this->db->query($sql,[$groupid,$orgid,$userid,$userid])->getResult();
     }
 
     function datateam($groupid,$orgid,$userid){
@@ -67,6 +78,7 @@ class IndikatorunitModel extends Model{
                             separator ';'
                         ) as pic_list
                     from dt01_qi_indikator_hd a
+                    INNER JOIN dt01_qi_indikator_ms visible_master ON visible_master.indikator_id=a.indikator_id AND visible_master.group_id=a.group_id AND visible_master.org_id=a.org_id AND visible_master.active='1'
                     left join dt01_gen_user_data u
                         on u.user_id = a.pic
                     where a.active = '1'
@@ -102,6 +114,36 @@ class IndikatorunitModel extends Model{
         return $recordset->getResult();
     }
 
+    private function indicatorReadScope(): string
+    {
+        return "EXISTS (SELECT 1 FROM dt01_qi_indikator_ms visible_master
+            WHERE visible_master.indikator_id=a.indikator_id AND visible_master.group_id=a.group_id
+              AND visible_master.org_id=a.org_id AND visible_master.active='1')
+        AND EXISTS (
+            SELECT 1 FROM dt01_gen_department_ms access_department
+            WHERE access_department.department_id = a.department_id
+              AND access_department.group_id = a.group_id
+              AND access_department.org_id = a.org_id
+              AND access_department.active = '1'
+              AND (access_department.user_id = ? OR (
+                  a.pic = ? AND EXISTS (
+                      SELECT 1 FROM dt01_gen_user_data viewer
+                      WHERE viewer.user_id = ? AND viewer.active = '1'
+                        AND viewer.group_id = a.group_id AND viewer.org_id = a.org_id
+                        AND viewer.department_id = a.department_id
+                  )
+              ))
+        )";
+    }
+
+    public function indicatorReadable($reference, $group, $org, $user): bool
+    {
+        $sql="SELECT a.transaksi_id FROM dt01_qi_indikator_hd a
+              WHERE a.transaksi_id=? AND a.group_id=? AND a.org_id=? AND a.active='1'
+              AND ".$this->indicatorReadScope();
+        return $this->db->query($sql,[$reference,$group,$org,$user,$user,$user])->getNumRows() === 1;
+    }
+
     function dataindikatorunit($groupid,$orgid,$userid){
         $query =
                 "
@@ -110,6 +152,7 @@ class IndikatorunitModel extends Model{
                         a.periode_id,
                         a.target,
                         a.pic,
+                        1 AS can_manage,
                         a.status_id statusidindikatorunit,
                         a.department_id,
                         a.indikator_id,
@@ -235,8 +278,7 @@ class IndikatorunitModel extends Model{
                     LEFT JOIN dt01_gen_user_data u
                         ON u.user_id = a.pic
 
-                    LEFT JOIN dt01_qi_indikator_ms i
-                        ON i.indikator_id = a.indikator_id
+                    INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
 
                     LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id = i.frekuensi_id
                     LEFT JOIN dt01_qi_jenis_indikator_ms j
@@ -250,15 +292,10 @@ class IndikatorunitModel extends Model{
                         ON sat.satuan_id = i.satuan_id
 
                     WHERE a.active = '1'
-                    AND a.group_id='".$groupid."'
-                    AND a.org_id='".$orgid."'
-                    AND EXISTS (
-                            SELECT 1
-                            FROM dt01_gen_department_ms dm
-                            WHERE dm.department_id = a.department_id
-                            AND dm.active='1'
-                            AND dm.user_id='".$userid."'
-                    )
+                    AND a.group_id=?
+                    AND a.org_id=?
+                    AND ".$this->indicatorReadScope()."
+
 
                     GROUP BY
                         a.transaksi_id,
@@ -290,7 +327,7 @@ class IndikatorunitModel extends Model{
                     order by p.tahun desc;
                 ";
 
-        $recordset = $this->db->query($query);
+        $recordset = $this->db->query($query, [$groupid, $orgid, $userid, $userid, $userid]);
         return $recordset->getResult();
     }
 
@@ -311,7 +348,7 @@ class IndikatorunitModel extends Model{
             ->where('p.status_id', '3')
             ->get()->getRow();
 
-        if (!$indicator || !$this->departmentManagedBy($indicator->department_id, $groupId, $orgId, $userId)) {
+        if (!$indicator || !$this->indicatorReadable($transaksiId, $groupId, $orgId, $userId)) {
             return null;
         }
 
@@ -384,56 +421,30 @@ class IndikatorunitModel extends Model{
     }
 
     function indikatorBelongsTo($transaksiid, $indikatorid, $groupid, $orgid, $userid){
-        $departments = $this->db->table('dt01_gen_department_ms')
-            ->select('department_id')
-            ->where('active', '1')
-            ->where('group_id', $groupid)
-            ->where('org_id', $orgid)
-            ->where('user_id', $userid)
-            ->get()->getResultArray();
-        $departmentIds = array_column($departments, 'department_id');
-        if (empty($departmentIds)) {
-            return false;
-        }
-
-        return $this->db->table('dt01_qi_indikator_hd')
-            ->where('transaksi_id', $transaksiid)
-            ->where('indikator_id', $indikatorid)
-            ->where('group_id', $groupid)
-            ->where('org_id', $orgid)
-            ->where('active', '1')
-            ->whereIn('department_id', $departmentIds)
-            ->countAllResults() > 0;
+        $sql="SELECT a.transaksi_id FROM dt01_qi_indikator_hd a
+              WHERE a.transaksi_id=? AND a.indikator_id=? AND a.group_id=? AND a.org_id=? AND a.active='1'
+              AND ".$this->indicatorReadScope();
+        return $this->db->query($sql,[$transaksiid,$indikatorid,$groupid,$orgid,$userid,$userid,$userid])->getNumRows() === 1;
     }
 
     function indikatorReferenceBelongsTo($transaksiid, $groupid, $orgid, $userid){
-        $departments = $this->db->table('dt01_gen_department_ms')
-            ->select('department_id')
-            ->where('active', '1')
-            ->where('group_id', $groupid)
-            ->where('org_id', $orgid)
-            ->where('user_id', $userid)
-            ->get()->getResultArray();
-        $departmentIds = array_column($departments, 'department_id');
-        if (empty($departmentIds)) {
-            return false;
-        }
-
-        return $this->db->table('dt01_qi_indikator_hd')
-            ->where('transaksi_id', $transaksiid)
-            ->where('group_id', $groupid)
-            ->where('org_id', $orgid)
-            ->where('active', '1')
-            ->whereIn('department_id', $departmentIds)
-            ->countAllResults() > 0;
+        return $this->indicatorReadable($transaksiid,$groupid,$orgid,$userid);
     }
 
+    public function canUpdateIndicatorDepartment($reference,$department,$group,$org,$user): bool
+    {
+        if(!$this->indicatorReadable($reference,$group,$org,$user)) return false;
+        if($this->departmentManagedBy($department,$group,$org,$user)) return true;
+        return $this->db->table('dt01_qi_indikator_hd')->where('transaksi_id',$reference)
+            ->where('group_id',$group)->where('org_id',$org)->where('department_id',$department)
+            ->where('active','1')->countAllResults() === 1;
+    }
 
     public function assessmentDefinition($reference, $group, $org)
     {
         return $this->db->table('dt01_qi_indikator_hd a')
             ->select('f.frekuensi, p.tahun')
-            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = a.indikator_id')
+            ->join('dt01_qi_indikator_ms i', "i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'")
             ->join('dt01_qi_frekuensi_ms f', 'f.frekuensi_id = i.frekuensi_id')
             ->join('dt01_qi_periode_mutu p', 'p.periode_id = a.periode_id')
             ->where('a.transaksi_id', $reference)->where('a.group_id', $group)

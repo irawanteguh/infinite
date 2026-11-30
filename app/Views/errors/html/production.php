@@ -1,3 +1,9 @@
+<?php
+if (($code ?? null) === 500) {
+    require __DIR__ . '/server_error.php';
+    return;
+}
+?>
 <!doctype html>
 <html>
 <head>

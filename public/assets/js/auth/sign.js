@@ -213,21 +213,26 @@ $(function () {
             let message =
                 "Unable to process your sign-in request. Please try again.";
 
-            if (xhr.responseJSON && xhr.responseJSON.responseDesc) {
+            const serverError = xhr.status === 500;
+            if (serverError) {
+                message = "We encountered an unexpected error while processing your request. Please try again in a moment.";
+            } else if (xhr.responseJSON && xhr.responseJSON.responseDesc) {
                 message = xhr.responseJSON.responseDesc;
             }
 
             Swal.fire({
                 icon              : "error",
-                title             : "Connection Error",
+                title             : serverError ? "Internal Server Error" : "Connection Error",
                 text              : message,
                 confirmButtonText : "Try Again",
                 confirmButtonColor: "#dc3545"
             });
 
         })
-        .always(function () {
-            form.trigger("reset");
+        .always(function (result) {
+            if (result?.status !== 500) {
+                form.trigger("reset");
+            }
             button.prop("disabled", false).removeAttr("data-kt-indicator");
             form.attr("aria-busy", "false");
         });

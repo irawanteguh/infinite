@@ -18,6 +18,10 @@ Gunakan pasangan variabel `--app-status-teal-bg` dan `--app-status-teal-text`, a
 
 Gunakan kelas bersama `alert alert-info` untuk informasi, `alert alert-success` untuk berhasil, `alert alert-warning` untuk data kosong atau menunggu, dan `alert alert-danger` untuk gagal memuat. Palet kelas ini ditetapkan di `theme-palette.css` mengikuti Testing Page. Pesan gagal memuat menggunakan judul **Gagal memuat** dan ikon `bi-exclamation-circle`, diikuti rincian pesan.
 
+## Halaman Error 500
+
+Navigasi HTML yang mengalami HTTP 500 di production menggunakan halaman mandiri dengan ilustrasi diagnostik, label **Internal Server Error**, dan aksi **Try Again** serta **Back to Home**. Gunakan palet Connection Lost dan tampilkan ilustrasi statis saat pengguna memilih reduced motion. **Try Again** membuka kembali halaman GET atau membuka tujuan pemulihan setelah pengiriman formulir. Respons JSON tetap melalui penanganan error CodeIgniter. Pada login AJAX, HTTP 500 ditampilkan sebagai dialog **Internal Server Error** dan formulir tetap tersedia untuk pengiriman manual.
+
 ## Badge status
 
 Badge memakai palet yang sama dengan pesan. Definisi bersama ada di `theme-palette.css` dan berlaku pada badge di halaman, tabel, serta modal.
@@ -73,3 +77,7 @@ Pemeriksaan memakai GET pada URL saat ini dengan header X-Connection-Check. Auth
 Modal hasil API memakai judul **Response SATUSEHAT** dan header teal soft standar. Tampilkan status HTTP di atas response body. Format JSON dengan `JSON.stringify(body ?? null, null, 2)` dan pasang melalui `textContent` agar isi response tidak dieksekusi sebagai HTML.
 
 Gunakan wrapper `app-json-viewer border rounded`, gutter `pre.app-json-lines` dengan `aria-hidden="true"`, dan isi `pre.app-json-code > code`. CSS bersama `public/assets/css/root/json-viewer.css` dimuat template. Nomor baris dihitung dari pemisahan JSON terformat dengan newline. Font, line-height, dan padding kedua kolom harus sama; jangan membungkus baris JSON. Satu area scroll menjaga nomor sejajar, dengan gutter tetap di kiri. Wrapper memakai `tabindex="0"`, `role="region"`, dan label aksesibel agar dapat digulir memakai keyboard. Contoh implementasi: modal response pada `satusehat/eoc`.
+
+## Halaman Error 404
+
+Halaman HTML 404 memakai ilustrasi browser dan pencarian dekoratif, status Page Not Found, serta Back to Home menuju route beranda. Go Back membuka referrer same-origin dengan GET jika path berbeda. Saat referrer tidak tersedia atau tidak memenuhi pemeriksaan tersebut, tujuan mengikuti beranda. Ilustrasi menghormati reduced motion dan berhenti ketika tab tersembunyi.

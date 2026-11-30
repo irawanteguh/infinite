@@ -1,172 +1,108 @@
-<!DOCTYPE html>
-<html lang="id">
+<?php
+$homeUrl = '/';
+try { $homeUrl = site_url('/'); } catch (Throwable $failure) {}
+?>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, nofollow">
-    <meta name="color-scheme" content="light">
-    <title>404 — Halaman tidak ditemukan | INFINITE</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; background: #f5f5f4; color: #242122; font-family: "Segoe UI", Arial, sans-serif; }
-        main { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 24px; text-align: center; }
-        .illustration { display: block; width: min(100%, 920px); height: auto; margin-bottom: 40px; animation: enter 1s ease-out both; }
-        .back { display: inline-flex; align-items: center; gap: 16px; padding: 16px 32px; border: 1px solid #3d3940; border-radius: 14px; background: #242122; color: #fff; font-size: 16px; letter-spacing: 2px; font-weight: 700; line-height: 1.2; text-decoration: none; box-shadow: 0 8px 20px #24212214; transition: transform .2s, box-shadow .2s, background .2s; animation: enter .7s .15s both; }
-        .back::before { content: "\2190"; font-size: 22px; line-height: 1; font-weight: 400; transition: transform .2s; }
-        .back:hover { background: #403b3c; transform: translateY(-3px); box-shadow: 0 12px 24px #24212226; }
-        .back:hover::before { transform: translateX(-4px); }
-        .back:focus-visible { outline: 3px solid #ed7b25; outline-offset: 5px; }
-        .description { max-width: 650px; margin: 28px 0 0; font-size: clamp(18px, 2vw, 24px); font-weight: 600; line-height: 1.5; letter-spacing: -.4px; animation: enter .7s .25s both; }
-        .description span { display: block; margin-top: 8px; color: #77747d; font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.8; }
-        .signal { stroke: #ff952f; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 1000; filter: drop-shadow(0 0 4px #ffad45); }
-        .spark { transform-box: fill-box; transform-origin: center; animation: spark 2.8s ease-in-out infinite; }
-        .spark-halo { animation: halo 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-        .number { fill: url(#number-tone); }
-        .dynamite { transform-box: fill-box; transform-origin: center;  }
-        .blast { opacity: 0; transform: scale(.1);  }
-        .smoke { opacity: 0;  }
-        .debris { opacity: 0;  }
-        .dynamite.is-exploding { animation: detonate 1.4s linear both; }
-        .explosion.is-exploding .blast { animation: blast 1.4s ease-out both; }
-        .explosion.is-exploding .smoke { animation: smoke 1.4s ease-out both; }
-        .explosion.is-exploding .debris { animation: debris 1.4s ease-out both; }
-        @keyframes detonate { 0%, 12% { opacity: 1; transform: translateX(-3px) rotate(-2deg); } 6%, 18% { opacity: 1; transform: translateX(3px) rotate(2deg); } 24%, 85% { opacity: 0; transform: scale(.8); } 100% { opacity: 1; transform: scale(1); } }
-        @keyframes blast { 0%, 18% { opacity: 0; transform: scale(.1); } 25% { opacity: .85; transform: scale(.6); } 65%, 100% { opacity: 0; transform: scale(1.8); } }
-        @keyframes smoke { 0%, 18% { opacity: 0; transform: translateY(0) scale(.4); } 35% { opacity: .65; transform: translateY(-12px) scale(1); } 100% { opacity: 0; transform: translateY(-65px) scale(1.7); } }
-        @keyframes debris { 0%, 18% { opacity: 0; transform: scale(.2) rotate(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(2) rotate(25deg); } }
-        @keyframes spark { 0%, 100% { opacity: .45; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
-        @keyframes halo { 0%, 100% { opacity: .15; transform: scale(.8); } 50% { opacity: .4; transform: scale(1.3); } }
-        @keyframes enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-        @media (max-width: 600px) { main { padding: 40px 18px; } .illustration { margin-bottom: 28px; } .description { margin-top: 24px; } }
-        @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .signal, .explosion { display: none; } .back:hover, .back:hover::before { transform: none; } }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>404 — Page Not Found</title>
+<style>
+<?php require __DIR__ . '/server-error.css'; ?>
+.lens { animation: search 10s ease-in-out infinite; }
+.document { animation: float 6s ease-in-out infinite; }
+.document.second { animation-delay:-3s; }
+.route { stroke-dasharray:5 8; animation:flow 5s linear infinite; }
+.missing { animation:dim 5s ease-in-out infinite; }
+@keyframes search { 0%,100% {transform:translate(-55px,-8px)} 35% {transform:translate(-15px,8px)} 65%,80% {transform:translate(55px,-2px)} }
+button.action { font-family:inherit; cursor:pointer; }
+</style>
 </head>
 <body>
-    <main aria-labelledby="page-title">
-        <h1 id="page-title" class="sr-only">404 — Halaman tidak ditemukan</h1>
-        <svg class="illustration" viewBox="0 0 1000 540" fill="none" aria-hidden="true" focusable="false">
-            <defs>
-                <linearGradient id="number-tone" x1="500" y1="35" x2="500" y2="350" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#c9cbd0"/><stop offset="1" stop-color="#dedfe2"/>
-                </linearGradient>
-                <pattern id="sticks" width="28" height="120" patternUnits="userSpaceOnUse">
-                    <rect width="28" height="120" fill="#ff7820"/>
-                    <rect width="7" height="120" fill="#ffa62e"/>
-                    <rect x="22" width="6" height="120" fill="#ee6420"/>
-                </pattern>
-                <g id="bundle">
-                    <rect width="84" height="126" rx="3" fill="url(#sticks)"/>
-                    <path d="M0 20H84M0 105H84" stroke="#34344e" stroke-width="11"/>
-                    <path d="M0 28H84M0 113H84" stroke="#4a4251" stroke-opacity=".3" stroke-width="3"/>
-                </g>
-            </defs>
-            <ellipse cx="510" cy="336" rx="455" ry="18" fill="#e5e5e5"/>
-            <text class="number" x="500" y="335" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="420" font-weight="900" letter-spacing="-20">404</text>
-            <g stroke="#32324f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M205 218V215Q205 202 220 202H241Q268 202 268 232V399"/>
-                <path d="M588 273H598Q610 273 610 288V317Q610 330 598 330H588"/>
-                <path d="M588 302H606Q630 302 630 329V371Q630 400 600 400H70A48 48 0 0 0 70 496H915"/>
-                <path d="M630 366H675Q706 366 706 334V215Q706 180 741 180H823Q839 180 839 197V218"/>
-                <path d="M812 219V209Q812 195 827 195H850Q865 195 865 210V219"/>
-            </g>
-            <g class="fire-network">
-                <path class="signal" data-start="0" data-end="3500" pathLength="1000" d="M935 496H70A48 48 0 0 1 70 400H268"/>
-                <path class="signal" data-start="3500" data-end="4900" pathLength="1000" d="M268 400V232Q268 202 241 202H220Q205 202 205 215V218"/>
-                <path class="signal" data-start="3500" data-end="5300" pathLength="1000" d="M268 400H600Q630 400 630 371V366"/>
-                <path class="signal" data-start="5300" data-end="6100" pathLength="1000" d="M630 366V329Q630 302 606 302H588"/>
-                <path class="signal" data-start="6100" data-end="6900" pathLength="1000" d="M588 330H598Q610 330 610 317V288Q610 273 598 273H588"/>
-                <path class="signal" data-start="5300" data-end="7300" pathLength="1000" d="M630 366H675Q706 366 706 334V215Q706 180 741 180H823Q839 180 839 197V214"/>
-                <path class="signal" data-start="7300" data-end="7900" pathLength="1000" d="M839 195H827Q812 195 812 209V219M839 195H850Q865 195 865 210V219"/>
-            </g>
-            <g class="dynamite" data-bomb="left"><use href="#bundle" x="134" y="211"/></g>
-            <path d="M130 217H221L219 277H132Z" fill="url(#number-tone)"/>
-            <circle class="spark-halo" cx="205" cy="212" r="17" fill="#ff9b32"/>
-            <g class="spark" stroke="#ff8a26" stroke-width="3" stroke-linecap="round">
-                <path d="M205 196V191M193 200L189 196M217 200L221 196M190 212H185M220 212H225"/>
-                <circle cx="205" cy="212" r="4" fill="#ffba52" stroke="none"/>
-            </g>
-            <g class="dynamite" data-bomb="center"><use href="#bundle" transform="translate(591 263) rotate(90)"/></g>
-            <g class="dynamite" data-bomb="right"><use href="#bundle" x="798" y="214"/></g>
-            <g class="explosion" data-effect="center" transform="translate(528 305)">
-                <g class="smoke" fill="#b9bdc7">
-                    <circle cx="-30" cy="0" r="29"/><circle cx="0" cy="-23" r="36"/>
-                    <circle cx="33" cy="-5" r="30"/><circle cx="7" cy="18" r="30"/>
-                </g>
-                <g class="blast">
-                    <circle r="58" stroke="#ff992e" stroke-width="5"/>
-                    <path d="M0-54 12-25 40-40 28-12 58 0 28 13 40 41 12 28 0 58-13 28-41 40-28 12-58 0-28-12-40-40-12-26Z" fill="#ff9c32"/>
-                    <path d="m0-30 9 19 23 11-23 10-9 22-10-22-22-10 22-11Z" fill="#ffe0a0"/>
-                </g>
-                <g class="debris" stroke="#f28a2d" stroke-width="5" stroke-linecap="round">
-                    <path d="m-63-38-9-7M58-42l8-10M69 24l12 4M-62 33l-10 8M7-67l2-12"/>
-                    <path d="m-30 62-4 10M39 56l7 9" stroke="#757588"/>
-                </g>
-            </g>
-            <g>
-                <path d="M935 413V456M924 416H946" stroke="#32324f" stroke-width="5"/>
-                <rect x="912" y="402" width="46" height="12" rx="1.5" fill="#ff7922"/>
-                <path d="M912 404H958" stroke="#ffa232" stroke-width="3"/>
-                <rect x="903" y="455" width="64" height="68" fill="#a15e4e"/>
-                <path d="M910 456V523M924 456V523M938 456V523M952 456V523" stroke="#cd8b77" stroke-width="4"/>
-                <path d="M916 456V523M930 456V523M944 456V523M958 456V523" stroke="#804635" stroke-width="3"/>
-                <path d="M901 455H970M901 524H970" stroke="#dc9784" stroke-width="4" stroke-linecap="round"/>
-            </g>
-        </svg>
-        <a class="back" id="back-link" href="<?= esc(base_url(), 'attr') ?>" aria-label="Kembali ke halaman sebelumnya">BACK</a>
-        <p class="description">Halaman yang Anda cari tidak ditemukan.<span>Periksa kembali alamatnya atau kembali ke halaman sebelumnya.</span></p>
-    </main>
-    <script>
-        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const effectTemplate = document.querySelector('[data-effect="center"]');
-        ['left', 'right'].forEach(function (name) {
-            const effect = effectTemplate.cloneNode(true);
-            effect.dataset.effect = name;
-            effect.setAttribute('transform', name === 'left' ? 'translate(176 285)' : 'translate(840 277)');
-            effectTemplate.parentNode.appendChild(effect);
-        });
-        const firePaths = Array.from(document.querySelectorAll('.signal'));
-        const bombs = [
-            { name: 'left', arrival: 4900 },
-            { name: 'center', arrival: 6900 },
-            { name: 'right', arrival: 7900 }
-        ];
-        let frameId;
-        let cycleStart;
-        function animateFuse(timestamp) {
-            if (cycleStart === undefined) cycleStart = timestamp;
-            const elapsed = (timestamp - cycleStart) % 11000;
-            firePaths.forEach(function (path) {
-                const progress = Math.max(0, Math.min(1, (elapsed - Number(path.dataset.start)) / (Number(path.dataset.end) - Number(path.dataset.start))));
-                path.style.strokeDasharray = (progress * 1000) + ' 1000';
-                path.style.opacity = elapsed < 9500 ? '1' : String(Math.max(0, (10500 - elapsed) / 1000));
-            });
-            bombs.forEach(function (bomb) {
-                const exploding = elapsed >= bomb.arrival && elapsed < bomb.arrival + 1500;
-                document.querySelector('[data-bomb="' + bomb.name + '"]').classList.toggle('is-exploding', exploding);
-                document.querySelector('[data-effect="' + bomb.name + '"]').classList.toggle('is-exploding', exploding);
-            });
-            frameId = window.requestAnimationFrame(animateFuse);
+<main aria-labelledby="error-title">
+<div class="server-scene" aria-hidden="true">
+<svg viewBox="0 0 760 390" xmlns="http://www.w3.org/2000/svg" focusable="false">
+<defs>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#c9ddd9" stroke-opacity=".4"/></pattern>
+<radialGradient id="glow"><stop stop-color="#cce9e4"/><stop offset="1" stop-color="#f5f9f8" stop-opacity="0"/></radialGradient>
+<linearGradient id="screen" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e0eef2"/></linearGradient>
+<linearGradient id="digits" x2="0" y2="1"><stop stop-color="#457c88"/><stop offset="1" stop-color="#234a54"/></linearGradient>
+</defs>
+<ellipse cx="380" cy="190" rx="350" ry="185" fill="url(#glow)"/>
+<rect x="40" y="30" width="680" height="310" rx="50" fill="url(#grid)"/>
+<ellipse cx="380" cy="328" rx="240" ry="22" fill="#bfd7d0" opacity=".3"/>
+<ellipse cx="380" cy="190" rx="316" ry="148" fill="none" stroke="#aacdc7" stroke-dasharray="3 10"/>
+<g class="orbit"><circle cx="380" cy="42" r="4" fill="#75bdb5"/></g>
+<g class="arrive"><g class="rack">
+<path d="m220 88 28-24h303v208l-28 25z" fill="#b8d3da" stroke="#94b7c3"/>
+<rect x="214" y="84" width="310" height="216" rx="14" fill="url(#screen)" stroke="#98bcc7" stroke-width="2"/>
+<path d="M214 120h310" stroke="#bdd6dd"/>
+<g fill="#8ab3bd"><circle cx="230" cy="102" r="3"/><circle cx="242" cy="102" r="3"/><circle cx="254" cy="102" r="3"/></g>
+<rect x="276" y="94" width="169" height="14" rx="7" fill="#dfedee"/>
+<path d="M235 140h65m-65 12h45" stroke="#bcd4dc" stroke-width="4" stroke-linecap="round"/>
+<rect x="235" y="174" width="74" height="89" rx="6" fill="#f5faf9" stroke="#c6ddda"/>
+<path d="M249 191h45m-45 12h32m-32 12h41" stroke="#bdd8d2" stroke-width="3" stroke-linecap="round"/>
+<rect x="330" y="146" width="171" height="117" rx="8" fill="none" stroke="#bad6d2" stroke-dasharray="5 7"/>
+</g></g>
+<path class="route" d="M134 229h45l24 31h111l27-47h90l29-27h134" fill="none" stroke="#478f8b" stroke-width="2"/>
+<g class="document">
+<path d="m92 169 17-14h57v79l-17 13z" fill="#c7dfdf"/>
+<rect x="87" y="167" width="64" height="80" rx="8" fill="#f8fcfb" stroke="#a9cbc3"/>
+<path d="M100 184h35m-35 12h27m-27 12h32m-32 12h20" stroke="#9fc5bf" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g class="document second">
+<rect x="579" y="125" width="73" height="94" rx="9" fill="#d6e7e3"/>
+<rect x="573" y="119" width="73" height="94" rx="9" fill="#fffaf0" stroke="#c9ab70" stroke-dasharray="5 5"/>
+<path d="M592 135h22l12 12v45h-34z" fill="#fff4d6" stroke="#b7975c"/>
+<path d="M614 135v13h12" fill="none" stroke="#b7975c"/>
+<circle class="missing" cx="609" cy="174" r="10" fill="none" stroke="#805800"/>
+<path d="M609 168v7m0 3v1" stroke="#805800" stroke-width="2"/>
+</g>
+<g class="arrive code"><g class="digits" text-anchor="middle">
+<text x="384" y="371" fill="#d0e4e1">404</text>
+<text x="380" y="365" fill="url(#digits)">404</text>
+</g></g>
+<g class="lens">
+<path d="m417 228 31 30" stroke="#6996a7" stroke-width="16" stroke-linecap="round"/>
+<path d="m418 226 30 30" stroke="#98bcc7" stroke-width="8" stroke-linecap="round"/>
+<circle cx="383" cy="192" r="51" fill="#eaf6f4" fill-opacity=".7" stroke="#6996a7" stroke-width="7"/>
+<circle cx="383" cy="192" r="41" fill="none" stroke="#87b7b3" stroke-dasharray="4 8" class="missing"/>
+<path d="M359 171q10-14 27-11" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<path d="M374 190h18m-9-9v18" stroke="#408a89" stroke-width="2" opacity=".65"/>
+</g>
+<g class="particles" fill="#8abbb2"><circle cx="142" cy="83" r="4"/><circle cx="674" cy="277" r="4"/><circle cx="197" cy="326" r="3"/></g>
+</svg>
+</div>
+<div class="content">
+<p class="status"><span></span><span class="visually-hidden">404. </span>Page Not Found</p>
+<h1 id="error-title">Oops! Page Not Found</h1>
+<p class="description">The page you're looking for may have been moved, removed, or is temporarily unavailable.</p>
+<div class="actions">
+<a class="action primary" href="<?= htmlspecialchars($homeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+<svg class="bi bi-house-door" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 1 7v8h5v-5h4v5h5V7zm6 13h-3V9H5v5H2V7.5l6-5.2 6 5.2z"/></svg>Back to Home</a>
+<a class="action secondary" id="go-back" href="<?= htmlspecialchars($homeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+<svg class="bi bi-arrow-left" viewBox="0 0 16 16" aria-hidden="true"><path d="m7 2 .7.7L3.4 7H15v1H3.4l4.3 4.3-.7.7-5.5-5.5z"/></svg>Go Back</a>
+</div>
+<p class="support">Please check the URL or return to the home page.</p>
+</div>
+</main>
+<script>
+(() => {
+    // A new GET to a validated referrer avoids history-based form resubmission.
+    try {
+        const previous = new URL(document.referrer);
+        const current = new URL(window.location.href);
+        if (previous.origin === current.origin && previous.pathname !== current.pathname
+            && !previous.username && !previous.password) {
+            document.getElementById('go-back').href = previous.href;
         }
-        function updateMotion() {
-            window.cancelAnimationFrame(frameId);
-            cycleStart = undefined;
-            document.querySelectorAll('.is-exploding').forEach(function (element) { element.classList.remove('is-exploding'); });
-            if (!motionPreference.matches) frameId = window.requestAnimationFrame(animateFuse);
-        }
-        motionPreference.addEventListener('change', updateMotion);
-        updateMotion();
-
-        document.getElementById('back-link').addEventListener('click', function (event) {
-            try {
-                if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
-                    event.preventDefault();
-                    window.history.back();
-                }
-            } catch (error) {
-                // Keep the home link available when the referrer cannot be parsed.
-            }
-        });
-    </script>
+    } catch (error) {}
+    const updateMotion = () => { document.body.dataset.paused = String(document.hidden); };
+    document.addEventListener('visibilitychange', updateMotion);
+    updateMotion();
+})();
+</script>
 </body>
 </html>

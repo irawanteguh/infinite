@@ -62,3 +62,14 @@ body .badge:is(.badge-light-primary, .badge-light-info, .badge-light-success,
     .badge-light-danger, .badge-danger, .bg-danger) .bi {
     color: inherit !important;
 }
+
+/* Standard modal headers use the shared soft teal palette. */
+body .modal .modal-content > .modal-header,
+body .modal .modal-content > form > .modal-header {
+    background-color: var(--app-status-teal-bg);
+    color: var(--app-status-teal-text);
+    border-bottom-color: #d4e8e3;
+}
+body .modal .modal-header :is(.modal-title, h1, h2, h3) {
+    color: var(--app-status-teal-text);
+}

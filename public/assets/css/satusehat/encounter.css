@@ -4,7 +4,6 @@
 #encounter-page [hidden] { display: none !important; }
 #encounter-table thead th,
 #encounter-results-table thead th { background: var(--app-table-header-bg); color: var(--app-table-header-text); }
-#encounter-table :is(th, td),
 #encounter-results-table :is(th, td) { white-space: nowrap; }
 .encounter-state { display: inline-block; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
 .encounter-state[data-tone="success"] { background: var(--app-status-teal-bg); color: var(--app-status-teal-text); }
@@ -32,3 +31,20 @@
 .encounter-json { display: flex; max-height: 24rem; overflow: auto; }
 .encounter-json pre { flex: none; overflow: visible; font: 13px/1.6 monospace; white-space: pre; }
 .encounter-json-lines { position: sticky; left: 0; text-align: right; user-select: none; background: var(--app-table-header-bg); color: var(--app-table-header-text); }
+
+#encounter-list, #encounter-list .card-body { min-width: 0; }
+#encounter-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+#encounter-table td:last-child { white-space: nowrap; }
+#encounter-table .encounter-reference-cell { width: 14%; max-width: 160px; }
+.encounter-reference {
+    display: block;
+    padding: 6px 8px;
+    border: 1px solid #dce9e5;
+    border-radius: 6px;
+    background: var(--app-status-teal-bg);
+    color: var(--app-status-teal-text);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

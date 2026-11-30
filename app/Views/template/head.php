@@ -77,6 +77,7 @@
         'report-progress.css',
         'table-card.css',
         'select-theme.css',
+        'json-viewer.css',
     ];
     foreach ($sharedStyles as $stylesheet):
         $cssPath = 'assets/css/root/' . $stylesheet;

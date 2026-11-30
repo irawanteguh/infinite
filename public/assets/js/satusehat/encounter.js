@@ -78,11 +78,31 @@
         metadata.records.forEach(row => {
             const tr = document.createElement('tr');
             const environment = metadata.environments.find(item => item.id === row.environment_id)?.name || row.environment_id;
-            for (const text of [row.registration_no, row.patient_name, classes[row.visit_class] || row.visit_class, environment]) {
+            tr.insertCell().textContent = row.registration_no;
+            const visitCell = tr.insertCell();
+            const visitDate = row.arrived_at ? new Date(row.arrived_at) : null;
+            const validDate = visitDate && !Number.isNaN(visitDate.getTime());
+            visitCell.textContent = validDate ? visitDate.toLocaleString('id-ID', {
+                timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+            }) : '—';
+            visitCell.dataset.order = validDate ? String(visitDate.getTime()) : '0';
+            for (const text of [row.patient_name, classes[row.visit_class] || row.visit_class, environment]) {
                 const cell = tr.insertCell(); cell.textContent = text;
             }
             tr.insertCell().append(badge(row.state));
-            tr.insertCell().textContent = row.satusehat_id || '—';
+            for (const id of [row.satusehat_id, row.episode_id]) {
+                const cell = tr.insertCell();
+                cell.className = 'encounter-reference-cell';
+                if (id) {
+                    const reference = document.createElement('span');
+                    reference.className = 'encounter-reference';
+                    reference.textContent = id;
+                    cell.append(reference);
+                } else {
+                    cell.textContent = '—';
+                }
+            }
             const actions = tr.insertCell(); actions.className = 'text-end';
             const group = document.createElement('div'); group.className = 'btn-group';
             const toggle = document.createElement('button'); toggle.type = 'button';
@@ -92,10 +112,23 @@
             const open = document.createElement('button'); open.type = 'button'; open.className = 'dropdown-item'; open.textContent = 'Buka';
             open.onclick = () => work(async () => { record = await request('detail?id=' + row.encounter_tx_id, undefined, 'Membuka kunjungan'); form = structuredClone(record.form); showEditor(); });
             const room = document.createElement('button');
-            room.type = 'button'; room.className = 'dropdown-item'; room.textContent = 'Masuk ruang (Ibu)';
+            room.type = 'button'; room.className = 'dropdown-item'; room.textContent = 'Masuk ruang rawat inap';
             room.disabled = !row.satusehat_id || !['sent', 'unknown'].includes(row.state);
             room.onclick = () => openRoom(row.encounter_tx_id);
-            menu.append(open, room); group.append(toggle, menu); actions.append(group); table.tBodies[0].append(tr);
+            const check = document.createElement('button');
+            check.type = 'button'; check.className = 'dropdown-item'; check.textContent = 'Cek Encounter';
+            check.disabled = !row.satusehat_id;
+            check.onclick = () => work(async () => {
+                const result = await request('checkencounter', {id: row.encounter_tx_id}, 'Memeriksa Encounter');
+                const json = JSON.stringify(result.responseBody ?? null, null, 2);
+                el('check-json').textContent = json;
+                el('check-lines').textContent = json.split('\n').map((line, index) => index + 1).join('\n');
+                el('check-status').textContent = 'GET Encounter/' + result.encounterId + ' · HTTP ' + result.status;
+                bootstrap.Modal.getOrCreateInstance(el('check-modal')).show();
+            });
+            menu.append(open, check);
+            if (row.visit_class === 'IMP') menu.append(room);
+            group.append(toggle, menu); actions.append(group); table.tBodies[0].append(tr);
             new bootstrap.Dropdown(toggle, {popperConfig: options => ({...options, strategy: 'fixed'})});
         });
         initDataTable(table, '#encounter-search', 10, {columnDefs: [{targets: -1, searchable: false}]});
@@ -148,11 +181,12 @@
             const input = document.createElement('input');
             input.type = 'radio'; input.className = 'form-check-input';
             input.name = 'encounter-room-episode'; input.value = episode.id;
-            input.setAttribute('aria-label', 'Pilih episode ANC ' + episode.id);
+            input.setAttribute('aria-label', 'Pilih episode ' + episode.id);
             input.checked = episode.id === selectedId;
             if (input.checked) roomEpisodeId = episode.id;
             input.onchange = () => {
                 roomEpisodeId = episode.id;
+                el('room-selected-episode').textContent = roomEpisodeId;
                 $(table).DataTable().rows().nodes().toArray().forEach(row => {
                     const radio = row.querySelector('input[type="radio"]');
                     if (radio) radio.checked = radio.value === roomEpisodeId;
@@ -160,16 +194,22 @@
                 updateControls();
             };
             row.insertCell().append(input);
-            for (const value of [episode.id, episode.status === 'active' ? 'Aktif' : episode.status, dateText(episode.period?.start), dateText(episode.period?.end)]) row.insertCell().textContent = value || '—';
+            const type = (episode.type || []).map(item => item.text || (item.coding || []).map(code => code.display || code.code).join(', ')).join('; ');
+            for (const value of [episode.id, episode.status === 'active' ? 'Aktif' : episode.status, type, dateText(episode.period?.start), dateText(episode.period?.end)]) row.insertCell().textContent = value || '—';
         });
         el('room-episodes-search').value = '';
-        initDataTable(table, '#encounter-room-episodes-search', 5, {columnDefs: [{targets: 0, searchable: false}], language: {emptyTable: 'Episode ANC aktif pasien belum ditemukan.'}});
+        initDataTable(table, '#encounter-room-episodes-search', 5, {columnDefs: [{targets: 0, searchable: false}], language: {emptyTable: 'Episode aktif pasien belum ditemukan.'}});
         $(table).off('draw.dt.episodeSelection').on('draw.dt.episodeSelection', () => {
             table.querySelectorAll('input[type="radio"]').forEach(input => { input.checked = input.value === roomEpisodeId; });
         });
     }
     el('room-modal').addEventListener('shown.bs.modal', () => {
         if ($.fn.DataTable.isDataTable(el('room-episodes'))) $(el('room-episodes')).DataTable().columns.adjust();
+    });
+    el('room-episode-options').addEventListener('toggle', () => {
+        if (el('room-episode-options').open && $.fn.DataTable.isDataTable(el('room-episodes'))) {
+            $(el('room-episodes')).DataTable().columns.adjust();
+        }
     });
     el('room-episodes-search').addEventListener('keydown', event => {
         if (event.key === 'Enter') event.preventDefault();
@@ -178,7 +218,7 @@
         return work(async () => {
             roomRecord = await request('detail?id=' + id, undefined, 'Membuka kunjungan');
             if (!roomRecord.satusehat_id || !['sent', 'unknown'].includes(roomRecord.state)) throw new Error('Encounter harus sudah terkirim sebelum masuk ruang.');
-            const episodes = await request('episodes', {id: roomRecord.encounter_tx_id}, 'Memuat episode ANC aktif');
+            const episodes = await request('episodes', {id: roomRecord.encounter_tx_id}, 'Memuat episode aktif');
             const locations = await request('search', {resource: 'Location', environment_id: roomRecord.environment_id}, 'Memuat ruang pelayanan');
             el('room-location').replaceChildren(new Option('Pilih ruang pelayanan', ''));
             locations.resources.filter(resource => resource.resourceType === 'Location').forEach(resource => {
@@ -186,7 +226,9 @@
             });
             const pending = roomRecord.form.pending_room;
             renderEpisodes(episodes.resources, pending?.episode_id || roomRecord.form.episode_id);
-            el('room-location').value = pending?.location.id || '';
+            el('room-selected-episode').textContent = roomEpisodeId || 'Belum ada episode aktif dipilih.';
+            el('room-episode-options').open = !roomEpisodeId;
+            el('room-location').value = pending?.location?.id || roomRecord.form.location?.id || '';
             if ($.fn.select2) {
                 if (!$(el('room-location')).hasClass('select2-hidden-accessible')) $(el('room-location')).select2({dropdownParent: $(el('room-modal')), width: '100%'});
                 $(el('room-location')).trigger('change');
@@ -194,7 +236,7 @@
             if (roomPicker) roomPicker.setDate(pending?.entered_at ? new Date(pending.entered_at) : null, false);
             else el('room-time').value = pending?.entered_at ? new Date(new Date(pending.entered_at).getTime() - new Date(pending.entered_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
             el('room-patient').textContent = roomRecord.patient_name + ' · ' + roomRecord.registration_no;
-            el('room-message').textContent = episodes.resources.length ? '' : 'Episode ANC aktif pasien belum ditemukan.';
+            el('room-message').textContent = episodes.resources.length ? '' : 'Episode aktif pasien belum ditemukan.';
             el('room-message').hidden = Boolean(episodes.resources.length);
             roomModal.show();
         });
@@ -205,7 +247,7 @@
             const selectedLocation = el('room-location').selectedOptions[0];
             const date = roomPicker ? roomPicker.selectedDates[0] : (el('room-time').value ? new Date(el('room-time').value) : null);
             if (!roomRecord || !roomEpisodeId || !selectedLocation?.value || !date || Number.isNaN(date.getTime())) {
-                el('room-message').textContent = 'Pilih episode ANC, ruang, dan waktu masuk.';
+                el('room-message').textContent = 'Pilih episode, ruang, dan waktu masuk.';
                 el('room-message').hidden = false;
                 return;
             }
@@ -255,6 +297,8 @@
             el(key + '-ihs').value = form[key]?.id || '';
         }
         el('location-name').value = form.location?.name || '';
+        el('patient-episodes').hidden = !form.patient;
+        el('selected-episode').textContent = form.episode_id || 'Belum ada episode dipilih.';
     }
     function showEditor() {
         message('');
@@ -338,6 +382,46 @@
             const text = document.createElement('p'); text.className = 'text-muted mb-0'; text.textContent = 'HTTP ' + record.http_status; output.append(text);
         }
     }
+    el('episode-choose').onclick = loadPatientEpisodes;
+    function loadPatientEpisodes() {
+        const patient = form?.patient?.id;
+        const environment = form?.environment_id;
+        if (!patient) return;
+        work(async () => {
+            el('patient-episodes').hidden = false;
+            bootstrap.Modal.getOrCreateInstance(el('patient-episodes-modal')).show();
+            const table = el('patient-episodes-table');
+            disposeTable(table);
+            table.tBodies[0].replaceChildren();
+            el('patient-episodes-message').textContent = 'Mencari episode aktif pasien…';
+            try {
+                const data = await request('patientepisodes', {patient_id: patient, environment_id: environment}, 'Mencari EpisodeOfCare');
+                if (form?.patient?.id !== patient || form?.environment_id !== environment) return;
+                const episodes = (data.resources || []).filter(item => item.resourceType === 'EpisodeOfCare');
+                episodes.forEach(episode => {
+                    const tr = table.tBodies[0].insertRow();
+                    const type = (episode.type || []).map(item => item.text || (item.coding || []).map(code => code.display || code.code).join(', ')).join('; ');
+                    [episode.id, episode.status, type, episode.period?.start, episode.period?.end].forEach(value => {
+                        tr.insertCell().textContent = value || '—';
+                    });
+                    const choose = document.createElement('button');
+                    choose.type = 'button'; choose.className = 'btn btn-sm btn-light-primary'; choose.textContent = 'Pilih';
+                    choose.onclick = () => {
+                        if (busy || !editable() || form?.patient?.id !== patient || form?.environment_id !== environment) return;
+                        form.episode_id = episode.id;
+                        showPeople();
+                        bootstrap.Modal.getOrCreateInstance(el('patient-episodes-modal')).hide();
+                    };
+                    tr.insertCell().append(choose);
+                });
+                el('patient-episodes-message').textContent = episodes.length ? episodes.length + ' episode aktif ditemukan.' : 'Episode aktif pasien belum ditemukan.';
+                initDataTable(table, null, 5);
+            } catch (error) {
+                el('patient-episodes-message').textContent = error.message;
+            }
+        });
+    }
+
     function renderSearch(resources, key, source) {
         const table = el('results-table'); disposeTable(table);
         table.tHead.replaceChildren(); table.tBodies[0].replaceChildren();
@@ -362,6 +446,7 @@
                 if (busy || !editable()) return;
                 form[key] = location ? {id: resource.id, name} : {id: resource.id, name, nik, gender: resource.gender || null, birthDate: resource.birthDate || null};
                 showPeople(); clearResults(); message('');
+                if (key === 'patient') { form.episode_id = null; showPeople(); loadPatientEpisodes(); }
             };
             cell.append(choose);
         });
@@ -416,7 +501,8 @@
     $(el('environment')).on('change', () => {
         if (!form) return;
         form.environment_id = el('environment').value;
-        form.patient = null; form.practitioner = null; form.location = null;
+        form.patient = null; form.practitioner = null; form.location = null; form.episode_id = null;
+        el('patient-episodes').hidden = true;
         showPeople(); clearResults();
     });
     for (const [key, resource] of [['patient', 'Patient'], ['practitioner', 'Practitioner']]) {

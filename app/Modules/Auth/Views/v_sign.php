@@ -6,7 +6,7 @@
         </header>
         <div class="login-card">
             <div class="login-heading">
-                <h1>Selamat datang <br>kembali.</h1>
+                <h1>Selamat datang kembali.</h1>
                 <p>Masuk untuk melanjutkan pekerjaan Anda.</p>
             </div>
             <form class="form w-100" novalidate="novalidate" id="kt_sign_in_form" action="<?= site_url('auth/signin') ?>" method="post" aria-busy="false">

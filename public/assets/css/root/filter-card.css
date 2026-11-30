@@ -45,12 +45,13 @@ body #kt_content .app-filter-options .app-filter-option {
     color: #426f65;
 }
 
-body #kt_content .app-filter-options .app-filter-option[aria-pressed="false"]:hover {
+body #kt_content .app-filter-options .app-filter-option:not([aria-pressed="true"]):not([aria-current="location"]):hover {
     background: #dfeee9;
     color: var(--app-status-teal-text);
 }
 
-body #kt_content .app-filter-options .app-filter-option[aria-pressed="true"] {
+body #kt_content .app-filter-options .app-filter-option[aria-pressed="true"],
+body #kt_content .app-filter-options .app-filter-option[aria-current="location"] {
     background: var(--app-status-teal-text);
     color: #fff;
 }

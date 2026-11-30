@@ -24,14 +24,19 @@ class IndicatorDeadline
         return $now >= new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $now->getTimezone());
     }
 
+    public static function cutoff($year, $month, $day, \DateTimeZone $zone)
+    {
+        $nextMonth = (new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $zone))->modify('+1 month');
+        return $nextMonth->setDate((int) $nextMonth->format('Y'), (int) $nextMonth->format('m'),
+            min((int) $day, (int) $nextMonth->format('t')))->modify('+1 day');
+    }
+
     public static function allows($year, $month, $day, \DateTimeImmutable $now, $expiresAt = null)
     {
         if (!self::hasStarted($year, $month, $now)) {
             return false;
         }
-        $period = new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $now->getTimezone());
-        $nextMonth = $period->modify('+1 month');
-        $cutoff = $nextMonth->setDate((int) $nextMonth->format('Y'), (int) $nextMonth->format('m'), min((int) $day, (int) $nextMonth->format('t')))->modify('+1 day');
+        $cutoff = self::cutoff($year, $month, $day, $now->getTimezone());
         return $now < $cutoff || ($expiresAt !== null && $now < new \DateTimeImmutable($expiresAt, $now->getTimezone()));
     }
 }

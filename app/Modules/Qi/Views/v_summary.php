@@ -6,7 +6,7 @@
             <span class="summary-eyebrow">KETERCAPAIAN TARGET</span>
             <div id="summary-average" class="summary-primary-value">—</div>
             <div class="summary-progress"><div id="summary-target-progress" style="width:0%"></div></div>
-            <p class="mb-0 mt-4">Persentase penilaian bulanan yang memenuhi target.</p>
+            <p class="mb-0 mt-4">Persentase penilaian sesuai frekuensi yang memenuhi target.</p>
             <a href="#summary-analysis" class="summary-primary-link mt-5">Lihat analisis <i class="bi bi-arrow-down-right ms-2"></i></a>
         </div>
         <div class="summary-metrics">
@@ -17,45 +17,155 @@
         </div>
     </div>
 
+<div id="summary-types">
+<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-5 g-5 mb-6" id="summaryIndicatorTypes">
+    <div class="col" data-indicator-type="1f513f16-d546-11f1-91d6-202b2018cf5a">
+        <section class="card h-100 summary-type-card" aria-label="Indikator Global">
+            <div class="card-body d-flex flex-column gap-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-globe2" aria-hidden="true"></i>
+                    <h3 class="summary-type-title mb-0">Indikator Global</h3>
+                </div>
+                <div>
+                    <p class="text-muted mb-2">Ketercapaian target</p>
+                    <div class="summary-type-rate" data-type-average>—</div>
+                </div>
+                <div class="progress h-6px" data-type-progress role="progressbar" aria-label="Ketercapaian target Indikator Global" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" data-type-bar></div>
+                </div>
+                <dl class="d-flex justify-content-between gap-3 border-top pt-4 mb-0 mt-auto">
+                    <div><dt class="text-muted fw-normal">Indikator</dt><dd class="fw-semibold mb-0" data-type-count>0</dd></div>
+                    <div class="text-end"><dt class="text-muted fw-normal">Sudah dinilai</dt><dd class="fw-semibold mb-0" data-type-assessed>0</dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col" data-indicator-type="25ae8766-7384-11f1-a5e6-e0be037258a4">
+        <section class="card h-100 summary-type-card" aria-label="Indikator Mutu Nasional">
+            <div class="card-body d-flex flex-column gap-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-award" aria-hidden="true"></i>
+                    <h3 class="summary-type-title mb-0">Indikator Mutu Nasional</h3>
+                </div>
+                <div>
+                    <p class="text-muted mb-2">Ketercapaian target</p>
+                    <div class="summary-type-rate" data-type-average>—</div>
+                </div>
+                <div class="progress h-6px" data-type-progress role="progressbar" aria-label="Ketercapaian target Indikator Mutu Nasional" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" data-type-bar></div>
+                </div>
+                <dl class="d-flex justify-content-between gap-3 border-top pt-4 mb-0 mt-auto">
+                    <div><dt class="text-muted fw-normal">Indikator</dt><dd class="fw-semibold mb-0" data-type-count>0</dd></div>
+                    <div class="text-end"><dt class="text-muted fw-normal">Sudah dinilai</dt><dd class="fw-semibold mb-0" data-type-assessed>0</dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col" data-indicator-type="25ae8926-7384-11f1-a5e6-e0be037258a4">
+        <section class="card h-100 summary-type-card" aria-label="Indikator Prioritas Rumah Sakit">
+            <div class="card-body d-flex flex-column gap-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-hospital" aria-hidden="true"></i>
+                    <h3 class="summary-type-title mb-0">Indikator Prioritas Rumah Sakit</h3>
+                </div>
+                <div>
+                    <p class="text-muted mb-2">Ketercapaian target</p>
+                    <div class="summary-type-rate" data-type-average>—</div>
+                </div>
+                <div class="progress h-6px" data-type-progress role="progressbar" aria-label="Ketercapaian target Indikator Prioritas Rumah Sakit" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" data-type-bar></div>
+                </div>
+                <dl class="d-flex justify-content-between gap-3 border-top pt-4 mb-0 mt-auto">
+                    <div><dt class="text-muted fw-normal">Indikator</dt><dd class="fw-semibold mb-0" data-type-count>0</dd></div>
+                    <div class="text-end"><dt class="text-muted fw-normal">Sudah dinilai</dt><dd class="fw-semibold mb-0" data-type-assessed>0</dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col" data-indicator-type="25ae899b-7384-11f1-a5e6-e0be037258a4">
+        <section class="card h-100 summary-type-card" aria-label="Indikator Mutu Departemen">
+            <div class="card-body d-flex flex-column gap-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                    <h3 class="summary-type-title mb-0">Indikator Mutu Departemen</h3>
+                </div>
+                <div>
+                    <p class="text-muted mb-2">Ketercapaian target</p>
+                    <div class="summary-type-rate" data-type-average>—</div>
+                </div>
+                <div class="progress h-6px" data-type-progress role="progressbar" aria-label="Ketercapaian target Indikator Mutu Departemen" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" data-type-bar></div>
+                </div>
+                <dl class="d-flex justify-content-between gap-3 border-top pt-4 mb-0 mt-auto">
+                    <div><dt class="text-muted fw-normal">Indikator</dt><dd class="fw-semibold mb-0" data-type-count>0</dd></div>
+                    <div class="text-end"><dt class="text-muted fw-normal">Sudah dinilai</dt><dd class="fw-semibold mb-0" data-type-assessed>0</dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col" data-indicator-type="38505839-d546-11f1-91d6-202b2018cf5a">
+        <section class="card h-100 summary-type-card" aria-label="Indikator Keselamatan Pasien">
+            <div class="card-body d-flex flex-column gap-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    <h3 class="summary-type-title mb-0">Indikator Keselamatan Pasien</h3>
+                </div>
+                <div>
+                    <p class="text-muted mb-2">Ketercapaian target</p>
+                    <div class="summary-type-rate" data-type-average>—</div>
+                </div>
+                <div class="progress h-6px" data-type-progress role="progressbar" aria-label="Ketercapaian target Indikator Keselamatan Pasien" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" data-type-bar></div>
+                </div>
+                <dl class="d-flex justify-content-between gap-3 border-top pt-4 mb-0 mt-auto">
+                    <div><dt class="text-muted fw-normal">Indikator</dt><dd class="fw-semibold mb-0" data-type-count>0</dd></div>
+                    <div class="text-end"><dt class="text-muted fw-normal">Sudah dinilai</dt><dd class="fw-semibold mb-0" data-type-assessed>0</dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+</div>
+
+</div>
     <a href="#summary-overdue-section" class="summary-attention mb-8">
         <span class="summary-attention-icon"><i class="bi bi-clock-history"></i></span>
         <span class="flex-grow-1"><strong class="d-block">Pengisian yang perlu ditindaklanjuti</strong><span class="summary-attention-caption" id="summary-overdue-caption">Memuat status pengisian periode terpilih—</span></span>
         <span class="summary-attention-count" id="summary-overdue-total">—</span><i class="bi bi-arrow-down"></i>
     </a>
-    <nav class="app-filter-card mb-8" aria-labelledby="summary-navigation-title">
+    <nav id="summary-navigation" class="app-filter-card mb-8" aria-labelledby="summary-navigation-title">
         <div class="app-filter-heading">
             <h2 id="summary-navigation-title"><i class="bi bi-compass me-2" aria-hidden="true"></i>Navigasi ringkasan</h2>
             <p>Pilih bagian untuk meninjau jenis indikator, kinerja, keterlambatan, atau rincian departemen.</p>
         </div>
         <div class="app-filter-fields">
             <div class="app-filter-options" aria-label="Bagian ringkasan indikator">
-                <a class="btn btn-sm btn-light-primary" href="#summary-types"><i class="bi bi-grid me-2" aria-hidden="true"></i>Jenis indikator</a>
-                <a class="btn btn-sm btn-light-primary" href="#summary-analysis"><i class="bi bi-graph-up me-2" aria-hidden="true"></i>Analisis kinerja</a>
-                <a class="btn btn-sm btn-light-primary" href="#summary-overdue-section"><i class="bi bi-clock-history me-2" aria-hidden="true"></i>Keterlambatan</a>
-                <a class="btn btn-sm btn-light-primary" href="#summary-aggregates"><i class="bi bi-intersect me-2" aria-hidden="true"></i>Agregat indikator</a>
-                <a class="btn btn-sm btn-light-primary" href="#summary-detail"><i class="bi bi-table me-2" aria-hidden="true"></i>Detail departemen</a>
+                <a class="btn btn-sm app-filter-option" href="#summary-types"><i class="bi bi-grid me-2" aria-hidden="true"></i>Jenis indikator</a>
+                <a class="btn btn-sm app-filter-option" href="#summary-analysis"><i class="bi bi-graph-up me-2" aria-hidden="true"></i>Analisis kinerja</a>
+                <a class="btn btn-sm app-filter-option" href="#summary-overdue-section"><i class="bi bi-clock-history me-2" aria-hidden="true"></i>Keterlambatan</a>
+                <a class="btn btn-sm app-filter-option" href="#summary-aggregates"><i class="bi bi-intersect me-2" aria-hidden="true"></i>Agregat indikator</a>
+                <a class="btn btn-sm app-filter-option" href="#summary-detail"><i class="bi bi-table me-2" aria-hidden="true"></i>Detail departemen</a>
             </div>
         </div>
     </nav>
 
-<div class="mb-4" id="summary-types">
-    <h3 class="app-table-title">Ringkasan berdasarkan jenis indikator</h3>
-    <span class="text-muted fs-7">Ketercapaian target dari penilaian yang sudah diisi, dikelompokkan menurut jenis indikator</span>
-</div>
-<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-5 g-5 mb-6" id="summaryIndicatorTypes">
-    <div class="col" data-indicator-type="1f513f16-d546-11f1-91d6-202b2018cf5a"><div class="card card-flush h-100 summary-type-card"><div class="card-body py-5"><div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted fw-bold fs-7">Indikator Global</span><i class="bi bi-globe2 fs-2 text-primary"></i></div><div class="text-gray-900 fw-semibold fs-2x" data-type-count>0</div><div class="text-muted fs-8">indikator · <span data-type-assessed>0</span> dinilai</div><div class="separator my-3"></div><div class="text-primary fw-bold">Ketercapaian target <span data-type-average>—</span></div></div></div></div>
-    <div class="col" data-indicator-type="25ae8766-7384-11f1-a5e6-e0be037258a4"><div class="card card-flush h-100 summary-type-card"><div class="card-body py-5"><div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted fw-bold fs-7">Indikator Mutu Nasional</span><i class="bi bi-award fs-2 text-primary"></i></div><div class="text-gray-900 fw-semibold fs-2x" data-type-count>0</div><div class="text-muted fs-8">indikator · <span data-type-assessed>0</span> dinilai</div><div class="separator my-3"></div><div class="text-primary fw-bold">Ketercapaian target <span data-type-average>—</span></div></div></div></div>
-    <div class="col" data-indicator-type="25ae8926-7384-11f1-a5e6-e0be037258a4"><div class="card card-flush h-100 summary-type-card"><div class="card-body py-5"><div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted fw-bold fs-7">Indikator Prioritas Rumah Sakit</span><i class="bi bi-hospital fs-2 text-primary"></i></div><div class="text-gray-900 fw-semibold fs-2x" data-type-count>0</div><div class="text-muted fs-8">indikator · <span data-type-assessed>0</span> dinilai</div><div class="separator my-3"></div><div class="text-primary fw-bold">Ketercapaian target <span data-type-average>—</span></div></div></div></div>
-    <div class="col" data-indicator-type="25ae899b-7384-11f1-a5e6-e0be037258a4"><div class="card card-flush h-100 summary-type-card"><div class="card-body py-5"><div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted fw-bold fs-7">Indikator Mutu Departemen</span><i class="bi bi-diagram-3 fs-2 text-primary"></i></div><div class="text-gray-900 fw-semibold fs-2x" data-type-count>0</div><div class="text-muted fs-8">indikator · <span data-type-assessed>0</span> dinilai</div><div class="separator my-3"></div><div class="text-primary fw-bold">Ketercapaian target <span data-type-average>—</span></div></div></div></div>
-    <div class="col" data-indicator-type="38505839-d546-11f1-91d6-202b2018cf5a"><div class="card card-flush h-100 summary-type-card"><div class="card-body py-5"><div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted fw-bold fs-7">Indikator Keselamatan Pasien</span><i class="bi bi-shield-check fs-2 text-primary"></i></div><div class="text-gray-900 fw-semibold fs-2x" data-type-count>0</div><div class="text-muted fs-8">indikator · <span data-type-assessed>0</span> dinilai</div><div class="separator my-3"></div><div class="text-primary fw-bold">Ketercapaian target <span data-type-average>—</span></div></div></div></div>
-</div>
+<section class="card app-table-card mb-8" aria-labelledby="summary-timeliness-title">
+    <div class="card-header app-table-heading"><div>
+        <h2 class="app-table-title" id="summary-timeliness-title">Kepatuhan ketepatan waktu unit</h2>
+        <p class="app-table-description">Harian memakai toleransi H+1 sampai pukul 23.59 WIB. Frekuensi lainnya mengikuti batas penginputan organisasi. Kepatuhan dihitung setelah batasnya berakhir.</p>
+    </div><div class="app-table-search"><input type="search" id="summary-timeliness-search" class="form-control form-control-solid" placeholder="Cari departemen…" aria-label="Cari departemen pada kepatuhan waktu"></div></div>
+    <div class="card-body">
+        <table id="summary-timeliness-table" class="table fs-8 gy-2 align-middle table-row-dashed" data-datatable="manual">
+            <thead><tr><th>Departemen</th><th>Tepat waktu</th><th>Terlambat</th><th>Kepatuhan</th></tr></thead>
+            <tbody id="summary-timeliness-rows"></tbody>
+        </table>
+    </div>
+</section>
 
-<div class="summary-section-title" id="summary-analysis"><div><span class="summary-eyebrow">ANALISIS KINERJA</span><h2>Tren dan sebaran ketercapaian</h2></div><span class="text-muted fs-7">Hanya penilaian yang sudah terisi</span></div>
-<div class="row g-5 mb-6">
+<div class="row g-5 mb-6" id="summary-analysis">
     <div class="col-12">
-        <div class="card h-100">
+        <div class="card app-table-card h-100">
             <div class="card-header app-table-heading">
-                <div class="card-title flex-column">
+                <div class="min-w-0">
                     <h3 class="app-table-title">Tren ketercapaian target bulanan</h3>
                     <p class="app-table-description">Persentase penilaian yang memenuhi target, per bulan untuk indikator departemen dan nasional.</p>
                 </div>
@@ -68,9 +178,9 @@
 </div>
 <div class="row g-5 mb-6">
     <div class="col-12 col-lg-6">
-        <div class="card h-100">
+        <div class="card app-table-card h-100">
             <div class="card-header app-table-heading">
-                <div class="card-title flex-column">
+                <div class="min-w-0">
                     <h3 class="app-table-title">Ketercapaian target per dimensi mutu</h3>
                     <p class="app-table-description">Ketercapaian target pada setiap dimensi dari penilaian yang sudah terisi.</p>
                 </div>
@@ -82,11 +192,11 @@
         </div>
     </div>
     <div class="col-12 col-lg-6">
-        <div class="card h-100">
+        <div class="card app-table-card h-100">
             <div class="card-header app-table-heading">
-                <div class="card-title flex-column">
+                <div class="min-w-0">
                     <h3 class="app-table-title">Peringkat ketercapaian target departemen</h3>
-                    <p class="app-table-description" id="summaryDepartmentCaption">Persentase penilaian bulanan yang memenuhi target</p>
+                    <p class="app-table-description" id="summaryDepartmentCaption">Persentase penilaian sesuai frekuensi yang memenuhi target</p>
                 </div>
             </div>
             <div class="card-body pt-0">
@@ -109,7 +219,7 @@
         <table class="table align-middle table-row-dashed fs-8 gy-2" id="summary-overdue-table" data-datatable="manual">
             <thead><tr class="fw-semibold text-muted bg-light">
                 <th class="ps-4 rounded-start">#</th><th>Departemen</th><th>Indikator</th><th>Jenis</th>
-                <th>Bulan belum diisi</th><th class="text-center">Jumlah bulan</th><th class="text-end pe-4 rounded-end">Status</th>
+                <th class="text-center">Periode belum diisi</th><th class="text-end pe-4 rounded-end">Status</th>
             </tr></thead>
             <tbody class="fw-semibold text-gray-700" id="summary-overdue-rows"></tbody>
         </table>
@@ -130,20 +240,24 @@
     </div>
     <div class="app-filter-fields">
         <div class="app-filter-options summary-aggregate-tabs" role="group" aria-label="Jenis agregat indikator">
-            <button class="btn btn-sm btn-light-primary" aria-pressed="true" id="aggregate-global-tab" data-aggregate-target="#aggregate-global-panel" type="button" aria-controls="aggregate-global-panel">Global</button>
-            <button class="btn btn-sm btn-light-primary" aria-pressed="false" id="aggregate-national-tab" data-aggregate-target="#aggregate-national-panel" type="button" aria-controls="aggregate-national-panel">Mutu Nasional</button>
-            <button class="btn btn-sm btn-light-primary" aria-pressed="false" id="aggregate-priority-tab" data-aggregate-target="#aggregate-priority-panel" type="button" aria-controls="aggregate-priority-panel">Prioritas Rumah Sakit</button>
+            <?php foreach ($indicatorTypes as $index => $type): ?>
+            <button class="btn btn-sm app-filter-option" aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>"
+                id="aggregate-<?= esc($type->jenis_indikator_id, 'attr') ?>-tab"
+                data-type-id="<?= esc($type->jenis_indikator_id, 'attr') ?>"
+                data-aggregate-key="<?= esc($type->jenis_indikator_id, 'attr') ?>"
+                data-aggregate-target="#aggregate-<?= esc($type->jenis_indikator_id, 'attr') ?>-panel"
+                type="button" aria-controls="aggregate-<?= esc($type->jenis_indikator_id, 'attr') ?>-panel"><?= esc($type->jenis) ?></button>
+            <?php endforeach; ?>
         </div>
     </div>
-    <div id="summary-aggregate-filter-status" class="app-filter-scope" role="status">Menampilkan agregat Indikator Global.</div>
+    <div id="summary-aggregate-filter-status" class="app-filter-scope" role="status"><?= $indicatorTypes ? esc("Menampilkan agregat " . $indicatorTypes[0]->jenis . ".") : "Belum ada jenis indikator aktif." ?></div>
 </section>
 <div class="tab-content mb-8">
-<?php foreach ([
-    'global' => 'Indikator Global',
-    'national' => 'Indikator Mutu Nasional',
-    'priority' => 'Indikator Prioritas Rumah Sakit',
-] as $aggregateKey => $aggregateTitle): ?>
-<div class="tab-pane <?= $aggregateKey === 'global' ? 'show active' : '' ?>" id="aggregate-<?= esc($aggregateKey, 'attr') ?>-panel" role="tabpanel" aria-labelledby="aggregate-<?= esc($aggregateKey, 'attr') ?>-tab" tabindex="0">
+<?php foreach ($indicatorTypes as $aggregateIndex => $type):
+    $aggregateKey = $type->jenis_indikator_id;
+    $aggregateTitle = $type->jenis;
+?>
+<div class="tab-pane <?= $aggregateIndex === 0 ? 'show active' : '' ?>" id="aggregate-<?= esc($aggregateKey, 'attr') ?>-panel" role="tabpanel" aria-labelledby="aggregate-<?= esc($aggregateKey, 'attr') ?>-tab" tabindex="0">
 <div class="card app-table-card mb-6">
     <div class="card-header app-table-heading">
         <div>
@@ -169,6 +283,23 @@
 <?php endforeach; ?>
 </div>
 
+<section class="app-filter-card mb-5" aria-labelledby="summary-detail-filter-title">
+    <div class="app-filter-heading">
+        <h2 id="summary-detail-filter-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter departemen</h2>
+        <p>Pilih departemen untuk menyaring detail indikator di bawah.</p>
+    </div>
+    <div class="app-filter-fields">
+        <div class="w-100 mw-350px">
+            <label class="form-label" for="summary-detail-department">Departemen</label>
+            <select id="summary-detail-department" class="form-select" data-control="select2" data-placeholder="Semua departemen" data-allow-clear="true">
+                <option value="">Semua departemen</option>
+                <?php foreach ($summaryDepartments as $department): ?>
+                <option value="<?= esc($department->department_id, 'attr') ?>"><?= esc($department->department) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
+</section>
 <div class="card app-table-card" id="summary-detail">
     <div class="card-header app-table-heading">
         <div><h3 class="app-table-title">Detail indikator per departemen</h3><p class="app-table-description">Capaian pengukuran dan kelengkapan pengisian setiap unit.</p></div>
@@ -189,7 +320,7 @@
                         <th>Indikator</th>
                         <th class="text-center">Target</th>
                         <th class="text-center">Satuan</th>
-                        <th class="text-center">Bulan terisi</th>
+                        <th class="text-center">Periode terisi</th>
                         <th class="text-center">Penilaian</th>
                         <th class="text-end pe-4">Rata-rata capaian</th>
                         <th class="text-center pe-4">Actions</th>
@@ -201,4 +332,47 @@
     </div>
 </div>
 
+</div>
+
+<div class="modal fade" id="summary-overdue-detail-modal" tabindex="-1" aria-labelledby="summary-overdue-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="summary-overdue-detail-title">Periode belum diisi</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <div class="bg-light rounded-3 p-5 mb-6">
+                    <h3 id="summary-overdue-detail-indicator" class="fw-semibold mb-4"></h3>
+                    <dl class="row g-4 mb-0">
+                        <div class="col-md-6"><dt class="text-muted mb-1">Departemen</dt><dd class="mb-0 fw-semibold" id="summary-overdue-detail-department"></dd></div>
+                        <div class="col-6 col-md-3"><dt class="text-muted mb-1">Frekuensi</dt><dd class="mb-0 fw-semibold" id="summary-overdue-detail-frequency"></dd></div>
+                        <div class="col-6 col-md-3"><dt class="text-muted mb-1">Periode terlambat</dt><dd class="mb-0"><span class="badge badge-light-warning" id="summary-overdue-detail-count"></span></dd></div>
+                    </dl>
+                </div>
+                <div id="summary-overdue-detail-periods" class="row g-4" aria-label="Rincian periode yang melewati batas waktu"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light-primary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="summary-compare-modal" tabindex="-1" aria-labelledby="summary-compare-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="summary-compare-title">Perbandingan capaian antarperiode</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <p id="summary-compare-caption" class="fw-semibold"></p>
+                <p class="text-muted">Rata-rata capaian indikator pada departemen yang sama, untuk seluruh periode pelaporan aktif dan selesai. Periode tanpa penilaian tampil kosong.</p>
+                <div id="summary-compare-message" class="alert alert-info" role="status"></div>
+                <div id="summary-compare-chart" hidden></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light-primary" data-bs-dismiss="modal">Tutup</button></div>
+        </div>
+    </div>
 </div>

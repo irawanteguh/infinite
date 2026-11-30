@@ -18,3 +18,25 @@
 :is(#kt_aside, [data-kt-drawer-name="header-menu"]) .menu-item:is(.hover, .here, .show) > .menu-link:not(.disabled) .menu-bullet .bullet {
     background-color: var(--app-status-teal-text);
 }
+
+/* Underlined tabs, shared with REST API Collection. */
+.app-nav-tabs .nav-link {
+    color: #62858b;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background-color: transparent;
+}
+.app-nav-tabs .nav-link:hover,
+.app-nav-tabs .nav-link.active {
+    color: var(--app-status-teal-text);
+    border-bottom-color: var(--app-status-teal-text);
+}
+.app-nav-tabs .nav-link.active {
+    background-color: transparent;
+    font-weight: 700;
+}
+.app-nav-tabs .nav-link:focus-visible {
+    outline: 2px solid var(--app-status-teal-text);
+    outline-offset: -2px;
+}

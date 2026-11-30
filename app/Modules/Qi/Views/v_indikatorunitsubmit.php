@@ -1,12 +1,14 @@
-<input type="hidden" id="uuid" value="<?= $uuid ?>">
+<input type="hidden" id="uuid" value="<?= esc($uuid, 'attr') ?>">
 
+<div id="assessment-error" class="alert alert-warning" hidden role="alert"></div>
+<p class="text-muted">Frekuensi pelaporan <strong id="assessment-frequency"></strong></p>
 <div class="col-md-12 mb-5">
-    <div class="card">
-        <div class="card-header border-0 pt-6">
-            <h3 class="card-title align-items-start flex-column">
-                <span class="card-label fw-bolder fs-5 mb-1">Pencapaian Indikator Mutu</span>
-                <span class="text-muted fw-bold fs-7">Persentase pencapaian setiap indikator mutu berdasarkan hasil pengukuran</span>
-            </h3>
+    <div class="card app-table-card" aria-labelledby="assessment-chart-title">
+        <div class="card-header app-table-heading">
+            <div>
+                <h2 id="assessment-chart-title" class="app-table-title">Tren capaian indikator</h2>
+                <p id="assessment-chart-description" class="app-table-description">Capaian pengukuran mengikuti frekuensi pelaporan indikator.</p>
+            </div>
         </div>
         <div class="card-body pt-0">
             <div id="chartindikatormutu"></div>
@@ -30,12 +32,15 @@
             </div>
         </div>
         <div class="card-body pt-0">
-            <div class="table-responsive">
-                <table class="table align-middle table-row-dashed gy-2 fs-8" id="dataindikatorunitsubmit_table">
+            <div id="assessment-months" class="mb-5" hidden>
+                <ul class="nav nav-tabs app-nav-tabs flex-wrap" role="tablist" aria-label="Bulan penilaian harian" id="assessment-month-tabs"></ul>
+            </div>
+            <div class="table-responsive" id="assessment-month-panel">
+                <table class="table align-middle table-row-dashed gy-2 fs-8" id="dataindikatorunitsubmit_table" data-datatable="manual">
                     <thead>
                         <tr class="fw-bolder text-muted bg-light">
                             <th class="text-start ps-4 rounded-start">#</th>
-                            <th>Month</th>
+                            <th>Periode penilaian</th>
                             <th class="text-center">Target</th>
                             <th class="text-center">Numerator</th>
                             <th class="text-center">Denominator</th>

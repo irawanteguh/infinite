@@ -395,12 +395,12 @@ $palette = [
     <section id="testing-question-filter" class="app-filter-card" aria-labelledby="testing-question-filter-title">
         <div class="app-filter-heading">
             <h2 id="testing-question-filter-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter pertanyaan</h2>
-            <p>Pilih status untuk melihat jumlah pertanyaan dummy.</p>
+            <p>Pilih status pertanyaan yang ingin ditampilkan.</p>
         </div>
         <div class="app-filter-fields">
             <div class="app-filter-options" role="group" aria-label="Filter status pertanyaan">
                 <?php foreach ([['Semua', 3], ['Aktif', 2], ['Nonaktif', 1]] as $index => [$label, $count]): ?>
-                    <button type="button" class="btn btn-sm btn-light-primary" data-question-count="<?= $count ?>"
+                    <button type="button" class="btn btn-sm app-filter-option" data-question-count="<?= $count ?>"
                         aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>" aria-controls="testing-question-filter-count">
                         <?= esc($label) ?>
                     </button>

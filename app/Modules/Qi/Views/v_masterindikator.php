@@ -10,7 +10,7 @@
         <div class="card-header app-table-heading">
             <div>
                 <h2 id="master-indikator-title" class="app-table-title">Daftar indikator</h2>
-                <p class="app-table-description">Cari indikator berdasarkan kode, nama, jenis, atau status.</p>
+                <p class="app-table-description">Cari indikator dan buka Detail untuk melihat profil serta metode pengukurannya.</p>
             </div>
             <div class="app-table-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
@@ -19,15 +19,14 @@
             </div>
         </div>
         <div class="card-body">
-            <table class="table align-middle table-row-dashed gy-2 fs-8" id="datamasterindikator_table" data-datatable="manual">
+            <table class="table table-hover align-middle table-row-dashed gy-2 fs-8" id="datamasterindikator_table" data-datatable="manual">
                 <thead>
                     <tr>
                         <th scope="col" class="text-end">#</th>
                         <th scope="col">Kode</th>
                         <th scope="col">Indikator</th>
-                        <th scope="col">Numerator / Denominator</th>
+                        <th scope="col">Frekuensi pelaporan</th>
                         <th scope="col">Satuan</th>
-                        <th scope="col">Status</th>
                         <th scope="col">Diperbarui oleh</th>
                         <th scope="col" class="text-end">Actions</th>
                     </tr>

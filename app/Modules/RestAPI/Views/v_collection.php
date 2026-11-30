@@ -34,7 +34,7 @@
                 </div>
                 <button id="request-cancel" type="button" class="btn btn-light-danger" disabled>Cancel</button>
             </div>
-            <ul class="nav nav-tabs mb-5" role="tablist" aria-label="Konfigurasi request">
+            <ul class="nav nav-tabs app-nav-tabs mb-5" role="tablist" aria-label="Konfigurasi request">
                 <?php foreach (['params' => 'Params', 'authorization' => 'Authorization', 'headers' => 'Headers', 'body' => 'Body', 'scripts' => 'Script'] as $tab => $label): ?>
                     <li class="nav-item" role="presentation"><button type="button" id="request-tab-<?= $tab ?>" class="nav-link<?= $tab === 'params' ? ' active' : '' ?>" data-bs-toggle="tab" data-bs-target="#request-panel-<?= $tab ?>" role="tab" aria-controls="request-panel-<?= $tab ?>" aria-selected="<?= $tab === 'params' ? 'true' : 'false' ?>"><?= $label ?></button></li>
                 <?php endforeach ?>
@@ -73,7 +73,7 @@
                 <h2 class="fs-4 mb-0">Response</h2>
                 <span id="response-meta" class="collection-response-meta" data-tone="waiting" role="status">Pilih request untuk mulai.</span>
             </div>
-            <ul class="nav nav-tabs mb-4" role="tablist" aria-label="Response">
+            <ul class="nav nav-tabs app-nav-tabs mb-4" role="tablist" aria-label="Response">
                 <li class="nav-item" role="presentation">
                     <button type="button" id="response-tab-body" class="nav-link active" data-bs-toggle="tab" data-bs-target="#response-panel-body" role="tab" aria-controls="response-panel-body" aria-selected="true">Body</button>
                 </li>

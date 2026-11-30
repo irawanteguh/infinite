@@ -123,6 +123,7 @@ class IndikatorunitModel extends Model{
                         j.jenis,
                         i.indikator,
                         i.target_capaian,
+                        f.frekuensi,
                         i.definisi,
                         i.dimensi_mutu_keselamatan,
                         i.dimensi_mutu_waktu,
@@ -237,6 +238,7 @@ class IndikatorunitModel extends Model{
                     LEFT JOIN dt01_qi_indikator_ms i
                         ON i.indikator_id = a.indikator_id
 
+                    LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id = i.frekuensi_id
                     LEFT JOIN dt01_qi_jenis_indikator_ms j
                         ON j.jenis_indikator_id = i.jenis_indikator_id
 
@@ -271,6 +273,7 @@ class IndikatorunitModel extends Model{
                         j.jenis,
                         i.indikator,
                         i.target_capaian,
+                        f.frekuensi,
                         i.definisi,
                         i.dimensi_mutu_keselamatan,
                         i.dimensi_mutu_waktu,
@@ -425,6 +428,74 @@ class IndikatorunitModel extends Model{
             ->countAllResults() > 0;
     }
 
+
+    public function assessmentDefinition($reference, $group, $org)
+    {
+        return $this->db->table('dt01_qi_indikator_hd a')
+            ->select('f.frekuensi, p.tahun')
+            ->join('dt01_qi_indikator_ms i', 'i.indikator_id = a.indikator_id')
+            ->join('dt01_qi_frekuensi_ms f', 'f.frekuensi_id = i.frekuensi_id')
+            ->join('dt01_qi_periode_mutu p', 'p.periode_id = a.periode_id')
+            ->where('a.transaksi_id', $reference)->where('a.group_id', $group)
+            ->where('a.org_id', $org)->where('a.active', '1')->get()->getRow();
+    }
+
+    public function dailyAssessments($reference, $group, $org)
+    {
+        return $this->db->table('dt01_qi_penilaian_harian')
+            ->where('referensi_id', $reference)->where('group_id', $group)
+            ->where('org_id', $org)->get()->getResultArray();
+    }
+
+    public function saveDailyAssessment($data, $date)
+    {
+        $this->db->transBegin();
+        try {
+            // Serialize daily edits and their monthly aggregate on the owning indicator.
+            $this->db->query('SELECT transaksi_id FROM dt01_qi_indikator_hd WHERE transaksi_id = ? AND group_id = ? AND org_id = ? FOR UPDATE',
+                [$data['referensi_id'], $data['group_id'], $data['org_id']]);
+            $scope = ['referensi_id' => $data['referensi_id'], 'group_id' => $data['group_id'], 'org_id' => $data['org_id']];
+            $start = substr($date, 0, 7) . '-01';
+            $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+            $hasDaily = $this->db->table('dt01_qi_penilaian_harian')->where($scope)
+                ->where('tanggal >=', $start)->where('tanggal <', $end)->countAllResults();
+            $hasMonthly = $this->db->table('dt01_qi_indikator_it')->where($scope)
+                ->where('bulan', $data['bulan'])->where('active', '1')->countAllResults();
+            if (!$hasDaily && $hasMonthly) {
+                throw new \DomainException('Bulan ini sudah memiliki penilaian bulanan lama. Rekonsiliasi data lama diperlukan sebelum memulai input harian.');
+            }
+            $daily = $data;
+            unset($daily['indikator_id'], $daily['bulan']);
+            $daily['tanggal'] = $date;
+            $scope = ['referensi_id' => $data['referensi_id'], 'group_id' => $data['group_id'], 'org_id' => $data['org_id']];
+            $where = $scope + ['tanggal' => $date];
+            $exists = $this->db->table('dt01_qi_penilaian_harian')->where($where)->countAllResults();
+            if (!$exists) $daily['first_submitted_at'] = date('Y-m-d H:i:s');
+            $saved = $exists
+                ? $this->db->table('dt01_qi_penilaian_harian')->where($where)->update($daily)
+                : $this->db->table('dt01_qi_penilaian_harian')->insert($daily);
+            if (!$saved) {
+                throw new \RuntimeException('Gagal menyimpan penilaian harian.');
+            }
+            $start = substr($date, 0, 7) . '-01';
+            $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+            $totals = $this->db->table('dt01_qi_penilaian_harian')->selectSum('numerator')->selectSum('denumerator')
+                ->where($scope)->where('tanggal >=', $start)->where('tanggal <', $end)->get()->getRowArray();
+            $data['numerator'] = $totals['numerator'];
+            $data['denumerator'] = $totals['denumerator'];
+            $data['reason'] = null;
+            $data['rtl'] = null;
+            if (!$this->saveNilaiindikator($data) || !$this->db->transStatus()) {
+                throw new \RuntimeException('Gagal menyimpan rekap bulanan.');
+            }
+            $this->db->transCommit();
+            return true;
+        } catch (\Throwable $exception) {
+            $this->db->transRollback();
+            throw $exception;
+        }
+    }
+
     function saveNilaiindikator($data){
         $builder = $this->db->table('dt01_qi_indikator_it');
         $exists = $builder->where('referensi_id', $data['referensi_id'])
@@ -445,6 +516,7 @@ class IndikatorunitModel extends Model{
                 ->update($data);
         }
 
+        $data['first_submitted_at'] = date('Y-m-d H:i:s');
         return $this->insertnilaiindikator($data);
     }
 

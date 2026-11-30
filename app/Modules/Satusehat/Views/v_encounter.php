@@ -13,7 +13,7 @@
         </div>
         <div class="card-body">
             <table id="encounter-table" class="table table-row-dashed align-middle w-100 fs-8 gy-2" data-datatable="manual">
-                <thead><tr><th>Registrasi</th><th>Pasien</th><th>Jenis kunjungan</th><th>Environment</th><th>Status</th><th>ID Encounter</th><th class="text-end">Actions</th></tr></thead><tbody></tbody>
+                <thead><tr><th>Registrasi</th><th>Tanggal kunjungan (WIB)</th><th>Pasien</th><th>Jenis kunjungan</th><th>Environment</th><th>Status</th><th>ID Encounter</th><th>EOC</th><th class="text-end">Actions</th></tr></thead><tbody></tbody>
             </table>
         </div>
     </section>
@@ -53,6 +53,15 @@
                         <?php if ($key === 'practitioner'): ?><button id="encounter-practitioner-clear" class="btn btn-sm btn-light mt-4" type="button">Kosongkan Practitioner</button><?php endif ?>
                     </div></div></section>
                 <?php endforeach ?>
+                <section class="col-12" id="encounter-patient-episodes" hidden>
+                    <div class="card"><div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-4 flex-wrap">
+                            <div><h3 class="fs-5">Episode terpilih</h3><p id="encounter-selected-episode" class="text-muted mb-0">Belum ada episode dipilih.</p></div>
+                            <button id="encounter-episode-choose" type="button" class="btn btn-light-primary">Pilih episode</button>
+                        </div>
+                    </div></div>
+                </section>
+
             </div>
             <section class="card mb-5"><div class="card-body">
                 <h2 class="fs-4 mb-5">Poli / lokasi pelayanan</h2>
@@ -91,23 +100,27 @@
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <form class="modal-content" id="encounter-room-form">
                 <div class="modal-header">
-                    <h2 id="encounter-room-title" class="modal-title fs-4">Masuk ruang (Ibu)</h2>
+                    <h2 id="encounter-room-title" class="modal-title fs-4">Masuk ruang rawat inap</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     <p id="encounter-room-patient" class="fw-semibold mb-5"></p>
                     <div id="encounter-room-message" class="alert alert-warning" role="status" hidden></div>
+                    <div class="bg-light rounded-3 p-4 mb-4"><span class="form-label d-block">Episode terpilih</span><span id="encounter-room-selected-episode" class="text-break fw-semibold"></span></div>
+                    <details id="encounter-room-episode-options" class="mb-5">
+                    <summary class="text-gray-700 fw-semibold cursor-pointer mb-4">Pilih / ganti episode</summary>
                     <section class="card app-table-card mb-5" aria-labelledby="encounter-room-episodes-title">
                         <div class="card-header app-table-heading">
-                            <div><h3 id="encounter-room-episodes-title" class="app-table-title">Episode ANC aktif</h3><p class="app-table-description">Pilih episode pelayanan pasien untuk kunjungan ini.</p></div>
-                            <div class="app-table-search"><input id="encounter-room-episodes-search" class="form-control" type="search" placeholder="Cari episode ANC" aria-label="Cari episode ANC"></div>
+                            <div><h3 id="encounter-room-episodes-title" class="app-table-title">Episode aktif</h3><p class="app-table-description">Pilih episode pelayanan pasien untuk kunjungan ini.</p></div>
+                            <div class="app-table-search"><input id="encounter-room-episodes-search" class="form-control" type="search" placeholder="Cari episode" aria-label="Cari episode"></div>
                         </div>
                         <div class="card-body">
                             <table id="encounter-room-episodes" class="table table-row-dashed align-middle w-100 fs-8 gy-2" data-datatable="manual">
-                                <thead><tr><th>Pilih</th><th>ID episode ANC</th><th>Status</th><th>Mulai</th><th>Selesai</th></tr></thead><tbody></tbody>
+                                <thead><tr><th>Pilih</th><th>ID episode</th><th>Status</th><th>Jenis</th><th>Mulai</th><th>Selesai</th></tr></thead><tbody></tbody>
                             </table>
                         </div>
                     </section>
+                    </details>
                     <div class="mb-5">
                         <label for="encounter-room-location" class="form-label">Ruang pelayanan</label>
                         <select id="encounter-room-location" class="form-select" required></select>
@@ -140,5 +153,28 @@
             <?php endforeach ?>
         </div>
         <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Tutup</button></div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="encounter-patient-episodes-modal" tabindex="-1" aria-labelledby="encounter-patient-episodes-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h2 id="encounter-patient-episodes-title" class="modal-title">Pilih episode aktif</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body"><p id="encounter-patient-episodes-message" role="status"></p>
+            <table id="encounter-patient-episodes-table" class="table fs-8 gy-2 align-middle" data-datatable="manual">
+                <thead><tr><th>ID episode</th><th>Status</th><th>Jenis</th><th>Mulai</th><th>Selesai</th><th>Pilih</th></tr></thead><tbody></tbody>
+            </table>
+        </div><div class="modal-footer"><button type="button" class="btn btn-light-primary" data-bs-dismiss="modal">Tutup</button></div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="encounter-check-modal" tabindex="-1" aria-labelledby="encounter-check-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h2 id="encounter-check-title" class="modal-title">Cek Encounter</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body">
+            <p id="encounter-check-status" class="text-muted text-break"></p>
+            <h3 class="fs-6 mb-3">Response body JSON</h3>
+            <div class="encounter-json border rounded"><pre class="encounter-json-lines p-4 mb-0" id="encounter-check-lines" aria-hidden="true"></pre><pre class="p-4 mb-0"><code id="encounter-check-json"></code></pre></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light-primary" data-bs-dismiss="modal">Tutup</button></div>
     </div></div>
 </div>

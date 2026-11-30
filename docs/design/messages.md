@@ -58,3 +58,18 @@ Atribut `data-testing-tone` pada demo mengikuti stylesheet Testing Page. Pada ha
 [Palet bersama](../../public/assets/css/root/theme-palette.css) · [View Testing Page](../../app/Modules/Developer/Views/v_testingpage.php) · [CSS demo](../../public/assets/css/developer/testingpage.css)
 
 Saat memeriksa modul, telusuri juga badge dari JavaScript dan aturan CSS lokal. Badge kustom yang sudah memakai variabel palet bersama dapat dipertahankan. Kondisi belum diisi atau status belum tersedia memakai warning, dan status nonaktif memakai danger.
+## Header modal
+
+Header modal Bootstrap standar memakai latar teal soft `--app-status-teal-bg` (#EAF6F4), judul `--app-status-teal-text` (#087E82), dan garis bawah lembut. Aturan dimiliki `public/assets/css/root/theme-palette.css` dan berlaku otomatis pada struktur modal-content dengan modal-header langsung atau di dalam form.
+
+Gunakan judul singkat dan tombol tutup berlabel Tutup. Body memakai latar default. Pertahankan padding dan responsivitas modal dari CSS layout bersama, serta hindari warna header tersendiri pada stylesheet modul.
+
+Gangguan pemeriksaan akses memakai halaman fullscreen `errors/html/access_unavailable` tanpa branding. Ilustrasi SVG jaringan isometrik besar memuat workstation, jalur paket terputus, radar, orbit node, dan server dengan LED. Gunakan palet merah soft saat terputus serta teal saat memeriksa atau pulih. Beri jarak responsif 28–48 px antara ilustrasi dan area status. Teks berbahasa Inggris, tombol Try Again, status dinamis, countdown dan progress terhubung ke jadwal retry aktual. Halaman mempertahankan HTTP 503.
+
+Pemeriksaan memakai GET pada URL saat ini dengan header X-Connection-Check. AuthFilter memeriksa sesi dan hak akses, lalu menjawab JSON tanpa menjalankan controller tujuan. Retry memakai timeout 12 detik dan backoff 10–60 detik, tanpa request bertumpuk. Saat pulih, tampilkan Connection Restored dan tombol Continue serta redirect GET otomatis setelah jeda 3 detik sesuai permintaan pengguna. Sesi berakhir atau akses ditolak menghentikan retry. Animasi CSS/SVG dan timer dijeda ketika tab tersembunyi, mendukung prefers-reduced-motion, serta memakai aset lokal. Halaman ini tidak memulihkan form yang sudah hilang saat navigasi gagal.
+
+## Response JSON SATUSEHAT
+
+Modal hasil API memakai judul **Response SATUSEHAT** dan header teal soft standar. Tampilkan status HTTP di atas response body. Format JSON dengan `JSON.stringify(body ?? null, null, 2)` dan pasang melalui `textContent` agar isi response tidak dieksekusi sebagai HTML.
+
+Gunakan wrapper `app-json-viewer border rounded`, gutter `pre.app-json-lines` dengan `aria-hidden="true"`, dan isi `pre.app-json-code > code`. CSS bersama `public/assets/css/root/json-viewer.css` dimuat template. Nomor baris dihitung dari pemisahan JSON terformat dengan newline. Font, line-height, dan padding kedua kolom harus sama; jangan membungkus baris JSON. Satu area scroll menjaga nomor sejajar, dengan gutter tetap di kiri. Wrapper memakai `tabindex="0"`, `role="region"`, dan label aksesibel agar dapat digulir memakai keyboard. Contoh implementasi: modal response pada `satusehat/eoc`.

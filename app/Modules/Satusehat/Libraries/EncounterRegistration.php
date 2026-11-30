@@ -66,12 +66,9 @@ class EncounterRegistration
 
     public function validateEpisode(array $episode, string $patient, array $environment): void
     {
-        if (($episode['resourceType'] ?? '') !== 'EpisodeOfCare' || empty($episode['id']) || ($episode['status'] ?? '') !== 'active') throw new \InvalidArgumentException('Episode ANC yang dipilih sudah tidak aktif.');
-        if (!in_array($episode['patient']['reference'] ?? '', ['Patient/' . $patient, $environment['base_url'] . '/Patient/' . $patient], true)) throw new \InvalidArgumentException('Episode ANC bukan milik pasien ini.');
-        foreach (($episode['type'] ?? []) as $type) {
-            foreach (($type['coding'] ?? []) as $coding) if (($coding['code'] ?? '') === 'ANC') return;
-        }
-        throw new \InvalidArgumentException('Pilih episode dengan jenis ANC.');
+        if (($episode['resourceType'] ?? '') !== 'EpisodeOfCare' || empty($episode['id']) || ($episode['status'] ?? '') !== 'active') throw new \InvalidArgumentException('Episode yang dipilih sudah tidak aktif.');
+        if (!in_array($episode['patient']['reference'] ?? '', ['Patient/' . $patient, $environment['base_url'] . '/Patient/' . $patient], true)) throw new \InvalidArgumentException('Episode bukan milik pasien ini.');
+
     }
 
     private function person($value, string $label, bool $required): ?array
@@ -102,7 +99,11 @@ class EncounterRegistration
         $environment = $this->environment((string)($input['environment_id'] ?? ''));
         $location = $input['location'] ?? null;
         if ($location && (!is_array($location) || !preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $location['id'] ?? ''))) throw new \InvalidArgumentException('Pilih lokasi yang valid.');
-        return ['registration_no' => $number, 'environment_id' => $environment['id'], 'visit_class' => $class,
+        $episodeId = $input['episode_id'] ?? null;
+        if ($episodeId !== null && (!is_string($episodeId) || !preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $episodeId))) {
+            throw new \InvalidArgumentException('Pilih episode yang valid.');
+        }
+        return ['episode_id' => $episodeId, 'registration_no' => $number, 'environment_id' => $environment['id'], 'visit_class' => $class,
             'arrived_at' => $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:sP'),
             'patient' => $this->person($input['patient'] ?? null, 'pasien', true),
             'practitioner' => $this->person($input['practitioner'] ?? null, 'Practitioner', false),
@@ -132,10 +133,11 @@ class EncounterRegistration
     {
         if (($resource['resourceType'] ?? '') !== 'Encounter' || ($resource['id'] ?? '') !== $record['satusehat_id']
             || ($resource['subject']['reference'] ?? '') !== 'Patient/' . $record['form']['patient']['id']) throw new \InvalidArgumentException('Resource kunjungan tidak sesuai pasien.');
+        if (($resource['class']['code'] ?? '') !== 'IMP') throw new \InvalidArgumentException('Masuk ruang rawat inap hanya untuk Encounter Inpatient.');
         if (!in_array($resource['status'] ?? '', ['arrived', 'in-progress'], true)) throw new \InvalidArgumentException('Kunjungan bukan dalam status kedatangan atau pelayanan.');
         if (!empty($resource['period']['end'])) throw new \InvalidArgumentException('Kunjungan sudah memiliki waktu selesai.');
         if ($episodeId !== null) {
-            if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $episodeId)) throw new \InvalidArgumentException('ID episode ANC tidak valid.');
+            if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $episodeId)) throw new \InvalidArgumentException('ID episode tidak valid.');
             $reference = 'EpisodeOfCare/' . $episodeId;
             $exists = false;
             foreach (($resource['episodeOfCare'] ?? []) as $episode) if (($episode['reference'] ?? '') === $reference) $exists = true;
@@ -161,6 +163,9 @@ class EncounterRegistration
         foreach (($resource['location'] ?? []) as $index => $entry) {
             if (!empty($entry['period']['end'])) continue;
             if (!empty($entry['period']['start']) && $date < new \DateTimeImmutable($entry['period']['start'])) throw new \InvalidArgumentException('Waktu masuk mendahului riwayat ruang terakhir.');
+            if (empty($entry['period']['start'])) {
+                $resource['location'][$index]['period']['start'] = $resource['period']['start'] ?? $record['form']['arrived_at'];
+            }
             $resource['location'][$index]['status'] = 'completed';
             $resource['location'][$index]['period']['end'] = $time;
         }
@@ -184,6 +189,9 @@ class EncounterRegistration
             'serviceProvider' => ['reference' => 'Organization/' . $environment['org_ihs']],
             'location' => [['location' => ['reference' => 'Location/' . $form['location']['id'], 'display' => $form['location']['name']]]],
         ];
+        if (!empty($form['episode_id'])) {
+            $body['episodeOfCare'] = [['reference' => 'EpisodeOfCare/' . $form['episode_id']]];
+        }
         if ($form['practitioner']) {
             $body['participant'] = [['type' => [['coding' => [['system' => 'http://terminology.hl7.org/CodeSystem/v3-ParticipationType', 'code' => 'ATND', 'display' => 'attender']]]],
                 'individual' => ['reference' => 'Practitioner/' . $form['practitioner']['id'], 'display' => $form['practitioner']['name']]]];

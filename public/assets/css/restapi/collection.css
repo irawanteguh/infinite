@@ -240,27 +240,6 @@ body #collection-tree .btn-group {
     .collection-url-highlight { visibility: hidden; }
 }
 
-#collection-page .nav-tabs .nav-link {
-    color: #62858b;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    background-color: transparent;
-}
-#collection-page .nav-tabs .nav-link:hover,
-#collection-page .nav-tabs .nav-link.active {
-    color: var(--app-status-teal-text);
-    border-bottom-color: var(--app-status-teal-text);
-}
-#collection-page .nav-tabs .nav-link.active {
-    background-color: transparent;
-    font-weight: 700;
-}
-#collection-page .nav-tabs .nav-link:focus-visible {
-    outline: 2px solid var(--app-status-teal-text);
-    outline-offset: -2px;
-}
-
 #collection-page .form-check-input:checked {
     background-color: var(--app-status-teal-text);
     border-color: var(--app-status-teal-text);

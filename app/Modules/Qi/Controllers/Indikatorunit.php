@@ -191,6 +191,18 @@ class Indikatorunit extends BaseController{
                     log_message('error', 'Gagal memeriksa status pengisian indikator: {message}', ['message' => $exception->getMessage()]);
                     $row->inputStatuses = [];
                 }
+                try {
+                    $row->assessmentPeriods = \Modules\Qi\Libraries\AssessmentPeriod::periods($row->frekuensi, $row->tahun);
+                    $row->dailyAssessments = mb_strtolower(trim((string) $row->frekuensi)) === 'harian'
+                        ? $this->md->dailyAssessments($submitReference, session()->get('groupid'), session()->get('orgid')) : [];
+                    foreach ($row->assessmentPeriods as &$period) {
+                        $period['attachments'] = array_map('basename', $this->attachmentFiles($submitReference, $period['key']));
+                    }
+                    unset($period);
+                } catch (\InvalidArgumentException $exception) {
+                    $row->assessmentPeriods = [];
+                    $row->assessmentError = $exception->getMessage();
+                }
                 for ($month = 1; $month <= 12; $month++) {
                     $monthKey = str_pad((string) $month, 2, '0', STR_PAD_LEFT);
                     $row->{'attachments' . $monthKey} = array_map('basename', $this->attachmentFiles($submitReference, $monthKey));
@@ -248,7 +260,7 @@ class Indikatorunit extends BaseController{
     private function attachmentDirectory($referenceid, $bulan){
         $safeReferenceId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $referenceid);
         $safeMonth = (string) $bulan;
-        if ($safeReferenceId === '' || !preg_match('/^(0[1-9]|1[0-2])$/', $safeMonth)) {
+        if ($safeReferenceId === '' || !preg_match('/^(?:(0[1-9]|1[0-2])|[0-9]{4}-[0-9]{2}-[0-9]{2})$/', $safeMonth)) {
             return null;
         }
 
@@ -325,6 +337,28 @@ class Indikatorunit extends BaseController{
             ]);
         }
 
+        $periodKey = (string) request()->getPost('assessment_period');
+        $definition = $this->md->assessmentDefinition($referenceid, session()->get('groupid'), session()->get('orgid'));
+        try {
+            if (!$definition) {
+                throw new \InvalidArgumentException('Definisi frekuensi indikator tidak ditemukan.');
+            }
+            $periods = \Modules\Qi\Libraries\AssessmentPeriod::periods($definition->frekuensi, $definition->tahun);
+            $periodKey = $periodKey !== '' ? $periodKey : (string) $bulan;
+            $matching = array_values(array_filter($periods, static function ($period) use ($periodKey, $bulan) {
+                return $period['key'] === $periodKey && $period['month'] === (string) $bulan;
+            }));
+            if (!$matching) {
+                throw new \InvalidArgumentException('Periode penilaian tidak sesuai frekuensi master indikator.');
+            }
+            $isDaily = mb_strtolower(trim($definition->frekuensi)) === 'harian';
+            if ($isDaily && $periodKey > date('Y-m-d')) {
+                throw new \InvalidArgumentException('Tanggal penilaian belum berlangsung.');
+            }
+        } catch (\InvalidArgumentException $exception) {
+            return response()->setJSON(['responseCode' => '01', 'responseHead' => 'warning', 'responseDesc' => $exception->getMessage()]);
+        }
+
         try {
             $allowed = (new \Modules\Organization\Models\SettingModel())->allowsInput($referenceid, $bulan);
         } catch (\Throwable $exception) {
@@ -336,6 +370,10 @@ class Indikatorunit extends BaseController{
                 'responseCode' => '01', 'responseHead' => 'warning',
                 'responseDesc' => 'Batas waktu pengisian bulan ini telah berakhir. Hubungi pengelola organisasi untuk izin khusus 24 jam.',
             ]);
+        }
+
+        if (!is_numeric($numerator) || !is_numeric($denumerator) || $numerator < 0 || $denumerator < 0) {
+            return response()->setJSON(['responseCode' => '01', 'responseHead' => 'warning', 'responseDesc' => 'Numerator dan denominator harus berupa angka nol atau positif.']);
         }
 
         $document = request()->getFile('supporting_document');
@@ -377,7 +415,7 @@ class Indikatorunit extends BaseController{
                 ]);
             }
 
-            $uploadDirectory = $this->attachmentDirectory($referenceid, $bulan);
+            $uploadDirectory = $this->attachmentDirectory($referenceid, $periodKey);
             if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0775, true) && !is_dir($uploadDirectory)) {
                 return response()->setJSON([
                     'responseCode' => '01',
@@ -414,7 +452,12 @@ class Indikatorunit extends BaseController{
         ];
 
         try {
-            $saved = $this->md->saveNilaiindikator($datainsert);
+            $saved = $isDaily ? $this->md->saveDailyAssessment($datainsert, $periodKey) : $this->md->saveNilaiindikator($datainsert);
+        } catch (\DomainException $exception) {
+            if ($storedDocumentPath && is_file($storedDocumentPath)) {
+                unlink($storedDocumentPath);
+            }
+            return response()->setJSON(['responseCode' => '01', 'responseHead' => 'warning', 'responseDesc' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
             log_message('error', 'Gagal menyimpan penilaian indikator: {message}', ['message' => $exception->getMessage()]);
             $saved = false;

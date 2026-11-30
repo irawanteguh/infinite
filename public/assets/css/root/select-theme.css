@@ -30,3 +30,20 @@ body .app-date-input:focus{border-color:#087e82!important;box-shadow:0 0 0 3px #
 .app-date-calendar{border:1px solid #d6e8e3;border-radius:12px;box-shadow:0 12px 32px #15373e1a}
 .app-date-calendar .flatpickr-day:is(.selected,.startRange,.endRange){background:#087e82;border-color:#087e82}
 .app-date-calendar .flatpickr-day.today{border-color:#087e82}
+
+/* Keep single-select clear actions aligned at the control's trailing edge. */
+body .app-filter-card .select2-selection--single {
+    position: relative;
+}
+body .app-filter-card .select2-selection--single .select2-selection__clear {
+    position: absolute;
+    inset-inline-end: 10px;
+    inset-inline-start: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0 !important;
+    float: none;
+}
+body .app-filter-card .select2-selection--single:has(.select2-selection__clear) .select2-selection__arrow {
+    display: none;
+}

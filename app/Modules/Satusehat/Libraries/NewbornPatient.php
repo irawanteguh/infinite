@@ -11,6 +11,8 @@ class NewbornPatient
         };
         $nik = $get('mother_nik', 16);
         if (!preg_match('/^\d{16}$/D', $nik)) throw new \InvalidArgumentException('NIK ibu harus 16 digit.');
+        $kk = $get('family_card_number', 16);
+        if (!preg_match('/^[0-9]{16}$/D', $kk)) throw new \InvalidArgumentException('Nomor KK wajib diisi 16 digit.');
         $name = $get('name'); $date = $get('birth_date', 10); $gender = $get('gender', 10);
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (!$parsed || $parsed->format('Y-m-d') !== $date || $date > date('Y-m-d')) throw new \InvalidArgumentException('Tanggal lahir tidak valid.');
@@ -36,7 +38,7 @@ class NewbornPatient
         $address['extension'] = [['url' => 'https://fhir.kemkes.go.id/r4/StructureDefinition/administrativeCode', 'extension' => $extensions]];
         if ($get('postal_code', 10)) $address['postalCode'] = $get('postal_code', 10);
         $body = ['resourceType' => 'Patient', 'meta' => ['profile' => ['https://fhir.kemkes.go.id/r4/StructureDefinition/Patient']],
-            'identifier' => [['use' => 'official', 'system' => 'https://fhir.kemkes.go.id/id/nik-ibu', 'value' => $nik]],
+            'identifier' => [['use' => 'official', 'system' => 'https://fhir.kemkes.go.id/id/nik-ibu', 'value' => $nik], ['use' => 'official', 'system' => 'https://fhir.kemkes.go.id/id/kk', 'value' => $kk]],
             'active' => true, 'name' => [['use' => 'official', 'text' => $name]], 'gender' => $gender, 'birthDate' => $date,
             'deceasedBoolean' => false, 'address' => [$address], 'multipleBirthInteger' => $order];
         $email = $get('email');

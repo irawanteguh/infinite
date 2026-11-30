@@ -20,11 +20,12 @@ class Organization extends BaseController
         } catch (\Throwable $e) {
             $loadError = 'Environment belum dapat dimuat.';
         }
-        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_organization', compact('environments', 'loadError'))]);
+        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_organization', compact('environments', 'loadError')), 'environments' => $environments]);
     }
 
     private function execute(string $action)
     {
+        $exchange = null;
         try {
             $workspace = new BirthWorkspace();
             $scope = $workspace->scope();
@@ -47,37 +48,40 @@ class Organization extends BaseController
             if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new \DomainException('Organization sedang diproses. Tunggu hingga selesai.');
             try {
                 if ($action === 'sync') {
-                    $records = $service->resources($workspace, $group, $org, (string)session()->get('userid'), $env, 'Organization', ['partof' => $env['org_ihs']]);
-                } else {
-                    $name = trim((string)($input['name'] ?? ''));
-                    $code = trim((string)($input['code'] ?? ''));
-                    if ($name === '' || $code === '' || strlen($name) > 200 || strlen($code) > 100) throw new \InvalidArgumentException('Isi kode dan nama Organization dengan benar.');
-                    foreach ($records as $record) {
-                        foreach ($record['identifier'] ?? [] as $identifier) {
-                            if (($identifier['system'] ?? '') === 'http://sys-ids.kemkes.go.id/organization/' . $env['org_ihs'] && ($identifier['value'] ?? '') === $code) throw new \DomainException('Kode Organization sudah tersimpan. Gunakan kode berbeda.');
+                    $queue = [$env['org_ihs']]; $seen = []; $synced = [];
+                    while ($queue) {
+                        $parent = array_shift($queue);
+                        if (isset($seen[$parent])) continue;
+                        $seen[$parent] = true;
+                        $children = $service->resources($workspace, $group, $org, (string)session()->get('userid'), $env, 'Organization', ['partof' => $parent]);
+                        foreach ($children as $child) {
+                            if (basename($child['partOf']['reference'] ?? '') !== $parent || empty($child['id'])) continue;
+                            $synced[$child['id']] = $child;
+                            if (!isset($seen[$child['id']])) $queue[] = $child['id'];
                         }
                     }
-                    $type = trim((string)($input['type'] ?? ''));
-                    if (!in_array($type, ['dept', 'team', 'other'], true)) throw new \InvalidArgumentException('Pilih jenis Organization.');
-                    $parent = $input['part_of'] ?? $env['org_ihs'];
-                    if (!is_string($parent) || !in_array($parent, array_merge([$env['org_ihs']], array_column($records, 'id')), true)) {
-                        throw new \InvalidArgumentException('Pilih induk dari master Organization environment aktif.');
+                    $records = array_values($synced);
+                } else {
+                    $original = [];
+                    $id = (string)($input['id'] ?? '');
+                    if ($action === 'update') {
+                        if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $id) || !in_array($id, array_column($records, 'id'), true)) throw new \InvalidArgumentException('Organization tidak tersedia pada master environment aktif.');
+                        $latest = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, 'GET', 'Organization/' . $id);
+                        if ($latest['status'] !== 200 || ($latest['body']['resourceType'] ?? '') !== 'Organization' || ($latest['body']['id'] ?? '') !== $id) throw new \DomainException('Organization terbaru belum dapat diverifikasi.');
+                        $original = $latest['body'];
                     }
-                    $body = [
-                        'resourceType' => 'Organization', 'active' => true,
-                        'identifier' => [['use' => 'official', 'system' => 'http://sys-ids.kemkes.go.id/organization/' . $env['org_ihs'], 'value' => $code]],
-                        'type' => [['coding' => [['system' => 'http://terminology.hl7.org/CodeSystem/organization-type', 'code' => $type]]]],
-                        'name' => $name, 'partOf' => ['reference' => 'Organization/' . $parent],
-                    ];
-                    $result = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, 'POST', 'Organization', $body);
-                    if ($result['status'] < 200 || $result['status'] >= 300) {
-                        $issues = array_map(static fn($issue) => $issue['details']['text'] ?? $issue['diagnostics'] ?? $issue['code'] ?? '', $result['body']['issue'] ?? []);
-                        throw new \DomainException('SATUSEHAT menolak Organization (HTTP ' . $result['status'] . '). ' . implode(' ', $issues));
-                    }
+                    $body = \Modules\Satusehat\Libraries\OrganizationPayload::build($input, $env, $records, $original);
+                    $exchange = ['method' => $action === 'update' ? 'PUT' : 'POST', 'path' => $action === 'update' ? 'Organization/' . $id : 'Organization', 'status' => null, 'requestBody' => $body, 'responseBody' => null];
+                    $result = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env,
+                        $action === 'update' ? 'PUT' : 'POST', $action === 'update' ? 'Organization/' . $id : 'Organization', $body);
+                    $exchange['status'] = $result['status'];
+                    $exchange['responseBody'] = $result['body'];
+                    if ($result['status'] < 200 || $result['status'] >= 300) throw new \DomainException('SATUSEHAT menolak Organization (HTTP ' . $result['status'] . '). Periksa log bridging.');
+                    if ($action === 'update' && ($result['body']['id'] ?? '') !== $id) throw new \DomainException('ID response update tidak sesuai. Lakukan Sync sebelum mencoba kembali.');
                     $records = [$result['body']];
                 }
                 $model->store($group, $org, $env['hash'], $records);
-                return response()->setHeader('Cache-Control', 'no-store')->setJSON(['data' => ['count' => count($records)], 'csrfHash' => csrf_hash()]);
+                return response()->setHeader('Cache-Control', 'no-store')->setJSON(['data' => ['count' => count($records), 'exchange' => $exchange], 'csrfHash' => csrf_hash()]);
             } finally {
                 flock($lock, LOCK_UN);
                 fclose($lock);
@@ -85,11 +89,12 @@ class Organization extends BaseController
         } catch (\Throwable $e) {
             log_message('error', 'Organization: {message}', ['message' => $e->getMessage()]);
             $message = $e instanceof \DomainException || $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Organization gagal diproses. Periksa log bridging lalu lakukan Sync sebelum mengulangi penambahan.';
-            return response()->setStatusCode(422)->setHeader('Cache-Control', 'no-store')->setJSON(['error' => $message, 'csrfHash' => csrf_hash()]);
+            return response()->setStatusCode(422)->setHeader('Cache-Control', 'no-store')->setJSON(['error' => $message, 'exchange' => $exchange, 'csrfHash' => csrf_hash()]);
         }
     }
 
     public function data() { return $this->execute('data'); }
     public function sync() { return $this->execute('sync'); }
+    public function update() { return $this->execute('update'); }
     public function create() { return $this->execute('create'); }
 }

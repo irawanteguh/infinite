@@ -3,6 +3,24 @@ let   indikatorUnitMap  = {};
 
 load();
 
+$(document).on("click", "#assessment-month-tabs [role='tab']", function () {
+    $("#assessment-months").attr("data-month", this.dataset.month);
+    loadIndikatorUnitSubmit();
+    document.getElementById("assessment-month-" + this.dataset.month).focus();
+});
+
+$(document).on("keydown", "#assessment-month-tabs [role='tab']", function (event) {
+    const tabs = Array.from(document.querySelectorAll("#assessment-month-tabs [role='tab']"));
+    let index = tabs.indexOf(this);
+    if (event.key === "ArrowRight") index = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") index = (index + tabs.length - 1) % tabs.length;
+    else if (event.key === "Home") index = 0;
+    else if (event.key === "End") index = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    tabs[index].click();
+});
+
 $(document).on("click", ".indikatorunit-fishbone", function () {
     const item = indikatorUnitMap[String($(this).data("uuid"))] || {};
     $("#fishbone_indicator_ref_id").val(item.transaksi_id || "");
@@ -18,6 +36,7 @@ $(document).on("click", ".indikatorunit-edit-pic", function (e) {
 
     $.ajax({
         url: url + "qi/indikatorunit/picusers",
+        beforeSend: function () { showDataLoading("Menyiapkan PIC", "Memuat pengguna departemen indikator."); },
         method: "POST",
         dataType: "JSON",
         data: { transaksi_id: transaksiId },
@@ -47,6 +66,7 @@ $(document).on("submit", "#form_edit_indikator_pic", function (e) {
     const $button = $("#btn_update_indikator_pic").prop("disabled", true);
     $.ajax({
         url: url + "qi/indikatorunit/updatepic",
+        beforeSend: function () { showDataLoading("Memperbarui PIC", "Menyimpan penanggung jawab indikator."); },
         method: "POST",
         dataType: "JSON",
         data: $(this).serialize(),
@@ -114,21 +134,27 @@ function getdatapenilaian(btn){
     const referenceId = String(btn.data("transaksiid"));
     const month = String(btn.data("bulan")).padStart(2, "0");
     const data = indikatorUnitMap[referenceId] || {};
-    const numerator = data["numerator" + month];
-    const denumerator = data["denumerator" + month];
-    const reason = data["reason" + month];
-    const rtl = data["rtl" + month];
+    const periodKey = String(btn.data("period") || month);
+    const daily = (data.dailyAssessments || []).find(row => row.tanggal === periodKey);
+    const record = daily || data;
+    const suffix = periodKey.length > 2 ? "" : month;
+    const numerator = record["numerator" + suffix];
+    const denumerator = record["denumerator" + suffix];
+    const reason = record["reason" + suffix];
+    const rtl = record["rtl" + suffix];
     const hasSubmitted = numerator !== null && numerator !== undefined && numerator !== "";
 
     $("#modal_input_nilai_indikator_referensiid").val(referenceId);
     $("#modal_input_nilai_indikator_indikatorid").val(btn.data("indikatoriid"));
     $("#modal_input_nilai_indikator_bulan").val(month);
+    $("#assessment-period").val(periodKey);
     $("#modal_add_pengajuanindikatorunit_numerator").val(numerator ?? "");
     $("#modal_add_pengajuanindikatorunit_denumerator").val(denumerator ?? "");
     $("#modal_add_pengajuanindikatorunit_alasan").val(reason ?? "");
     $("#modal_add_pengajuanindikatorunit_rtl").val(rtl ?? "");
     $("#modal_input_nilai_indikator_dokumen").val("");
-    $("#modal_input_nilai_indikator_title").text(hasSubmitted ? "Edit Penilaian Indikator" : "Submit Penilaian Indikator");
+    const selectedPeriod = (data.assessmentPeriods || []).find(period => period.key === periodKey);
+    $("#modal_input_nilai_indikator_title").text((hasSubmitted ? "Edit Penilaian" : "Isi Penilaian") + (selectedPeriod ? " · " + selectedPeriod.label : ""));
     $("#btn_submit_nilai_indikator").val(hasSubmitted ? "UPDATE" : "SUBMIT");
 
 };
@@ -152,9 +178,12 @@ function loadIndikatorUnitSubmit(){
 
     const bulan       = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
     const data        = indikatorUnitMap[uuid];
+    if (!data) return;
+    $("#assessment-frequency").text(data.frekuensi || "Frekuensi belum ditentukan");
+    $("#assessment-error").text(data.assessmentError || "").prop("hidden", !data.assessmentError);
     let   tableresult = "";
 
-    const nilai = [
+    let nilai = [
         data.nilai01,
         data.nilai02,
         data.nilai03,
@@ -169,7 +198,7 @@ function loadIndikatorUnitSubmit(){
         data.nilai12
     ];
 
-    const numerator = [
+    let numerator = [
         data.numerator01,
         data.numerator02,
         data.numerator03,
@@ -184,7 +213,7 @@ function loadIndikatorUnitSubmit(){
         data.numerator12
     ];
 
-    const denumerator = [
+    let denumerator = [
         data.denumerator01,
         data.denumerator02,
         data.denumerator03,
@@ -199,7 +228,7 @@ function loadIndikatorUnitSubmit(){
         data.denumerator12
     ];
 
-    const reason = [
+    let reason = [
         data.reason01,
         data.reason02,
         data.reason03,
@@ -214,7 +243,7 @@ function loadIndikatorUnitSubmit(){
         data.reason12
     ];
 
-    const rtl = [
+    let rtl = [
         data.rtl01,
         data.rtl02,
         data.rtl03,
@@ -229,30 +258,98 @@ function loadIndikatorUnitSubmit(){
         data.rtl12
     ];
 
-    const chartnilai = bulan.map((nama, index) => ({
-        periode: nama,
-        value1: parseFloat(nilai[index]) || 0
-    }));
+    const allPeriods = data.assessmentPeriods || [];
+    const isDaily = allPeriods.some(period => period.key.length > 2);
+    const $months = $("#assessment-months");
+    $months.prop("hidden", !isDaily);
+    let selectedMonth = $months.attr("data-month");
+    if (!selectedMonth) {
+        selectedMonth = Number(data.tahun) === new Date().getFullYear()
+            ? String(new Date().getMonth() + 1).padStart(2, "0") : "01";
+        $months.attr("data-month", selectedMonth);
+    }
+    if (isDaily) {
+        $("#assessment-month-tabs").html(bulan.map((name, index) => {
+            const month = String(index + 1).padStart(2, "0");
+            const active = month === selectedMonth;
+            return "<li class='nav-item' role='presentation'><button type='button' id='assessment-month-" + month + "' class='nav-link" +
+                (active ? " active" : "") + "' role='tab' data-month='" + month +
+                "' aria-controls='assessment-month-panel' aria-selected='" + active +
+                "' tabindex='" + (active ? "0" : "-1") + "'>" + name + "</button></li>";
+        }).join(""));
+        $("#assessment-month-panel").attr({"role": "tabpanel", "aria-labelledby": "assessment-month-" + selectedMonth});
+    } else {
+        $("#assessment-month-panel").removeAttr("role aria-labelledby");
+    }
+    const periods = isDaily ? allPeriods.filter(period => period.month === selectedMonth) : allPeriods;
+    const dailyRows = new Map((data.dailyAssessments || []).map(row => [row.tanggal, row]));
+    const rows = periods.map(period => {
+        if (period.key.length > 2) return dailyRows.get(period.key) || {};
+        return {numerator: data['numerator' + period.month], denumerator: data['denumerator' + period.month],
+            reason: data['reason' + period.month], rtl: data['rtl' + period.month], nilai: data['nilai' + period.month]};
+    });
+    numerator = rows.map(row => row.numerator);
+    denumerator = rows.map(row => row.denumerator);
+    reason = rows.map(row => row.reason);
+    rtl = rows.map(row => row.rtl);
+    nilai = rows.map(row => {
+        if (row.numerator === null || row.numerator === undefined || row.numerator === ""
+            || row.denumerator === null || row.denumerator === undefined || row.denumerator === "") return null;
+        if (row.nilai !== null && row.nilai !== undefined && row.nilai !== "") return Number(row.nilai);
+        return Number(row.denumerator) === 0 ? (Number(row.numerator) === 0 ? 100 : 0)
+            : Math.min(100, Number(row.numerator) / Number(row.denumerator) * 100);
+    });
 
-    renderchartarea("chartindikatormutu",chartnilai, "Month", "Achievement (%)",["Achievement"],["value1"],null,"","","",null);
+    $("#assessment-chart-description").text(isDaily
+        ? "Capaian harian bulan " + bulan[Number(selectedMonth) - 1] + " " + data.tahun + ". Tanggal yang belum dinilai ditampilkan sebagai jeda."
+        : "Capaian per periode pelaporan " + (data.frekuensi || "") + ". Periode yang belum dinilai ditampilkan sebagai jeda.");
 
-    for (let i = 0; i < 12; i++) {
+    const chartElement = document.getElementById("chartindikatormutu");
+    if (chartElement) {
+        if (chartElement.chart) chartElement.chart.destroy();
+        const chartValues = nilai.map(value => {
+            if (value === null || value === undefined || value === "") return null;
+            const number = Number(value);
+            return Number.isFinite(number) ? number : null;
+        });
+        const formatPercent = value => value == null ? "Belum dinilai"
+            : Number(value).toLocaleString("id-ID", {maximumFractionDigits: 2}) + "%";
+        chartElement.chart = new ApexCharts(chartElement, {
+            chart: {type: "line", height: 320, toolbar: {show: false}, fontFamily: "Poppins, sans-serif"},
+            series: [{name: "Capaian indikator", data: chartValues}],
+            colors: ["#087e82"],
+            xaxis: {type: "category", categories: periods.map(period => isDaily ? period.label : (String(data.frekuensi).toLowerCase() === "bulanan"
+                ? ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][Number(period.month) - 1] : period.label))},
+            yaxis: {min: 0, max: 100, title: {text: "Capaian (%)"}, labels: {formatter: formatPercent}},
+            stroke: {curve: "straight", width: 3},
+            markers: {size: 4},
+            grid: {borderColor: "#edf2f4", strokeDashArray: 3},
+            legend: {show: true, position: "top", horizontalAlign: "left", showForSingleSeries: true},
+            dataLabels: {enabled: false},
+            tooltip: {shared: true, intersect: false, y: {formatter: formatPercent}},
+            noData: {text: "Belum ada penilaian pada periode ini"}
+        });
+        chartElement.chart.render();
+    }
+
+    for (let i = 0; i < periods.length; i++) {
         let btnaction      = "";
 
         const pencapaian = nilai[i] == null ? 0 : parseFloat(nilai[i]);
 
          var getvariabel = "";
             getvariabel += " data-transaksiid='" + data.transaksi_id + "'";
-            getvariabel += " data-bulan='" + String(i + 1).padStart(2, '0') + "'";
+            getvariabel += " data-bulan='" + periods[i].month + "'";
+            getvariabel += " data-period='" + periods[i].key + "'";
             getvariabel += " data-indikatoriid='" + data.indikator_id + "'";
 
         const hasSubmitted = numerator[i] !== null && numerator[i] !== undefined && numerator[i] !== "";
         const target = Number(data.target);
         const targetMet = hasSubmitted && (target === 0 ? pencapaian === 0
             : data.target_capaian === 'L' ? pencapaian <= target : pencapaian >= target);
-        const monthKey = String(i + 1).padStart(2, "0");
+        const monthKey = periods[i].month;
         const inputStatus = (data.inputStatuses || {})[monthKey];
-        const canInput = inputStatus && inputStatus.allowed === true;
+        const canInput = inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
         const statusLabels = {
             unlimited: ['badge-light-success', 'Tanpa batas tanggal'],
             open: ['badge-light-success', 'Masih dibuka'],
@@ -266,10 +363,10 @@ function loadIndikatorUnitSubmit(){
         btnaction += "<a class='dropdown-item btn btn-sm text-primary' data-bs-toggle='modal' data-bs-target='#modal_input_nilai_indikator' "+getvariabel+" onclick='getdatapenilaian($(this));'><i class='bi bi-pencil text-primary me-4'></i>"+(hasSubmitted ? "Edit Penilaian" : "Submit Penilaian")+"</a>";
         }
 
-        const attachments = data["attachments" + monthKey] || [];
+        const attachments = periods[i].attachments || [];
         const attachmentCell = attachments.length
             ? attachments.map(function (file, fileIndex) {
-                const link = url+"qi/indikatorunit/viewattachment?reference_id="+encodeURIComponent(data.transaksi_id)+"&bulan="+monthKey+"&file="+encodeURIComponent(file);
+                const link = url+"qi/indikatorunit/viewattachment?reference_id="+encodeURIComponent(data.transaksi_id)+"&bulan="+encodeURIComponent(periods[i].key)+"&file="+encodeURIComponent(file);
                 const label = attachments.length > 1 ? "View " + (fileIndex + 1) : "View";
                 return "<a class='btn btn-sm btn-light-primary me-1 mb-1' target='_blank' rel='noopener' href='"+link+"'><i class='bi bi-paperclip me-1'></i>"+label+"</a>";
             }).join("")
@@ -277,7 +374,7 @@ function loadIndikatorUnitSubmit(){
 
         tableresult += "<tr>";
             tableresult += "<td class='ps-4'>"+(parseInt(i) + 1)+"</td>";
-            tableresult += "<td>"+bulan[i]+"</td>";
+            tableresult += "<td>"+periods[i].label+"</td>";
             tableresult += "<td class='text-center'>"+data.target+"%</td>";
             tableresult += "<td class='text-center'>"+(numerator[i] ?? "")+"</td>";
             tableresult += "<td class='text-center'>"+(denumerator[i] ?? "")+"</td>";
@@ -318,7 +415,15 @@ function loadIndikatorUnitSubmit(){
 
         tableresult += "</tr>";
     }
+    if ($.fn.DataTable.isDataTable("#dataindikatorunitsubmit_table")) {
+        $("#dataindikatorunitsubmit_table").DataTable().destroy();
+    }
     $("#resultdataindikatorunitsubmit").html(tableresult);
+    initDataTable("#dataindikatorunitsubmit_table", "#searchtable", isDaily ? 10 : -1, {
+        paging: isDaily,
+        lengthChange: isDaily,
+        columnDefs: [{targets: -1, searchable: false, orderable: false}]
+    });
 }
 
 function deleteIndikator(el) {
@@ -340,6 +445,7 @@ function deleteIndikator(el) {
         if (result.isConfirmed) {
             $.ajax({
                 url     : url + "qi/indikatorunit/deleteindikator",
+                beforeSend: function () { showDataLoading("Menghapus indikator", "Memproses penghapusan indikator unit."); },
                 type    : "POST",
                 data    : {transaksiid: transaksiid},
                 dataType: "JSON",
@@ -374,14 +480,7 @@ function dataindikatorunit() {
         dataType  : "JSON",
         data      : { uuid: $("#uuid").val() || "" },
         beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+            showDataLoading('Menyiapkan indikator unit', 'Memuat indikator, periode penilaian, dan capaian pengukuran.');
 
             $("#resultdataindikatorunit").empty();
         },
@@ -486,7 +585,13 @@ function dataindikatorunit() {
                 tableResult += "<td class='ps-4'>"+(parseInt(i) + 1)+"</td>";
 
                 tableResult += "<td>";
-                    tableResult += "<div class='fw-bold'>" + result[i].indikator + "</div><div class='text-muted fst-italic'>" + formathtml(result[i].definisi) + "</div>";
+                    tableResult += "<div class='fw-semibold text-gray-900'>" + result[i].indikator + "</div>";
+                    if (result[i].definisi && String(result[i].definisi).trim()) {
+                        tableResult += "<details class='mt-3 mb-4'>";
+                        tableResult += "<summary class='text-gray-700 fw-semibold cursor-pointer'>Definisi indikator</summary>";
+                        tableResult += "<div class='text-gray-700 fw-normal bg-light rounded p-4 mt-3'>" + formathtml(result[i].definisi) + "</div>";
+                        tableResult += "</details>";
+                    }
                     tableResult += "<div>";
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_keselamatan, "Keselamatan Pasien", "info");
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_waktu, "Tepat Waktu", "info");
@@ -500,6 +605,8 @@ function dataindikatorunit() {
 
                 tableResult += "</td>";
                 tableResult += "<td>"+(result[i].tahun || "")+"</td>";
+                const frequencyLabel = $("<span>").text(result[i].frekuensi || "Belum ditentukan").html();
+                tableResult += "<td><span class='badge badge-light-info'>" + frequencyLabel + "</span></td>";
                 tableResult += "<td>"+result[i].department+"</td>";
                 tableResult += "<td><span class='badge badge-light-info'>"+result[i].target+(result[i].kode ||"")+"</span></td>";     
                 tableResult += "<td><span class='badge "+badgeAvg+"'>"+avg.toFixed(2)+"%</span></td>";
@@ -555,9 +662,6 @@ function dataindikatorunit() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }
@@ -600,14 +704,7 @@ $(document).on("submit", "#formaddindikatorunit", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            Swal.fire({
-                title: 'Processing',
-                html : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen: () => Swal.showLoading()
-            });
+            showDataLoading('Menyimpan pengajuan', 'Menyimpan indikator unit dan penanggung jawab.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {
@@ -653,14 +750,7 @@ $(document).on("submit", "#formeditindikatorunit", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            Swal.fire({
-                title: 'Processing',
-                html : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen: () => Swal.showLoading()
-            });
+            showDataLoading('Memperbarui pengajuan', 'Menyimpan perubahan indikator unit.');
         },
         success: function (response) {
             if (response.responseCode !== "00") {
@@ -757,14 +847,7 @@ $(document).on("submit", "#forminputnilaiindikator", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            Swal.fire({
-                title: 'Processing',
-                html : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen: () => Swal.showLoading()
-            });
+            showDataLoading('Menyimpan penilaian', 'Menyimpan nilai dan dokumen pendukung periode terpilih.');
         },
         success: function (response) {
 
@@ -784,9 +867,6 @@ $(document).on("submit", "#forminputnilaiindikator", function (e) {
             }
 
             $("#modal_input_nilai_indikator").modal("hide");
-            Swal.close();
-        },
-        complete: function () {
             load();
         },
         error: function () {

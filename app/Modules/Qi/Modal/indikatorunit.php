@@ -206,6 +206,7 @@
             <form action="<?= site_url('qi/indikatorunit/inputnilaiindikator') ?>" id="forminputnilaiindikator" enctype="multipart/form-data">
                 <input type="hidden" id="modal_input_nilai_indikator_referensiid" name="modal_input_nilai_indikator_referensiid">
                 <input type="hidden" id="modal_input_nilai_indikator_indikatorid" name="modal_input_nilai_indikator_indikatorid">
+                <input type="hidden" id="assessment-period" name="assessment_period">
                 <input type="hidden" id="modal_input_nilai_indikator_bulan" name="modal_input_nilai_indikator_bulan">
                 <div class="modal-body">
                     <div class="text-start mb-5">

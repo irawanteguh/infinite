@@ -1,0 +1,74 @@
+.connection-page { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px; background:#f5f9f8; color:#234a54; font-family:Poppins,Arial,sans-serif; --signal:var(--app-status-red-text); --signal-bg:var(--app-status-red-bg); }
+.connection-experience { width:100%; text-align:center; }
+.network-scene { width:clamp(280px,66vw,900px); max-width:100%; margin:0 auto; }
+.network-scene svg { display:block; width:100%; height:auto; overflow:visible; }
+.connection-content { max-width:530px; margin:clamp(28px,4vh,48px) auto 0; animation:content-enter 1s .2s both; }
+.connection-status { display:inline-flex; align-items:center; gap:8px; color:var(--signal); background:var(--signal-bg); border-radius:24px; padding:7px 14px; font-size:12px; font-weight:600; }
+.status-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.connection-content h1 { font-size:clamp(28px,3.2vw,42px); color:#234a54; line-height:1.2; font-weight:600; letter-spacing:-.035em; margin:18px 0 12px; }
+#connection-description { font-size:15px; line-height:1.8; color:#62858b; max-width:450px; margin:0 auto 22px; }
+#connection-retry { min-width:166px; min-height:44px; border-radius:10px; transition:transform .2s,box-shadow .2s; }
+#connection-retry:hover { transform:translateY(-2px); box-shadow:0 6px 18px #087e821a; }
+#connection-retry:active { transform:translateY(0); }
+#connection-retry:focus-visible { outline:3px solid #75bdb5; outline-offset:4px; }
+.retry-information { margin:18px auto 0; font-size:12px; color:#62858b; }
+.retry-information p { margin:4px 0; }
+.retry-track { height:3px; width:180px; max-width:100%; margin:12px auto 0; border-radius:4px; overflow:hidden; background:#dcebe7; }
+.retry-track span { display:block; height:100%; width:0; background:#75bdb5; transition:width .2s linear; }
+.network-wire { stroke:#75bdb5; stroke-dasharray:6 7; animation:path-scan 6s linear infinite; }
+.network-bridge { stroke:#087e82; opacity:0; transition:opacity .8s; }
+.signal { color:var(--signal); }
+.signal-ring { fill:none; stroke:currentColor; opacity:.2; transform-origin:400px 190px; animation:radar 4s ease-out infinite; }
+.signal-ring.second { animation-delay:2s; }
+.workstation-entrance { animation:enter-left 1s cubic-bezier(.22,1,.36,1) both; }
+.server-entrance { animation:enter-right 1s .1s cubic-bezier(.22,1,.36,1) both; }
+.workstation { animation:float-device 6s ease-in-out infinite; }
+.server { animation:float-device 6s -3s ease-in-out infinite; }
+.ambient-particles circle { animation:particle 7s ease-in-out infinite; }
+.ambient-particles circle:nth-child(2n) { animation-delay:-3s; }
+.orbit { transform-origin:400px 190px; animation:orbit 35s linear infinite; opacity:.65; }
+.orbit.reverse { animation-direction:reverse; animation-duration:45s; }
+.activity-led,.server-leds circle { fill:var(--signal); animation:led 4s ease-in-out infinite; }
+.server-leds circle:nth-child(2) { animation-delay:1s; }
+.server-leds circle:nth-child(3) { animation-delay:2s; }
+.data-packet { animation:packet-fade 3s linear infinite; }
+.data-packet.second { animation-duration:3.7s; }
+.restored-packet,.success-symbol { opacity:0; }
+.screen-activity { stroke-dasharray:130; stroke-dashoffset:130; animation:screen-draw 5s ease-in-out infinite; }
+.connection-page[data-state="checking"],.connection-page[data-state="reconnecting"],.connection-page[data-state="restored"] { --signal:var(--app-status-teal-text); --signal-bg:var(--app-status-teal-bg); }
+.connection-page:is([data-state="checking"],[data-state="reconnecting"]) .network-wire { animation-duration:1.5s; }
+.connection-page:is([data-state="checking"],[data-state="reconnecting"]) #connection-retry i { animation:orbit 1s linear infinite; }
+.connection-page[data-state="restored"] :is(.network-bridge,.success-symbol,.restored-packet) { opacity:1; }
+.connection-page[data-state="restored"] :is(.disconnected-symbol,.data-packet) { opacity:0; }
+.connection-page[data-paused="true"] * { animation-play-state:paused!important; }
+@keyframes enter-left { from {opacity:0;transform:translateX(-28px)} to {opacity:1;transform:translateX(0)} }
+@keyframes enter-right { from {opacity:0;transform:translateX(28px)} to {opacity:1;transform:translateX(0)} }
+@keyframes content-enter { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
+@keyframes float-device { 50% {transform:translateY(-6px)} }
+@keyframes particle { 50% {transform:translateY(-7px);opacity:.35} }
+@keyframes orbit { to {transform:rotate(360deg)} }
+@keyframes radar { from {transform:scale(.8);opacity:.25} to {transform:scale(1.3);opacity:0} }
+@keyframes path-scan { to {stroke-dashoffset:-78} }
+@keyframes packet-fade { 0%,80% {opacity:0} 15%,60% {opacity:1} }
+@keyframes led { 50% {opacity:.35} }
+@keyframes screen-draw { 40%,70% {stroke-dashoffset:0} }
+@media(min-width:1600px) { .network-scene { width:960px; } }
+@media(max-height:800px) and (min-width:768px) { .network-scene { width:clamp(520px,58vw,800px); } .connection-content h1 { margin-top:12px; } }
+@media(max-width:575px) { .connection-page {padding:20px 16px;} .network-scene {width:360px;} #connection-description {font-size:14px;} .topology,.ambient-particles {opacity:.4;} }
+@media(prefers-reduced-motion:reduce) { .connection-page * {animation:none!important;transition:none!important;} .network-scene animateMotion {display:none;} .data-packet,.restored-packet {display:none;} }
+
+.signal-core { fill:var(--signal-bg); stroke:var(--signal); }
+.signal-glow-stop { stop-color:var(--signal-bg); }
+.disconnected-symbol { stroke:var(--signal); }
+.disconnected-symbol circle { fill:var(--signal); }
+
+.disconnected-symbol .signal-bar { animation: signal-search 2.4s ease-in-out infinite; }
+.disconnected-symbol .signal-bar-middle { animation-delay: .3s; }
+.disconnected-symbol .signal-bar-outer { animation-delay: .6s; }
+@keyframes signal-search {
+    0%, 15%, 85%, 100% { opacity: .2; }
+    40%, 60% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .disconnected-symbol .signal-bar { animation: none; opacity: 1; }
+}

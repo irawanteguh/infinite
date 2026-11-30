@@ -25,19 +25,17 @@
 .quality-summary .summary-attention-caption { display: block; margin-top: 4px; font-size: 12px; color: var(--app-status-yellow-text); }
 .quality-summary .summary-attention-count { font-size: 28px; font-weight: 600; }
 .quality-summary .card { border: 1px solid var(--summary-border); border-radius: 16px; box-shadow: 0 3px 12px #23354b03; min-width: 0; }
-.quality-summary .summary-type-card .card-body { padding: 20px; }
 .quality-summary .summary-type-card [data-type-average] { white-space: nowrap; }
 .quality-summary .summary-section-title { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 30px 0 20px; }
 .quality-summary .summary-section-title h2 { margin: 6px 0 0; font-size: 20px; font-weight: 600; color: #24354b; }
-.quality-summary .card-header { gap: 14px; padding-bottom: 20px; }
 .quality-summary .card-title { min-width: 0; }
 .quality-summary .card-title h3 { font-size: 16px; line-height: 1.5; }
 .quality-summary .table thead th { font-size: 11px; padding-top: 14px; padding-bottom: 14px; white-space: nowrap; }
 .quality-summary .table tbody td { padding-top: 16px; padding-bottom: 16px; }
 .quality-summary .table tbody tr:hover > td { background-color: #f8fafc; }
 .quality-summary a:focus-visible, .quality-summary button:focus-visible { outline: 2px solid var(--app-status-teal-text); outline-offset: 4px; }
-.quality-summary .department-detail { border: 1px solid #dfe8f0; border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 4px 16px #23354b06; }
-.quality-summary .department-detail-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 22px 24px; background: #f5f8fb; border-bottom: 1px solid #e5edf3; }
+.quality-summary .department-detail { border: 1px solid #dfe8f0; border-radius: 16px; background: #fff; box-shadow: 0 4px 16px #234a5408; }
+.quality-summary .department-detail-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 22px 24px; background: transparent; border-bottom: 0; }
 .quality-summary .department-detail-heading h4 { font-size: 16px; font-weight: 600; color: #24354b; margin: 6px 0; }
 .quality-summary .department-detail-heading p { font-size: 12px; color: #7b899b; margin: 0; }
 .quality-summary .department-count { display: inline-flex; align-items: center; white-space: nowrap; padding: 8px 12px; border: 1px solid #dfe8f0; border-radius: 8px; color: #536b84; background: #fff; font-size: 11px; font-weight: 700; }
@@ -68,7 +66,7 @@
 @media (max-width: 575.98px) {
     .quality-summary .summary-heading, .quality-summary .summary-section-title { align-items: flex-start; flex-direction: column; }
     .quality-summary .summary-metrics { gap: 10px; }
-    .quality-summary .summary-metric { padding: 16px; gap: 10px; flex-direction: column; align-items: flex-start; }
+    .quality-summary .summary-metric { padding: 24px; gap: 10px; flex-direction: column; align-items: flex-start; }
     .quality-summary .summary-attention { padding: 16px; gap: 10px; }
             .quality-summary .card-toolbar, .quality-summary .card-toolbar input { width: 100% !important; }
 }
@@ -79,38 +77,7 @@
 @media (max-width:575.98px) { .quality-summary .summary-overview { grid-template-columns:1fr; } }
 
 
-/* Summary panels follow the shared card heading hierarchy. */
-.quality-summary .card > .card-header {
-    padding: 24px 24px 0;
-    margin-bottom: 20px;
-    border: 0;
-    min-height: 0;
-}
-.quality-summary .card > .card-body { padding: 0 24px 24px; }
-.quality-summary .card-title { align-items: flex-start; margin: 0; }
-.quality-summary .card-header .app-table-title {
-    font-size: 20px;
-    line-height: 1.4;
-    font-weight: 600;
-    color: #234a54;
-    margin: 0;
-}
-.quality-summary .app-table-description {
-    display: block;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #81969b;
-    margin: 5px 0 0;
-    font-weight: 400;
-}
 .quality-summary .summary-type-card { background: #fff; }
-.quality-summary .summary-type-card .card-body { padding: 24px; }
-.quality-summary .summary-type-card [data-type-count] {
-    font-size: 32px;
-    line-height: 1.2;
-    color: var(--app-status-teal-text) !important;
-    margin: 18px 0 8px;
-}
 .quality-summary .summary-type-card .bi {
     display: inline-flex;
     align-items: center;
@@ -122,12 +89,7 @@
     background: var(--app-status-teal-bg);
     color: var(--app-status-teal-text);
 }
-@media (max-width: 575.98px) {
-    .quality-summary .card > .card-header { padding: 16px 16px 0; }
-    .quality-summary .card > .card-body,
-    .quality-summary .summary-type-card .card-body { padding: 0 16px 16px; }
-    .quality-summary .summary-type-card .card-body { padding-top: 16px; }
-}
+
 
 .quality-summary .summary-ranking-progress { height:8px;background:#f0f5f6;border-radius:8px; }
 .quality-summary .summary-ranking .progress-bar { border-radius:8px; }
@@ -139,3 +101,52 @@
 .quality-summary .summary-ranking li:nth-child(6) .progress-bar { background:#9fbaa9; }
 .quality-summary .summary-ranking strong { flex-shrink:0;color:#234a54; }
 .quality-summary .summary-ranking small { display:block;margin-top:4px; }
+
+#summary-overdue-detail-modal .modal-content { border-radius: 16px; }
+#summary-overdue-detail-modal .summary-overdue-date { min-width: 0; text-align: left; font-variant-numeric: tabular-nums; }
+#summary-overdue-detail-modal .summary-overdue-date-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#summary-overdue-detail-modal .summary-overdue-date-grid .summary-overdue-date { display: flex; align-items: center; justify-content: flex-start; padding-inline: 4px !important; }
+#summary-overdue-detail-modal .summary-overdue-date-grid i { flex-shrink: 0; }
+
+#summary-overdue-detail-modal .summary-overdue-period-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#summary-overdue-detail-modal .summary-overdue-period-grid .summary-overdue-date { display: flex; align-items: center; justify-content: flex-start; gap: 8px; height: 100%; overflow-wrap: anywhere; }
+#summary-overdue-detail-modal .summary-overdue-period-grid i { flex-shrink: 0; margin-right: 0 !important; }
+@media (max-width: 991px) {
+    #summary-overdue-detail-modal .summary-overdue-period-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575px) {
+    #summary-overdue-detail-modal .summary-overdue-period-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.quality-summary .summary-type-card .card-body { padding: 24px; }
+.quality-summary .summary-type-title { font-size: 14px !important; line-height: 1.5 !important; font-weight: 600; color: #234a54; }
+.quality-summary .summary-type-rate { font-size: 30px; line-height: 1.2; font-weight: 600; color: var(--app-status-teal-text); font-variant-numeric: tabular-nums; }
+.quality-summary .summary-type-card .progress { background: var(--app-status-teal-bg); }
+.quality-summary .summary-type-card .progress-bar { background: var(--app-status-teal-text); }
+.quality-summary .summary-type-card dd { font-size: 20px; color: #234a54; }
+
+.quality-summary .department-detail .department-detail-table { background: #fff; }
+body #kt_content .app-table-card.department-detail { background: #fff; }
+body #kt_content .app-table-card.department-detail > .department-detail-heading {
+    background: var(--app-status-teal-bg, #eaf6f4);
+    border-radius: 16px 16px 0 0;
+    padding-bottom: 24px !important;
+}
+body #kt_content .app-table-card.department-detail .department-detail-heading .app-table-search {
+    background: #fff;
+}
+
+.quality-summary .summary-timeliness-rate { min-width: 140px; }
+
+.quality-summary .summary-timeliness-rate.is-red { color: var(--app-status-red-text); --timeliness-track: var(--app-status-red-bg); }
+.quality-summary .summary-timeliness-rate.is-yellow { color: var(--app-status-yellow-text); --timeliness-track: var(--app-status-yellow-bg); }
+.quality-summary .summary-timeliness-rate.is-teal { color: var(--app-status-teal-text); --timeliness-track: var(--app-status-teal-bg); }
+.quality-summary .summary-timeliness-rate .progress { background: var(--timeliness-track); }
+.quality-summary .summary-timeliness-rate .progress-bar { background: currentColor; color: inherit; }
+
+@media (max-width: 575px) {
+    .quality-summary .summary-type-card .card-body,
+    .quality-summary .summary-primary,
+    .quality-summary .summary-metric { padding: 16px; }
+    body #kt_content .app-table-card.department-detail > .department-detail-heading { padding-bottom: 16px !important; }
+}

@@ -18,3 +18,11 @@ Header kartu memakai padding atas dan samping 24px, dengan jarak 20px menuju isi
 Untuk inisialisasi manual, panggil **initDataTable()** dan tandai tabel dengan atribut **data-datatable="manual"**. Gunakan pesan kosong dari helper. Untuk tabel besar, pertahankan strategi pencarian dan pagination modul yang berlaku.
 
 [CSS kartu tabel](../../public/assets/css/root/table-card.css) · [CSS header dan footer tabel](../../public/assets/css/root/table-header.css) · [Helper DataTables](../../public/assets/js/root/filterdatatables.js)
+
+## Keselarasan header, body, dan footer
+
+Kartu grafik dan tabel Summary memakai struktur kartu bersama yang sama. Header menggunakan `card-header app-table-heading` dengan satu pembungkus judul/deskripsi. Body memakai `card-body`. Gunakan padding horizontal 24 px pada desktop dan 16 px sampai lebar 575 px. Jarak header ke body 20 px; padding bawah body 24 px atau 16 px pada ponsel. Kartu ringkasan tanpa header memakai padding body penuh dengan ukuran yang sama.
+
+Footer DataTables tetap berada dalam body sehingga mengikuti garis tepi isi, tanpa padding horizontal tambahan. Gunakan footer bawaan `initDataTable()`. Untuk header berwarna, pertahankan padding samping yang sama, tambahkan padding bawah setara padding atas, dan gunakan radius sudut atas kartu. Warna body mengikuti default.
+
+Hindari aturan padding generik di stylesheet modul yang menduplikasi `table-card.css`, serta kelas utility padding yang menggeser salah satu bagian kartu.

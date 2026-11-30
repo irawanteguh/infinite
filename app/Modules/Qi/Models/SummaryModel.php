@@ -8,6 +8,95 @@ class SummaryModel extends Model
 {
     protected $DBGroup = null;
 
+    private function assessmentSource($group, $org)
+    {
+        $group = $this->db->escape($group);
+        $org = $this->db->escape($org);
+        return "(SELECT t.group_id, t.org_id, t.referensi_id, t.bulan,
+                t.bulan AS period_key, t.numerator, t.denumerator, t.active
+            FROM dt01_qi_indikator_it t
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id
+            JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
+            WHERE t.group_id={$group} AND t.org_id={$org} AND t.active='1'
+            AND (LOWER(TRIM(f.frekuensi))='bulanan'
+                OR (LOWER(TRIM(f.frekuensi)) IN ('triwulan','triwulanan') AND t.bulan IN ('03','06','09','12'))
+                OR (LOWER(TRIM(f.frekuensi))='semester' AND t.bulan IN ('06','12'))
+                OR (LOWER(TRIM(f.frekuensi)) IN ('tahun','tahunan') AND t.bulan='12'))
+            UNION ALL
+            SELECT t.group_id, t.org_id, t.referensi_id, DATE_FORMAT(t.tanggal,'%m') AS bulan,
+                DATE_FORMAT(t.tanggal,'%Y-%m-%d') AS period_key, t.numerator, t.denumerator, '1' AS active
+            FROM dt01_qi_penilaian_harian t
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
+            JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id
+            JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
+            WHERE t.group_id={$group} AND t.org_id={$org} AND LOWER(TRIM(f.frekuensi))='harian'
+                AND YEAR(t.tanggal)=p.tahun)";
+    }
+
+    public function departments($group, $org)
+    {
+        return $this->db->table('dt01_gen_department_ms')
+            ->select('department_id, department')->where('group_id', $group)->where('org_id', $org)
+            ->where('active', '1')->orderBy('department')->get()->getResult();
+    }
+
+    public function timeliness($group, $org, $year)
+    {
+        $deadlineDay = null;
+        if ($this->db->tableExists('dt01_qi_input_setting')) {
+            $setting = $this->db->table('dt01_qi_input_setting')->select('deadline_day')
+                ->where('group_id', $group)->where('org_id', $org)->get()->getRow();
+            $deadlineDay = $setting ? $setting->deadline_day : null;
+        }
+        $references = $this->db->query("SELECT h.transaksi_id, h.department_id, d.department, f.frekuensi
+            FROM dt01_qi_indikator_hd h
+            JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id AND p.active='1'
+            LEFT JOIN dt01_gen_department_ms d ON d.department_id=h.department_id AND d.group_id=h.group_id AND d.org_id=h.org_id
+            LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=h.indikator_id
+            LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
+            WHERE h.active='1' AND h.group_id=? AND h.org_id=? AND p.tahun=?", [$group, $org, $year])->getResult();
+        $submissions = [];
+        foreach (['dt01_qi_indikator_it' => 'bulan', 'dt01_qi_penilaian_harian' => 'tanggal'] as $table => $key) {
+            $active = $key === 'bulan' ? " AND t.active='1'" : '';
+            $rows = $this->db->query("SELECT t.referensi_id, t.{$key} AS period_key, t.first_submitted_at
+                FROM {$table} t
+                JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+                JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
+                WHERE t.group_id=? AND t.org_id=? AND p.tahun=? {$active}
+                    AND t.numerator IS NOT NULL AND t.denumerator IS NOT NULL", [$group, $org, $year])->getResult();
+            foreach ($rows as $row) $submissions[$row->referensi_id][(string) $row->period_key] = $row->first_submitted_at;
+        }
+        $units = [];
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
+        foreach ($references as $reference) {
+            $id = (string) $reference->department_id;
+            if (!isset($units[$id])) {
+                $units[$id] = ['department' => $reference->department, 'ontime' => 0, 'late' => 0, 'missing' => 0, 'unknown' => 0, 'pending' => 0, 'unsupported' => 0];
+            }
+            try {
+                $periods = \Modules\Qi\Libraries\AssessmentPeriod::periods($reference->frekuensi, $year);
+            } catch (\InvalidArgumentException $exception) {
+                $units[$id]['unsupported']++;
+                continue;
+            }
+            $values = $submissions[$reference->transaksi_id] ?? [];
+            foreach ($periods as $period) {
+                $hasValue = array_key_exists($period['key'], $values);
+                $status = \Modules\Qi\Libraries\SubmissionTimeliness::status($period, $year, $values[$period['key']] ?? null, $hasValue, $now, $deadlineDay);
+                if ($status === 'missing') $status = 'late';
+                $units[$id][$status]++;
+            }
+        }
+        foreach ($units as &$unit) {
+            $eligible = $unit['ontime'] + $unit['late'];
+            $unit['rate'] = $eligible ? round(100 * $unit['ontime'] / $eligible, 2) : null;
+        }
+        unset($unit);
+        return array_values($units);
+    }
+
     public function overdueIndicators($groupId, $orgId, $year)
     {
         $settings = new \Modules\Organization\Models\SettingModel();
@@ -19,27 +108,45 @@ class SummaryModel extends Model
         foreach ($settings->activeGrantExpiries() as $grant) {
             $grants[$grant->department_id] = $grant->expires_at;
         }
+        $source = $this->assessmentSource($groupId, $orgId);
         $rows = $this->db->query("SELECT a.transaksi_id AS transaksi_id, a.department_id AS department_id,
                 d.department AS department, i.indikator_code AS indikator_code, i.indikator AS indikator,
-                j.jenis AS jenis,
-                GROUP_CONCAT(DISTINCT CASE WHEN it.numerator IS NOT NULL AND it.denumerator IS NOT NULL THEN it.bulan END) AS submitted_months
+                j.jenis AS jenis, f.frekuensi
             FROM dt01_qi_indikator_hd a
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.tahun=?
             INNER JOIN dt01_gen_department_ms d ON d.department_id=a.department_id AND d.group_id=a.group_id AND d.org_id=a.org_id AND d.active='1'
             LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id
+            LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j ON j.jenis_indikator_id=i.jenis_indikator_id
-            LEFT JOIN dt01_qi_indikator_it it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.active='1'
+            LEFT JOIN {$source} it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.active='1'
             WHERE a.active='1' AND a.group_id=? AND a.org_id=?
-            GROUP BY a.transaksi_id, a.department_id, d.department, i.indikator_code, i.indikator, j.jenis
+            GROUP BY a.transaksi_id, a.department_id, d.department, i.indikator_code, i.indikator, j.jenis, f.frekuensi
             ORDER BY d.department, i.indikator_code, i.indikator", [$year, $groupId, $orgId])->getResult();
+        $submittedByReference = [];
+        foreach ($this->db->query("SELECT t.referensi_id, t.period_key FROM {$source} t
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
+            WHERE p.tahun=? AND t.numerator IS NOT NULL AND t.denumerator IS NOT NULL", [$year])->getResult() as $entry) {
+            $submittedByReference[$entry->referensi_id][] = $entry->period_key;
+        }
         $result = [];
         $now = new \DateTimeImmutable();
         foreach ($rows as $row) {
-            $months = \Modules\Organization\Services\IndicatorDeadline::overdueMonths(
-                $year, explode(',', (string) $row->submitted_months), $setting->deadline_day, $now, $grants[$row->department_id] ?? null
-            );
+            $months = [];
+            $submitted = $submittedByReference[$row->transaksi_id] ?? [];
+            try {
+                $periods = \Modules\Qi\Libraries\AssessmentPeriod::periods($row->frekuensi, $year);
+            } catch (\InvalidArgumentException $exception) {
+                continue;
+            }
+            foreach ($periods as $period) {
+                if (in_array($period['key'], $submitted, true)) continue;
+                if (\Modules\Organization\Services\IndicatorDeadline::hasStarted($year, $period['month'], $now)
+                    && !\Modules\Organization\Services\IndicatorDeadline::allows($year, $period['month'], $setting->deadline_day, $now, $grants[$row->department_id] ?? null)) {
+                    $months[] = $period['label'];
+                }
+            }
             if (!$months) continue;
-            unset($row->submitted_months);
             $row->overdue_months = $months;
             $result[] = $row;
         }
@@ -64,6 +171,7 @@ class SummaryModel extends Model
 
     public function summaryRows($groupid, $orgid, $year)
     {
+        $source = $this->assessmentSource($groupid, $orgid);
         $sql = "
             SELECT
                 a.transaksi_id,
@@ -80,6 +188,7 @@ class SummaryModel extends Model
                 END AS kategori,
                 a.target,
                 i.target_capaian,
+                f.frekuensi,
                 i.dimensi_mutu_keselamatan,
                 i.dimensi_mutu_waktu,
                 i.dimensi_mutu_efektif,
@@ -88,7 +197,7 @@ class SummaryModel extends Model
                 i.dimensi_mutu_integrasi,
                 CONCAT(s.satuan, ' /', s.keterangan) AS satuan,
                 COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN it.bulan END) AS jumlah_bulan,
-                COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.bulan) END) AS jumlah_penilaian,
+                COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.period_key) END) AS jumlah_penilaian,
                 SUM(COALESCE(it.numerator, 0)) AS total_numerator,
                 SUM(COALESCE(it.denumerator, 0)) AS total_denominator,
                 COUNT(CASE WHEN it.bulan IS NOT NULL AND it.numerator IS NOT NULL AND it.denumerator IS NOT NULL AND a.target IS NOT NULL THEN 1 END) AS jumlah_dinilai_target,
@@ -117,11 +226,12 @@ class SummaryModel extends Model
                 ON d.department_id = a.department_id
             LEFT JOIN dt01_qi_indikator_ms i
                 ON i.indikator_id = a.indikator_id
+            LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j
                 ON j.jenis_indikator_id = i.jenis_indikator_id
             LEFT JOIN dt01_qi_satuan_ms s
                 ON s.satuan_id = i.satuan_id
-            LEFT JOIN dt01_qi_indikator_it it
+            LEFT JOIN {$source} it
                 ON it.referensi_id = a.transaksi_id
                 AND it.active = '1'
                 AND it.group_id = a.group_id
@@ -140,6 +250,7 @@ class SummaryModel extends Model
                 j.jenis,
                 a.target,
                 i.target_capaian,
+                f.frekuensi,
                 i.dimensi_mutu_keselamatan,
                 i.dimensi_mutu_waktu,
                 i.dimensi_mutu_efektif,
@@ -151,11 +262,21 @@ class SummaryModel extends Model
             ORDER BY kategori, d.department, i.indikator_code, i.indikator
         ";
 
-        return $this->db->query($sql, [$year, $groupid, $orgid])->getResult();
+        $rows = $this->db->query($sql, [$year, $groupid, $orgid])->getResult();
+        foreach ($rows as $row) {
+            if (!property_exists($row, 'frekuensi')) continue;
+            try {
+                $row->jumlah_periode = count(\Modules\Qi\Libraries\AssessmentPeriod::periods($row->frekuensi, $year));
+            } catch (\InvalidArgumentException $exception) {
+                $row->jumlah_periode = null;
+            }
+        }
+        return $rows;
     }
 
     public function monthlyTrend($groupid, $orgid, $year)
     {
+        $source = $this->assessmentSource($groupid, $orgid);
         $sql = "
             SELECT
                 it.bulan,
@@ -179,8 +300,8 @@ class SummaryModel extends Model
                         ELSE (it.numerator / it.denumerator) * 100
                     END
                 ), 2) AS rata_pencapaian,
-                COUNT(DISTINCT CONCAT(a.transaksi_id, '-', it.bulan)) AS jumlah_penilaian
-            FROM dt01_qi_indikator_it it
+                COUNT(DISTINCT CONCAT(a.transaksi_id, '-', it.period_key)) AS jumlah_penilaian
+            FROM {$source} it
             INNER JOIN dt01_qi_indikator_hd a
                 ON a.transaksi_id = it.referensi_id
                 AND a.group_id = it.group_id
@@ -192,6 +313,7 @@ class SummaryModel extends Model
                 AND p.tahun = ?
             LEFT JOIN dt01_qi_indikator_ms i
                 ON i.indikator_id = a.indikator_id
+            LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j
                 ON j.jenis_indikator_id = i.jenis_indikator_id
             WHERE a.group_id = ?
@@ -201,7 +323,16 @@ class SummaryModel extends Model
             ORDER BY it.bulan, kategori
         ";
 
-        return $this->db->query($sql, [$year, $groupid, $orgid])->getResult();
+        $rows = $this->db->query($sql, [$year, $groupid, $orgid])->getResult();
+        foreach ($rows as $row) {
+            if (!property_exists($row, 'frekuensi')) continue;
+            try {
+                $row->jumlah_periode = count(\Modules\Qi\Libraries\AssessmentPeriod::periods($row->frekuensi, $year));
+            } catch (\InvalidArgumentException $exception) {
+                $row->jumlah_periode = null;
+            }
+        }
+        return $rows;
     }
 
     public function compareIndicatorPeriods($groupid, $orgid, $indicatorId, $departmentId)
@@ -211,6 +342,7 @@ class SummaryModel extends Model
         if ($departmentId !== '') {
             $bindings[] = $departmentId;
         }
+        $source = $this->assessmentSource($groupid, $orgid);
         $sql = "
             SELECT
                 p.periode_id,
@@ -220,9 +352,10 @@ class SummaryModel extends Model
                 i.indikator,
                 a.target,
                 i.target_capaian,
+                f.frekuensi,
                 CONCAT(s.satuan, ' /', s.keterangan) AS satuan,
                 COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN it.bulan END) AS jumlah_bulan,
-                COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.bulan) END) AS jumlah_penilaian,
+                COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.period_key) END) AS jumlah_penilaian,
                 SUM(COALESCE(it.numerator, 0)) AS total_numerator,
                 SUM(COALESCE(it.denumerator, 0)) AS total_denominator,
                 ROUND(AVG(
@@ -240,8 +373,9 @@ class SummaryModel extends Model
                 AND p.status_id IN ('3', '4')
             LEFT JOIN dt01_gen_department_ms d ON d.department_id = a.department_id
             LEFT JOIN dt01_qi_indikator_ms i ON i.indikator_id = a.indikator_id
+            LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_satuan_ms s ON s.satuan_id = i.satuan_id
-            LEFT JOIN dt01_qi_indikator_it it
+            LEFT JOIN {$source} it
                 ON it.referensi_id = a.transaksi_id
                 AND it.active = '1'
                 AND it.group_id = a.group_id
@@ -252,7 +386,7 @@ class SummaryModel extends Model
                 AND a.indikator_id = ?
                 {$departmentCondition}
             GROUP BY p.periode_id, p.tahun, d.department, i.indikator_code, i.indikator,
-                a.target, i.target_capaian, s.satuan, s.keterangan
+                a.target, i.target_capaian, f.frekuensi, s.satuan, s.keterangan
             ORDER BY p.tahun ASC
         ";
 

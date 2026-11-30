@@ -1,3 +1,4 @@
+let masterIndicatorRecords = [];
 datamasterindikator();
 
 function finishIndicatorLoading() {
@@ -99,6 +100,7 @@ function datamasterindikator() {
             const escapeValue = value => String(value ?? '').replace(/[&<>"']/g, character => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[character]));
+            masterIndicatorRecords = rows;
             const result = rows.map(row => Object.fromEntries(
                 Object.entries(row).map(([key, value]) => [key, escapeValue(value)])
             ));
@@ -150,7 +152,7 @@ function datamasterindikator() {
                     tableResult += "<td>"+(result[i].indikator_code || "-")+"</td>";
 
                     tableResult += "<td>";
-                        tableResult += "<div>"+(result[i].indikator || "-")+"</div>";
+                        tableResult += "<div class='fw-semibold text-gray-900 mb-2'>"+(result[i].indikator || "-")+"</div>";
                         tableResult += "<div>";
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_keselamatan, "Keselamatan Pasien", "info");
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_waktu, "Tepat Waktu", "info");
@@ -159,20 +161,17 @@ function datamasterindikator() {
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_pasien, "Berorientasi Pada Pasien", "info");
                         tableResult += badgeDimensiMutu(result[i].dimensi_mutu_integrasi, "Integrasi", "info");
                         tableResult += "</div>";
-                        tableResult += result[i].jenis ? "<div><span class='badge badge-light-primary mt-4'>" + result[i].jenis + "</span></div>" : "";
+                        tableResult += result[i].jenis ? "<div><span class='badge badge-light-primary mt-2'>" + result[i].jenis + "</span></div>" : "";
                     tableResult += "</td>";
 
 
                     tableResult += "<td>";
-                    tableResult += "<div><span class='fw-bold text-primary'>Numerator</span><br>" + (result[i].numerator || "-") + "</div>";
-                    tableResult += "<hr class='my-2'>";
-                    tableResult += "<div><span class='fw-bold text-success'>Denominator</span><br>" + (result[i].denumerator || "-") + "</div>";
+                    tableResult += "<span class='badge badge-light-info'>" + (result[i].frekuensi || "Belum ditentukan") + "</span>";
                     tableResult += "</td>";
 
 
                     tableResult += "<td>"+(result[i].satuan || "")+"</td>";
 
-                    tableResult += "<td>" + (result[i].active == "1" ? "<span class='badge badge-light-success'>Aktif</span>" : "<span class='badge badge-light-danger'>Nonaktif</span>") + "</td>";
 
                     tableResult += "<td>";
                         tableResult += "<div class='d-flex align-items-center'>";
@@ -197,12 +196,14 @@ function datamasterindikator() {
                     tableResult += "</td>";
 
                     tableResult += "<td class='text-end'>";
+                        tableResult += "<div class='d-inline-flex align-items-center gap-2'>";
+                        tableResult += "<button type='button' class='btn btn-sm btn-light-primary master-indicator-detail' data-index='" + i + "'><i class='bi bi-eye me-1' aria-hidden='true'></i>Detail</button>";
                         tableResult += "<div class='btn-group'>";
                             tableResult += "<button type='button' class='btn btn-light-primary btn-sm dropdown-toggle' data-bs-toggle='dropdown'> Actions</button>";
                             tableResult += "<div class='dropdown-menu dropdown-menu-end'>";
                                 tableResult += btnaction;
                             tableResult += "</div>";
-                        tableResult += "</div>";
+                        tableResult += "</div></div>";
                     tableResult += "</td>";
                 
                 tableResult += "</tr>";
@@ -346,4 +347,53 @@ $(document).on("submit", "#formaddmasterindikator", function (e) {
         }
 	});
     return false;
+});
+
+$(document).on("click", ".master-indicator-detail", function () {
+    const row = masterIndicatorRecords[Number(this.dataset.index)];
+    if (!row) return;
+    $("#master-indicator-detail-name").text(row.indikator || "—");
+    $("#master-indicator-detail-code").text(row.indikator_code || "—");
+    const optionLabel = (field, value) => {
+        const option = Array.from(document.querySelectorAll("#modal_edit_masterindikator_" + field + " option"))
+            .find(item => item.value === String(value || ""));
+        return option ? option.textContent : "—";
+    };
+    const dimensions = [
+        ["dimensi_mutu_keselamatan", "Keselamatan pasien"], ["dimensi_mutu_waktu", "Tepat waktu"],
+        ["dimensi_mutu_efektif", "Efektif"], ["dimensi_mutu_efesien", "Efisien"],
+        ["dimensi_mutu_pasien", "Berorientasi pada pasien"], ["dimensi_mutu_integrasi", "Integrasi"]
+    ].filter(([key]) => row[key] === "Y").map(([, label]) => label).join(", ");
+    const sections = [
+        ["Profil indikator", [["Jenis", row.jenis], ["Frekuensi pelaporan", row.frekuensi], ["Satuan", row.satuan], ["Status", String(row.active) === "1" ? "Aktif" : "Nonaktif"]]],
+        ["Klasifikasi pengukuran", [["Dimensi mutu", dimensions], ["Sumber data", optionLabel("sumberid", row.sumber_id)], ["Donabedian", optionLabel("donabedianid", row.donabedian_id)], ["Arah target", optionLabel("targetcapaian", row.target_capaian)], ["Benchmark", optionLabel("benchmarkid", row.benchmark_id)]]],
+        ["Definisi dan tujuan", [["Dasar pemikiran", row.dasar_pemikiran], ["Tujuan", row.tujuan], ["Definisi operasional", row.definisi]]],
+        ["Metode pengukuran", [["Numerator", row.numerator], ["Denominator", row.denumerator], ["Formula", row.formula]]],
+        ["Cakupan pengukuran", [["Populasi", row.populasi], ["Kriteria inklusi", row.inklusi], ["Kriteria eksklusi", row.eksklusi], ["Instrumen", row.instrument]]]
+    ];
+    const body = $("#master-indicator-detail-body").empty();
+    const tabs = $("<ul>").addClass("nav nav-tabs app-nav-tabs flex-wrap mb-5")
+        .attr({role: "tablist", "aria-label": "Detail indikator"}).appendTo(body);
+    const panels = $("<div>").addClass("tab-content").appendTo(body);
+    const labels = ["Profil", "Klasifikasi", "Definisi", "Pengukuran", "Cakupan"];
+    sections.forEach(([title, fields], index) => {
+        const tabId = "indicator-detail-tab-" + index;
+        const panelId = "indicator-detail-panel-" + index;
+        const item = $("<li>").addClass("nav-item").attr("role", "presentation").appendTo(tabs);
+        $("<button>").addClass("nav-link" + (index === 0 ? " active" : "")).attr({
+            type: "button", id: tabId, role: "tab", "data-bs-toggle": "tab",
+            "data-bs-target": "#" + panelId, "aria-controls": panelId,
+            "aria-selected": index === 0 ? "true" : "false",
+            tabindex: index === 0 ? "0" : "-1"
+        }).text(labels[index]).appendTo(item);
+        const section = $("<section>").addClass("tab-pane fade" + (index === 0 ? " show active" : ""))
+            .attr({id: panelId, role: "tabpanel", "aria-labelledby": tabId, tabindex: "0"}).appendTo(panels);
+        $("<h3>").addClass("fs-5 fw-semibold mb-5").text(title).appendTo(section);
+        const list = $("<dl>").addClass("row g-4 mb-0").appendTo(section);
+        fields.forEach(([label, value]) => {
+            $("<dt>").addClass("col-md-3 text-muted").text(label).appendTo(list);
+            $("<dd>").addClass("col-md-9 mb-0 master-indicator-detail-value").text(value || "—").appendTo(list);
+        });
+    });
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("master-indicator-detail-modal")).show();
 });

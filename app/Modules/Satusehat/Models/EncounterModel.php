@@ -19,8 +19,16 @@ class EncounterModel extends Model
 
     public function records(string $group, string $org): array
     {
-        return $this->scoped($group, $org)->select('encounter_tx_id, environment_id, registration_no, patient_name, visit_class, state, satusehat_id, updated_at')
+        $rows = $this->scoped($group, $org)->select('encounter_tx_id, environment_id, registration_no, patient_name, visit_class, state, satusehat_id, updated_at, registration_data')
             ->orderBy('updated_at', 'DESC')->get()->getResultArray();
+        foreach ($rows as &$row) {
+            $form = json_decode($row['registration_data'], true);
+            $row['arrived_at'] = is_array($form) ? ($form['arrived_at'] ?? null) : null;
+            $row['episode_id'] = is_array($form) ? ($form['episode_id'] ?? null) : null;
+            unset($row['registration_data']);
+        }
+        unset($row);
+        return $rows;
     }
 
     public function record(string $group, string $org, string $id): array

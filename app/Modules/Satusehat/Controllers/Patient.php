@@ -28,7 +28,7 @@ class Patient extends BaseController
         } catch (\Throwable $e) {
             log_message('error', 'Patient provinces: {message}', ['message' => $e->getMessage()]);
         }
-        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_patient', $data)]);
+        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_patient', $data), 'environments' => $data['environments']]);
     }
     private function execute(callable $action, bool $write = false)
     {
@@ -67,6 +67,30 @@ class Patient extends BaseController
                 'environments' => $this->environmentOptions($workspace)];
         });
     }
+    public function check()
+    {
+        return $this->execute(static function ($workspace, $group, $org) {
+            $input = request()->getJSON(true);
+            if (!is_array($input)) throw new \InvalidArgumentException('Permintaan pasien tidak valid.');
+            $service = new EncounterRegistration();
+            $env = $service->environment((string)($input['environment_id'] ?? ''));
+            $patient = (new PatientModel())->findForOrganization($group, $org, 'ihs', (string)($input['patient_id'] ?? ''), $env['sandbox']);
+            if (!$patient) throw new \InvalidArgumentException('Pasien tidak tersedia pada organisasi dan environment ini.');
+            $mother = !empty($patient['mother_nik']);
+            if (!$mother) throw new \InvalidArgumentException('Pencarian NIK mother hanya tersedia untuk pasien dengan NIK ibu.');
+            $nik = $mother ? $patient['mother_nik'] : $patient['nik'];
+            if (!preg_match('/^[0-9]{16}$/D', (string)$nik)) throw new \InvalidArgumentException('NIK pencarian pasien belum valid.');
+            $filters = ['identifier' => 'https://fhir.kemkes.go.id/id/' . ($mother ? 'nik-ibu' : 'nik') . '|' . $nik];
+            if ($mother) {
+                $birth = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$patient['birth_date']);
+                if (!$birth || $birth->format('Y-m-d') !== $patient['birth_date']) throw new \InvalidArgumentException('Tanggal lahir pasien belum valid.');
+                $filters['birthdate'] = $patient['birth_date'];
+            }
+            $result = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, 'GET', 'Patient?' . http_build_query($filters));
+            return ['status' => $result['status'], 'responseBody' => $result['body']];
+        }, true);
+    }
+
     public function mothers()
     {
         return $this->execute(static function ($workspace, $group, $org) {

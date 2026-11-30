@@ -24,6 +24,35 @@
                 reject(error);
             }));
     }
+    const checkModal = bootstrap.Modal.getOrCreateInstance(el('check-modal'));
+    el('table').addEventListener('click', async event => {
+        const button = event.target.closest('[data-patient-check]');
+        if (!button || button.disabled || busy) return;
+        if (!el('environment').value) {
+            message('message', 'Pilih Environment di toolbar terlebih dahulu.', true);
+            el('environment').focus(); return;
+        }
+        busy = true;
+        el('environment').disabled = true;
+        el('check-json').textContent = ''; el('check-lines').textContent = '';
+        el('check-http').textContent = ''; el('check-message').hidden = true;
+        el('check-environment-label').textContent = 'Environment: ' + el('environment').selectedOptions[0].textContent;
+        let result;
+        try {
+            result = await request('check', {environment_id: el('environment').value, patient_id: button.dataset.patientCheck}, 'Mengambil data pasien SATUSEHAT');
+        } catch (error) {
+            el('check-message').textContent = error.message; el('check-message').hidden = false;
+        } finally {
+            busy = false; el('environment').disabled = false;
+        }
+        if (result) {
+            const json = JSON.stringify(result.responseBody ?? null, null, 2);
+            el('check-json').textContent = json;
+            el('check-lines').textContent = json.split('\n').map((_, index) => index + 1).join('\n');
+            el('check-http').textContent = 'HTTP ' + result.status;
+        }
+        checkModal.show();
+    });
     async function refresh() {
         const data = await request('data');
         if (!Array.isArray(data?.records)) throw new Error('Respons master pasien tidak valid. Muat ulang halaman dan periksa sesi login.');
@@ -32,12 +61,22 @@
         table.tBodies[0].replaceChildren();
         for (const row of data.records) {
             const tr = document.createElement('tr');
-            for (const value of [row.nik, row.name, {male: 'Laki-laki', female: 'Perempuan'}[row.gender] || row.gender, row.birth_date, row.ihs_number, row.mother_nik, row.is_dummy === '1' ? 'Sandbox / dummy' : 'Pasien']) {
+            for (const value of [row.nik, row.name, {male: 'Laki-laki', female: 'Perempuan'}[row.gender] || row.gender, row.birth_date, row.ihs_number, row.mother_nik, row.family_card_number, row.is_dummy === '1' ? 'Sandbox / dummy' : 'Pasien']) {
                 tr.insertCell().textContent = value || '—';
             }
+            const group = document.createElement('div'); group.className = 'btn-group';
+            const toggle = document.createElement('button'); toggle.type = 'button';
+            toggle.className = 'btn btn-sm btn-light-primary dropdown-toggle';
+            toggle.dataset.bsToggle = 'dropdown'; toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = 'Actions';
+            const menu = document.createElement('ul'); menu.className = 'dropdown-menu dropdown-menu-end';
+            const item = document.createElement('li');
+            const action = document.createElement('button'); action.type = 'button'; action.className = 'dropdown-item';
+            action.dataset.patientCheck = row.ihs_number; action.textContent = 'GET Search NIK mother'; action.disabled = !row.mother_nik;
+            item.append(action); menu.append(item); group.append(toggle, menu);
+            const cell = tr.insertCell(); cell.className = 'text-end'; cell.append(group);
             table.tBodies[0].append(tr);
         }
-        initDataTable(table, '#patient-search', 10);
+        initDataTable(table, '#patient-search', 10, {columnDefs: [{targets: -1, searchable: false, orderable: false}]});
         const selected = el('environment').value;
         el('environment').replaceChildren(new Option('Pilih environment', ''));
         for (const env of data.environments) {
@@ -52,7 +91,7 @@
         if (busy) return;
         busy = true;
         page.setAttribute('aria-busy', 'true');
-        el('refresh').disabled = true; el('new').disabled = true;
+        el('refresh').disabled = true; el('new').disabled = true; el('environment').disabled = true;
         el('form').querySelectorAll('button, input, select').forEach(node => node.disabled = true);
         el('modal').addEventListener('hide.bs.modal', preventHide);
         if (loadingModal) showDataLoading(title, 'Mohon tunggu hingga proses selesai.');
@@ -61,7 +100,7 @@
         finally {
             if (loadingModal) Swal.close();
             busy = false; page.removeAttribute('aria-busy');
-            el('refresh').disabled = false; el('new').disabled = false;
+            el('refresh').disabled = false; el('new').disabled = false; el('environment').disabled = false;
             el('form').querySelectorAll('button, input, select').forEach(node => node.disabled = false);
             el('modal').removeEventListener('hide.bs.modal', preventHide);
         }
@@ -112,7 +151,7 @@
         });
     }
     const motherModal = bootstrap.Modal.getOrCreateInstance(el('mother-modal'));
-    for (const field of ['environment', 'gender']) {
+    for (const field of ['gender']) {
         $(el(field)).select2({
             width: '100%',
             dropdownParent: $(el('modal')),
@@ -127,16 +166,16 @@
     function setMother(row) {
         el('mother_nik').value = row?.nik || '';
         el('mother-name').value = row?.name || '';
+        el('family_card_number').value = row?.family_card_number || (row && dummyForm ? randomDigits(16) : '');
     }
     async function fillDummy() {
-        const sandbox = pick(Array.from(el('environment').options).filter(isSandbox));
-        if (!sandbox) {
+        const sandbox = el('environment').selectedOptions[0];
+        if (!isSandbox(sandbox)) {
             await loadRegions(0);
             throw new Error('Environment Sandbox belum tersedia untuk mengisi data dummy.');
         }
 
         dummyForm = true;
-        environment.val(sandbox.value).trigger('change.select2');
         const sample = randomDigits(8);
         const birthDate = new Date();
         birthDate.setDate(birthDate.getDate() - Math.floor(Math.random() * 7));
@@ -232,6 +271,9 @@
     });
     el('region-retry').onclick = () => { if (retryRegion !== null) work(() => loadRegions(retryRegion), 'Memuat master wilayah', true, false); };
     el('new').onclick = () => {
+        if (busy) return;
+        if (!el('environment').value) { message('message', 'Pilih Environment di toolbar terlebih dahulu.', true); el('environment').focus(); return; }
+        el('form-environment').textContent = 'Environment: ' + el('environment').selectedOptions[0].textContent;
         dummyForm = false;
         el('form').reset(); resetRegions(); retryRegion = null; el('region-retry').hidden = true;
         $([el('environment'), el('gender')]).trigger('change.select2');
@@ -239,12 +281,14 @@
         el('region-status').textContent = 'Pilih provinsi sesuai alamat pasien.';
         el('mother-name').value = '';
         message('form-message', ''); modal.show();
-        work(fillDummy, 'Mengisi data dummy', true, false);
+        if (isSandbox(el('environment').selectedOptions[0])) work(fillDummy, 'Mengisi data dummy', true, false);
+        else work(() => loadRegions(0), 'Memuat master wilayah', true, false);
     };
     el('refresh').onclick = () => work(refresh, 'Memuat master pasien');
     el('preview').onclick = async () => {
         if (busy || !el('form').reportValidity()) return;
         const data = Object.fromEntries(new FormData(el('form')));
+        data.environment_id = el('environment').value;
         data.birth_order = Number(data.birth_order);
         let preview;
         await work(async () => {
@@ -260,7 +304,8 @@
         showExchange(null);
         if (!el('mother_nik').value) { message('form-message', 'Pilih NIK ibu dari master pasien.', true); return; }
         if (!el('form').reportValidity()) return;
-        const data = Object.fromEntries(new FormData(el('form'))); data.birth_order = Number(data.birth_order);
+        const data = Object.fromEntries(new FormData(el('form')));
+        data.environment_id = el('environment').value; data.birth_order = Number(data.birth_order);
         message('form-message', '');
         work(async () => {
             let result;
@@ -275,6 +320,6 @@
             message('message', 'Pasien tersimpan. Nomor IHS ' + result.ihs + '.');
         }, 'Mendaftarkan pasien bayi', true);
     };
-    initDataTable(el('table'), '#patient-search', 10);
+    initDataTable(el('table'), '#patient-search', 10, {columnDefs: [{targets: -1, searchable: false, orderable: false}]});
 
 })();

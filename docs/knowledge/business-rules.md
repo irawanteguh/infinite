@@ -15,3 +15,8 @@ Rujukan di bawah menjelaskan perilaku implementasi. Definisi resmi, ketentuan re
 | SATUSEHAT | [SATUSEHAT](modules/satusehat.md) merujuk mapping dan alur submit, logging, dan rekonsiliasi. |
 
 Target indikator, instrumen aktif, mapping kode yang terpasang, dan hasil hitung pada dataset deployment belum diperiksa.
+
+
+Kepatuhan ketepatan waktu unit memakai waktu submit pertama (first_submitted_at), dengan toleransi sampai akhir hari berikutnya setelah akhir periode dalam zona Asia/Jakarta. Input tanggal 27 pada tanggal 28 masih tepat waktu; mulai tanggal 29 terlambat. Untuk Bulanan/Triwulanan/Semester/Tahunan, batas mengikuti deadline_day pengaturan organisasi pada bulan setelah bulan akhir periode. Jika tidak dibatasi pada pengaturan, periode nonharian dikecualikan dari evaluasi ketepatan waktu. Periode dinilai setelah toleransi berakhir. Persentase = tepat waktu / (tepat waktu + terlambat) × 100%. Data lama tanpa timestamp dan periode yang masih dibuka dikecualikan; frekuensi tidak valid ditampilkan terpisah. Edit tidak mengganti waktu submit pertama. Izin khusus pengisian mengikuti aturan organisasi yang ada dan tidak mengubah klasifikasi historis ketepatan waktu ini.
+
+Pada kepatuhan waktu unit, periode belum diisi yang sudah melewati batas waktu langsung dihitung sebagai terlambat. Pengisian setelah tenggat tetap terlambat, sehingga perpindahan dari belum diisi ke terisi tidak memperbaiki status ketepatan waktunya.

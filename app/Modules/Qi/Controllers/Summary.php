@@ -29,10 +29,21 @@ class Summary extends BaseController
         }
 
         return view('template/dashboard-light-aside', [
-            'contents' => view('Modules\Qi\Views\v_summary', ['selectedPeriod' => $selectedPeriod]),
+            'contents' => view('Modules\Qi\Views\v_summary', ['selectedPeriod' => $selectedPeriod, 'summaryDepartments' => $this->md->departments($groupid, $orgid), 'indicatorTypes' => (new \Modules\Qi\Models\MasterindikatorModel())->datamasterjenisindikator()]),
             'summaryPeriods' => $periods,
             'selectedSummaryPeriod' => $selectedPeriod
         ]);
+    }
+
+    public function comparedata()
+    {
+        $indicator = trim((string) request()->getPost('indikator_id'));
+        $department = trim((string) request()->getPost('department_id'));
+        if ($indicator === '' || strlen($indicator) > 36 || strlen($department) > 36) {
+            return response()->setJSON(['responseCode' => '01', 'responseDesc' => 'Indikator tidak valid.']);
+        }
+        $rows = $this->md->compareIndicatorPeriods(session()->get('groupid'), session()->get('orgid'), $indicator, $department);
+        return response()->setJSON(['responseCode' => '00', 'responseResult' => $rows]);
     }
 
     public function summarydata()
@@ -59,6 +70,7 @@ class Summary extends BaseController
             'responseDesc' => 'Data ringkasan ditemukan.',
             'responseResult' => $this->md->summaryRows($groupid, $orgid, $year),
             'responseTrend' => $this->md->monthlyTrend($groupid, $orgid, $year),
+            'responseTimeliness' => $this->md->timeliness($groupid, $orgid, $year),
             'responseOverdue' => $this->md->overdueIndicators($groupid, $orgid, $year)
         ]);
     }

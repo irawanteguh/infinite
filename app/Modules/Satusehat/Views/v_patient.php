@@ -15,15 +15,18 @@
                         <th scope="col">Tanggal lahir</th>
                         <th scope="col">Nomor IHS</th>
                         <th scope="col">NIK ibu</th>
+                        <th scope="col">No. KK</th>
                         <th scope="col">Data</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach (($records ?? []) as $row): ?>
                         <tr>
-                            <?php foreach ([$row['nik'], $row['name'], ['male' => 'Laki-laki', 'female' => 'Perempuan'][$row['gender']] ?? $row['gender'], $row['birth_date'], $row['ihs_number'], $row['mother_nik'] ?? null, (string)$row['is_dummy'] === '1' ? 'Sandbox / dummy' : 'Pasien'] as $value): ?>
+                            <?php foreach ([$row['nik'], $row['name'], ['male' => 'Laki-laki', 'female' => 'Perempuan'][$row['gender']] ?? $row['gender'], $row['birth_date'], $row['ihs_number'], $row['mother_nik'] ?? null, $row['family_card_number'] ?? null, (string)$row['is_dummy'] === '1' ? 'Sandbox / dummy' : 'Pasien'] as $value): ?>
                                 <td><?= esc($value ?: '—') ?></td>
                             <?php endforeach ?>
+                            <td class="text-end"><div class="btn-group"><button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Actions</button><ul class="dropdown-menu dropdown-menu-end"><li><button type="button" class="dropdown-item" data-patient-check="<?= esc($row['ihs_number'], 'attr') ?>" <?= empty($row['mother_nik']) ? 'disabled' : '' ?>>GET Search NIK mother</button></li></ul></div></td>
                         </tr>
                     <?php endforeach ?>
                 </tbody>
@@ -36,10 +39,11 @@
             <div class="modal-body">
                 <div id="patient-form-message" class="alert alert-danger" role="alert" hidden></div>
                 <button id="patient-exchange-open" type="button" class="btn btn-sm btn-light-primary mb-5" hidden>Lihat request dan response</button>
-                <div class="mb-6"><label for="patient-environment" class="form-label required">Environment</label><select id="patient-environment" name="environment_id" class="form-select" required><option value="">Pilih environment</option><?php foreach (($environments ?? []) as $env): ?><option value="<?= esc($env['id'], 'attr') ?>" data-sandbox="<?= $env['sandbox'] ? '1' : '0' ?>"><?= esc($env['name']) ?></option><?php endforeach ?></select></div>
+                <p id="patient-form-environment" class="text-muted"></p>
                 <h3 class="fs-5 mb-4">Identitas bayi</h3><div class="row g-5">
                 <div class="col-md-6"><label for="patient-mother_nik" class="form-label required">NIK ibu</label><div class="input-group"><input id="patient-mother_nik" name="mother_nik" class="form-control" readonly required placeholder="Pilih pasien dari master"><button id="patient-mother-find" type="button" class="btn btn-light-primary"><i class="bi bi-search" aria-hidden="true"></i>Pilih pasien</button></div></div>
                 <div class="col-md-6"><label for="patient-mother-name" class="form-label">Nama ibu</label><input id="patient-mother-name" name="mother_name" class="form-control" readonly></div>
+                <div class="col-md-6"><label for="patient-family_card_number" class="form-label required">Nomor KK</label><input id="patient-family_card_number" name="family_card_number" class="form-control" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" required><p class="form-text">Terisi dari master ibu jika tersedia. Pastikan sesuai KK pasien.</p></div>
                 <?php foreach ([['name','Nama bayi','text',200],['birth_date','Tanggal lahir','date',10],['birth_order','Urutan kelahiran (0 untuk tunggal)','number',2]] as [$name,$label,$type,$max]): ?>
                     <div class="col-md-6"><label for="patient-<?= $name ?>" class="form-label required"><?= esc($label) ?></label><input id="patient-<?= $name ?>" name="<?= $name ?>" type="<?= $type ?>" class="form-control" maxlength="<?= $max ?>" <?= $name === 'mother_nik' ? 'pattern="[0-9]{16}" inputmode="numeric"' : '' ?> <?= $type === 'number' ? 'min="0" max="20" value="0"' : '' ?> required></div>
                 <?php endforeach ?>
@@ -95,4 +99,16 @@
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Kembali</button></div>
         </div></div>
     </div>
+</div>
+
+<div class="modal fade" id="patient-check-modal" tabindex="-1" aria-labelledby="patient-check-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h2 id="patient-check-title" class="modal-title">Response SATUSEHAT</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body">
+            <p id="patient-check-environment-label" class="text-muted"></p>
+            <div id="patient-check-message" class="alert alert-danger" role="alert" hidden></div>
+            <p id="patient-check-http" role="status"></p>
+            <div class="app-json-viewer border rounded" tabindex="0" role="region" aria-label="Response body JSON"><pre id="patient-check-lines" class="app-json-lines" aria-hidden="true"></pre><pre class="app-json-code"><code id="patient-check-json"></code></pre></div>
+        </div>
+    </div></div>
 </div>

@@ -9,8 +9,9 @@ Telusuri view, CSS, dan JavaScript demo melalui tautan di bawah untuk menemukan 
 | Panduan | Cakupan |
 | --- | --- |
 | [Dasar tampilan](foundations.md) | Layout, palet, tipografi, input, select, button, ringkasan, status, dan modal |
+| [Tab](tabs.md) | Tab garis bawah teal seperti REST API Collection |
 | [Toolbar](toolbar.md) | Tahun, Impor, Perbarui, dan Cetak |
-| [Kartu filter](filter-card.md) | Select2, pemilih tanggal, filter status, dan pesan cakupan |
+| [Kartu filter](filter-card.md) | Select2, pemilih tanggal, filter status mengacu PE Master Kuesioner, dan pesan cakupan |
 | [Kartu tabel](table-card.md) | Header, pencarian, pagination, dan dropdown Actions |
 | [Grafik dan word cloud](charts.md) | Batang bertumpuk, garis, garis acuan, donut, peringkat, dan word cloud |
 | [Modal progres](report-progress.md) | Tahap pembuatan laporan, progres impor, dan ringkasan hasil |

@@ -18,3 +18,5 @@ Gunakan [panduan desain](../design/README.md) dan [Testing Page](../../app/Modul
 Pemuatan bundle, perilaku dropdown, dan render PDF bergantung pada layout serta aset deployment. Periksa halaman terkait pada browser ketika mengubah komponen tersebut.
 
 Badge status lintas modul memakai palet teal, kuning, dan merah di theme-palette.css. PE dan NTI memakai kelas badge-light untuk status. Badge khusus pada UR, Klaim, dan Operasional Sistem memakai variabel palet bersama. Warna matriks risiko dan simulasi mengikuti definisi domainnya.
+
+Header modal standar memakai teal soft dari theme-palette.css. Referensi warna dan struktur tersedia pada docs/design/messages.md bagian Header modal.

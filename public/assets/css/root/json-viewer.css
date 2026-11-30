@@ -1,0 +1,25 @@
+.app-json-viewer {
+    display: flex;
+    max-height: 60vh;
+    overflow: auto;
+    background: var(--bs-body-bg, #fff);
+}
+.app-json-viewer pre {
+    flex: none;
+    margin: 0;
+    padding: 1rem;
+    overflow: visible;
+    font: 13px/1.6 monospace;
+    white-space: pre;
+    color: inherit;
+}
+.app-json-viewer .app-json-lines {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    text-align: right;
+    user-select: none;
+    background: var(--app-table-header-bg, #eaf6f4);
+    color: var(--app-table-header-text, #087e82);
+}
+.app-json-viewer code { font: inherit; color: inherit; }

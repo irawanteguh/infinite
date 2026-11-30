@@ -20,11 +20,12 @@ class Location extends BaseController
         } catch (\Throwable $e) {
             $loadError = 'Environment belum dapat dimuat.';
         }
-        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_location', compact('environments', 'loadError'))]);
+        return view('template/dashboard-light-aside', ['contents' => view('Modules\Satusehat\Views\v_location', compact('environments', 'loadError')), 'environments' => $environments]);
     }
 
     private function execute(string $action)
     {
+        $exchange = null;
         try {
             $workspace = new BirthWorkspace();
             $scope = $workspace->scope();
@@ -48,40 +49,32 @@ class Location extends BaseController
             if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new \DomainException('Location sedang diproses. Tunggu hingga selesai.');
             try {
                 if ($action === 'sync') {
-                    $records = $service->resources($workspace, $group, $org, (string)session()->get('userid'), $env, 'Location', ['organization' => $env['org_ihs']]);
-                } else {
-                    $name = trim((string)($input['name'] ?? ''));
-                    $code = trim((string)($input['code'] ?? ''));
-                    if ($name === '' || $code === '' || strlen($name) > 200 || strlen($code) > 100) throw new \InvalidArgumentException('Isi kode dan nama Location dengan benar.');
-                    foreach ($records as $record) {
-                        foreach ($record['identifier'] ?? [] as $identifier) {
-                            if (($identifier['system'] ?? '') === 'http://sys-ids.kemkes.go.id/location/' . $env['org_ihs'] && ($identifier['value'] ?? '') === $code) throw new \DomainException('Kode Location sudah tersimpan. Gunakan kode berbeda.');
+                    $synced = [];
+                    foreach (array_unique(array_merge([$env['org_ihs']], array_column($organizations, 'id'))) as $manager) {
+                        $locations = $service->resources($workspace, $group, $org, (string)session()->get('userid'), $env, 'Location', ['organization' => $manager]);
+                        foreach ($locations as $location) {
+                            if (basename($location['managingOrganization']['reference'] ?? '') === $manager && !empty($location['id'])) $synced[$location['id']] = $location;
                         }
                     }
-                    $type = trim((string)($input['type'] ?? ''));
-                    if (!in_array($type, ['si', 'bu', 'lvl', 'ro', 'bd', 'wa', 'wi', 'co', 've', 'ho', 'ca', 'rd', 'area', 'jdn'], true)) throw new \InvalidArgumentException('Pilih jenis Location.');
-                    $parent = $input['part_of'] ?? $env['org_ihs'];
-                    if (!is_string($parent) || !in_array($parent, array_merge([$env['org_ihs']], array_column($organizations, 'id')), true)) {
-                        throw new \InvalidArgumentException('Pilih induk dari master Location environment aktif.');
+                    $records = array_values($synced);
+                } else {
+                    $id = (string)($input['id'] ?? ''); $original = [];
+                    if ($action === 'update') {
+                        if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $id) || !in_array($id, array_column($records, 'id'), true)) throw new \InvalidArgumentException('Location tidak tersedia pada master environment aktif.');
+                        $latest = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, 'GET', 'Location/' . $id);
+                        if ($latest['status'] !== 200 || ($latest['body']['resourceType'] ?? '') !== 'Location' || ($latest['body']['id'] ?? '') !== $id) throw new \DomainException('Location terbaru belum dapat diverifikasi.');
+                        $original = $latest['body'];
                     }
-                    $body = [
-                        'resourceType' => 'Location', 'status' => 'active', 'mode' => 'instance',
-                        'identifier' => [['use' => 'official', 'system' => 'http://sys-ids.kemkes.go.id/location/' . $env['org_ihs'], 'value' => $code]],
-                        'physicalType' => ['coding' => [['system' => 'http://terminology.hl7.org/CodeSystem/location-physical-type', 'code' => $type]]],
-                        'name' => $name, 'managingOrganization' => ['reference' => 'Organization/' . $parent],
-                    ];
-                    $description = trim((string)($input['description'] ?? ''));
-                    if (strlen($description) > 1000) throw new \InvalidArgumentException('Deskripsi maksimal 1000 karakter.');
-                    if ($description !== '') $body['description'] = $description;
-                    $result = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, 'POST', 'Location', $body);
-                    if ($result['status'] < 200 || $result['status'] >= 300) {
-                        $issues = array_map(static fn($issue) => $issue['details']['text'] ?? $issue['diagnostics'] ?? $issue['code'] ?? '', $result['body']['issue'] ?? []);
-                        throw new \DomainException('SATUSEHAT menolak Location (HTTP ' . $result['status'] . '). ' . implode(' ', $issues));
-                    }
+                    $body = \Modules\Satusehat\Libraries\LocationPayload::build($input, $env, $records, $organizations, $original);
+                    $exchange = ['method' => $action === 'update' ? 'PUT' : 'POST', 'path' => $action === 'update' ? 'Location/' . $id : 'Location', 'status' => null, 'requestBody' => $body, 'responseBody' => null];
+                    $result = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $env, $exchange['method'], $exchange['path'], $body);
+                    $exchange['status'] = $result['status']; $exchange['responseBody'] = $result['body'];
+                    if ($result['status'] < 200 || $result['status'] >= 300) throw new \DomainException('SATUSEHAT menolak Location (HTTP ' . $result['status'] . '). Lihat Response body.');
+                    if ($action === 'update' && ($result['body']['id'] ?? '') !== $id) throw new \DomainException('ID response tidak sesuai. Lakukan Sync sebelum mencoba kembali.');
                     $records = [$result['body']];
                 }
                 $model->store($group, $org, $env['hash'], $records);
-                return response()->setHeader('Cache-Control', 'no-store')->setJSON(['data' => ['count' => count($records)], 'csrfHash' => csrf_hash()]);
+                return response()->setHeader('Cache-Control', 'no-store')->setJSON(['data' => ['count' => count($records), 'exchange' => $exchange], 'csrfHash' => csrf_hash()]);
             } finally {
                 flock($lock, LOCK_UN);
                 fclose($lock);
@@ -89,11 +82,12 @@ class Location extends BaseController
         } catch (\Throwable $e) {
             log_message('error', 'Location: {message}', ['message' => $e->getMessage()]);
             $message = $e instanceof \DomainException || $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Location gagal diproses. Periksa log bridging lalu lakukan Sync sebelum mengulangi penambahan.';
-            return response()->setStatusCode(422)->setHeader('Cache-Control', 'no-store')->setJSON(['error' => $message, 'csrfHash' => csrf_hash()]);
+            return response()->setStatusCode(422)->setHeader('Cache-Control', 'no-store')->setJSON(['error' => $message, 'exchange' => $exchange, 'csrfHash' => csrf_hash()]);
         }
     }
 
     public function data() { return $this->execute('data'); }
     public function sync() { return $this->execute('sync'); }
+    public function update() { return $this->execute('update'); }
     public function create() { return $this->execute('create'); }
 }

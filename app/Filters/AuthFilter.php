@@ -10,8 +10,10 @@ class AuthFilter implements FilterInterface{
 
     public function before(RequestInterface $request, $arguments = null){
         $session = session();
+        $probe = strtoupper($request->getMethod()) === 'GET' && $request->getHeaderLine('X-Connection-Check') === '1';
 
         if (!$session->get('loggedin')) {
+            if ($probe) return service('response')->setStatusCode(401)->setJSON(['connection' => 'session_expired']);
             return redirect()->to(site_url('/'));
         }
 
@@ -26,10 +28,21 @@ class AuthFilter implements FilterInterface{
             $model = new \Modules\Hr\Models\AccessModel();
             $state = $model->state((string)$session->get('groupid'),(string)$session->get('orgid'),(string)$session->get('userid'));
             $modules = (new \App\Models\Modelrouting())->allMenus();
-            if (\App\Libraries\ModuleAccess::routeAllowed($package,$controller,$modules,$state)) return $request;
+            if (\App\Libraries\ModuleAccess::routeAllowed($package,$controller,$modules,$state)) {
+                if ($probe) return service('response')->setHeader('Cache-Control', 'no-store')->setJSON(['connection' => 'restored']);
+                return $request;
+            }
+            if ($probe) return service('response')->setStatusCode(403)->setJSON(['connection' => 'access_denied']);
         } catch (\Throwable $e) {
             log_message('error','Module permission lookup failed: {message}',['message'=>$e->getMessage()]);
-            return service('response')->setStatusCode(503)->setBody('Hak akses belum dapat diperiksa. Silakan coba kembali.');
+            $response = service('response')->setStatusCode(503)->setHeader('Retry-After', '15');
+            if ($request->isAJAX() || strpos($request->getHeaderLine('Accept'), 'application/json') !== false) {
+                return $response->setJSON(['responseCode' => '01', 'responseHead' => 'error',
+                    'responseDesc' => 'Koneksi layanan terganggu. Hak akses belum dapat diperiksa. Silakan coba kembali.']);
+            }
+            return $response->setContentType('text/html')->setBody(view('errors/html/access_unavailable', [
+                'connectionFailure' => $e instanceof \CodeIgniter\Database\Exceptions\DatabaseException,
+            ]));
         }
         $json = $request->isAJAX() || strpos($request->getHeaderLine('Accept'), 'application/json') !== false;
         \App\Libraries\UserActivity::record($request, 'denied', $json ? 403 : 302);

@@ -104,6 +104,22 @@ class Encounter extends BaseController
         });
     }
 
+    public function checkencounter()
+    {
+        return $this->execute(static function ($model, $service, $workspace, $group, $org, $user) {
+            $input = request()->getJSON(true);
+            $record = $model->record($group, $org, (string)($input['id'] ?? ''));
+            if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', (string)$record['satusehat_id'])) {
+                throw new \InvalidArgumentException('ID Encounter SATUSEHAT belum tersedia.');
+            }
+            $environment = $service->environment($record['environment_id']);
+            if ($record['target_hash'] !== $environment['hash']) throw new \DomainException('Konfigurasi environment kunjungan telah berubah.');
+            $result = $service->bridge($workspace, $group, $org, $user, $environment,
+                'GET', 'Encounter/' . rawurlencode($record['satusehat_id']), null, $record['encounter_tx_id']);
+            return ['status' => $result['status'], 'responseBody' => $result['body'], 'encounterId' => $record['satusehat_id']];
+        }, true);
+    }
+
     public function search()
     {
         return $this->execute(static function ($model, $service, $workspace, $group, $org) {
@@ -144,6 +160,14 @@ class Encounter extends BaseController
             $record = $model->record($group, $org, (string)($input['id'] ?? ''));
             $environment = $service->environment($record['environment_id']);
             $form = $service->normalize(self::masterPeople($record['form'], $service, $group, $org));
+            if (!empty($form['episode_id'])) {
+                $episode = $service->bridge($workspace, $group, $org, (string)session()->get('userid'), $environment,
+                    'GET', 'EpisodeOfCare/' . rawurlencode($form['episode_id']), null, $record['encounter_tx_id']);
+                if ($episode['status'] !== 200 || ($episode['body']['id'] ?? '') !== $form['episode_id']) {
+                    throw new \InvalidArgumentException('Episode terpilih belum dapat diverifikasi.');
+                }
+                $service->validateEpisode($episode['body'], $form['patient']['id'], $environment);
+            }
             $payload = $service->payload($form, $environment);
             $claimed = $model->claim($group, $org, $record['encounter_tx_id'], (int)($input['revision'] ?? 0), $environment['hash']);
             try {
@@ -162,6 +186,22 @@ class Encounter extends BaseController
         }, true);
     }
 
+    public function patientepisodes()
+    {
+        return $this->execute(static function ($model, $service, $workspace, $group, $org, $user) {
+            $input = request()->getJSON(true);
+            $patient = (string)($input['patient_id'] ?? '');
+            if (!preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $patient)) throw new \InvalidArgumentException('Pilih pasien yang valid.');
+            $environment = $service->environment((string)($input['environment_id'] ?? ''));
+            $rows = (new PatientModel())->searchForOrganization($group, $org, $patient, $environment['sandbox']);
+            if (!array_filter($rows, static function ($row) use ($patient) { return ($row['ihs_number'] ?? '') === $patient; })) {
+                throw new \InvalidArgumentException('Pasien tidak tersedia pada master organisasi.');
+            }
+            return ['resources' => $service->resources($workspace, $group, $org, $user, $environment,
+                'EpisodeOfCare', ['patient' => $patient, 'status' => 'active'])];
+        }, true);
+    }
+
     public function episodes()
     {
         return $this->execute(static function ($model, $service, $workspace, $group, $org, $user) {
@@ -170,7 +210,7 @@ class Encounter extends BaseController
             $environment = $service->environment($record['environment_id']);
             if ($record['target_hash'] !== $environment['hash']) throw new \DomainException('Konfigurasi environment kunjungan telah berubah.');
             $resources = $service->resources($workspace, $group, $org, $user, $environment, 'EpisodeOfCare',
-                ['patient' => $record['form']['patient']['id'], 'type' => 'ANC', 'status' => 'active'], $record['encounter_tx_id']);
+                ['patient' => $record['form']['patient']['id'], 'status' => 'active'], $record['encounter_tx_id']);
             return ['resources' => $resources];
         }, true);
     }
@@ -185,9 +225,9 @@ class Encounter extends BaseController
             $environment = $service->environment($record['environment_id']);
             if ($record['target_hash'] !== $environment['hash']) throw new \DomainException('Konfigurasi environment kunjungan telah berubah.');
             $episodeId = $input['episode_id'] ?? '';
-            if (!is_string($episodeId) || !preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $episodeId)) throw new \InvalidArgumentException('Pilih episode ANC aktif.');
+            if (!is_string($episodeId) || !preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $episodeId)) throw new \InvalidArgumentException('Pilih episode aktif.');
             $episode = $service->bridge($workspace, $group, $org, $user, $environment, 'GET', 'EpisodeOfCare/' . rawurlencode($episodeId), null, $record['encounter_tx_id']);
-            if ($episode['status'] !== 200 || ($episode['body']['id'] ?? '') !== $episodeId) throw new \InvalidArgumentException('Episode ANC belum dapat diverifikasi.');
+            if ($episode['status'] !== 200 || ($episode['body']['id'] ?? '') !== $episodeId) throw new \InvalidArgumentException('Episode belum dapat diverifikasi.');
             $service->validateEpisode($episode['body'], $record['form']['patient']['id'], $environment);
             $location = $input['location'] ?? null;
             if (!is_array($location) || !preg_match('/^[A-Za-z0-9.-]{1,64}$/D', $location['id'] ?? '')) throw new \InvalidArgumentException('Pilih ruang pelayanan.');

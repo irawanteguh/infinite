@@ -192,4 +192,24 @@ $target->query("CREATE TRIGGER fail_qi BEFORE UPDATE ON dt01_qi_indikator_it WHE
 rejects(fn()=>$sync->execute($rollback['items'][0],$rollback['context']),'failed batch rolls back');
 $dailyHeader=$target->table('dt01_qi_indikator_hd')->where('indikator_id',$rollback['items'][0]['operations'][0]['where']['indikator_id'])->get()->getRowArray();
 check($dailyHeader['target']==='80','earlier writes rolled back after later failure');
-echo "QI sync: $count checks passed (isolated SQLite).\n";
+
+// MySQLi connections initialize lazily. Inspect their configuration without querying either host.
+$_ENV['database.default.hostname'] = $_ENV['database.tests.hostname'] = '192.0.2.10';
+$_ENV['database.default.database'] = 'imut';
+$_ENV['database.tests.database'] = 'infinite';
+$sameHostSync = new QiSync('g', 'o', 'actor');
+foreach (['source' => 'imut', 'target' => 'infinite'] as $role => $database) {
+    $property = new ReflectionProperty(QiSync::class, $role);
+    $property->setAccessible(true);
+    $connection = $property->getValue($sameHostSync);
+    check($connection->hostname === '192.0.2.10' && $connection->database === $database, "$role uses the shared host and its own database");
+}
+$_ENV['database.tests.database'] = 'imut';
+rejects(fn() => new QiSync('g', 'o', 'actor'), 'IMUT cannot be the target');
+$_ENV['database.tests.database'] = 'infinite';
+$_ENV['database.default.database'] = 'infinite';
+rejects(fn() => new QiSync('g', 'o', 'actor'), 'Infinite cannot be the source');
+$_ENV['database.default.database'] = 'imut';
+$_ENV['database.tests.hostname'] = '';
+rejects(fn() => new QiSync('g', 'o', 'actor'), 'blank target host denied');
+echo "QI sync: $count checks passed (isolated fixtures and connection configuration).\n";

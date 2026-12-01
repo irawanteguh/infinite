@@ -23,7 +23,7 @@ $palette = [
     <section id="testing-controls" class="card mb-6" aria-labelledby="testing-controls-title">
         <div class="card-header">
             <div>
-                <h2 id="testing-controls-title">Input, select, dan button</h2>
+                <h2 id="testing-controls-title">Input, select, checkbox, dan button</h2>
                 <p class="text-muted mb-0">Padding 6px vertikal dan 10px horizontal, tinggi minimum 34px. Select menyediakan ruang 32px di kanan untuk panah.</p>
             </div>
         </div>
@@ -46,6 +46,16 @@ $palette = [
                         <option>Text</option>
                         <option>Secret</option>
                     </select>
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-4">
+                    <label class="form-check form-check-custom form-check-solid">
+                        <input type="checkbox" class="form-check-input" checked>
+                        <span class="form-check-label">Opsi solid</span>
+                    </label>
+                    <div class="form-check">
+                        <input id="testing-control-checkbox" type="checkbox" class="form-check-input">
+                        <label for="testing-control-checkbox" class="form-check-label">Opsi standar</label>
+                    </div>
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-primary">Simpan</button>

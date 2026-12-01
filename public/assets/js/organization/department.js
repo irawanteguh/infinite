@@ -86,10 +86,10 @@ function datamasterdepartment() {
             let tableResult = "";
 
             for (var i in result) {
-                const avatar           = `${url}assets/media/avatars/${result[i].last_update_by}.jpg`;
-                const avatarDefault    = `${url}assets/media/avatars/blank.png`;
-                const avatarpic        = `${url}assets/media/avatars/${result[i].user_id}.jpg`;
-                const avatarDefaultpic = `${url}assets/media/avatars/blank.png`;
+                const avatar           = appAvatarUrl(result[i].last_update_by_avatar_file);
+                const avatarDefault    = appAvatarUrl();
+                const avatarpic        = appAvatarUrl(result[i].user_id_avatar_file);
+                const avatarDefaultpic = appAvatarUrl();
 
                 var getvariabel = "";
                     getvariabel += " data-departmentid='" + result[i].department_id + "'";
@@ -109,7 +109,7 @@ function datamasterdepartment() {
                         tableResult += "<div class='d-flex align-items-center'>";
                             tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                                 tableResult += "<div class='symbol-label'>";
-                                    tableResult += "<img ";
+                                    tableResult += "<img loading='lazy' decoding='async' ";
                                     tableResult += "src='" + avatarpic + "' ";
                                     tableResult += "class='w-100' ";
                                     tableResult += "alt='" + (result[i].pic || "") + "' ";
@@ -127,7 +127,7 @@ function datamasterdepartment() {
                         tableResult += "</div>";
                     tableResult += "</td>";
 
-                    tableResult += "<td>" + renderteam(result[i].memberdepartment, 3) + "</td>";
+                    tableResult += "<td>" + renderteam(result[i].memberdepartment, 3, result[i].team_avatar_files) + "</td>";
 
                     tableResult += "<td>"+(result[i].active == 1 ? '<span class=\"badge badge-light-success\">Active</span>' : '<span class=\"badge badge-light-danger\">Deactive</span>')+"</td>";
                     
@@ -135,7 +135,7 @@ function datamasterdepartment() {
                         tableResult += "<div class='d-flex align-items-center'>";
                             tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                                 tableResult += "<div class='symbol-label'>";
-                                    tableResult += "<img ";
+                                    tableResult += "<img loading='lazy' decoding='async' ";
                                     tableResult += "src='" + avatar + "' ";
                                     tableResult += "class='w-100' ";
                                     tableResult += "alt='" + (result[i].dibuatoleh || "") + "' ";

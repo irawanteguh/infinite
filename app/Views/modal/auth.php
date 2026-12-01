@@ -9,11 +9,10 @@
                 <?php
                     $userid      = session()->get('userid') ?? '';
                     $nama        = session()->get('name') ?? 'User';
-                    $avatar      = !empty($userid) ? base_url('assets/media/avatars/' . $userid . '.jpg') : base_url('assets/media/avatars/blank.png');
-                    $avatarBlank = base_url('assets/media/avatars/blank.png');
+                    $avatar      = base_url('assets/media/avatars/' . app_avatar_file($userid));
                 ?>
 
-                <img src="<?php echo $avatar; ?>" alt="User" class="rounded-circle object-fit-cover mb-4" width="80" height="80" onerror="this.onerror=null;this.src='<?php echo $avatarBlank; ?>';">
+                <img src="<?= esc($avatar, 'attr') ?>" alt="User" class="rounded-circle object-fit-cover mb-4" width="80" height="80">
 
                 <div class="fw-bold fs-4 mb-1">
                     <?php echo htmlspecialchars($nama, ENT_QUOTES, 'UTF-8'); ?>

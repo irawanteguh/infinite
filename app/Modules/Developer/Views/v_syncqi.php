@@ -8,7 +8,7 @@
 <section class="app-filter-card mb-5" aria-labelledby="syncqi-filter-title">
     <div class="app-filter-heading">
         <h2 id="syncqi-filter-title"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Sumber dan tujuan</h2>
-        <p>IMUT 192.168.200.79 → Infinite 10.12.120.58. Pilih pemetaan unit secara eksplisit.</p>
+        <p>IMUT → Infinite. Pilih unit sumber dan unit tujuan.</p>
     </div>
     <form id="syncqi-form" class="app-filter-fields">
         <?php foreach (['source_unit'=>'Unit IMUT','department'=>'Unit Infinite','period'=>'Periode Infinite','pic'=>'PIC tujuan'] as $id=>$label): ?>

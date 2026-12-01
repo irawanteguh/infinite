@@ -228,7 +228,7 @@ class Indikatorunit extends BaseController{
             $json["responseCode"]   = "00";
             $json["responseHead"]   = "success";
             $json["responseDesc"]   = "Data found";
-            $json["responseResult"] = $result;
+            $json["responseResult"] = app_with_avatar_files($result, ['pic']);
         } else {
             $json["responseCode"]   = "01";
             $json["responseHead"]   = "info";
@@ -303,7 +303,7 @@ class Indikatorunit extends BaseController{
             $json["responseCode"]   = "00";
             $json["responseHead"]   = "success";
             $json["responseDesc"]   = "Data found";
-            $json["responseResult"] = $result;
+            $json["responseResult"] = app_with_avatar_files($result, [], ['pic_list' => 5]);
         } else {
             $json["responseCode"]   = "01";
             $json["responseHead"]   = "info";

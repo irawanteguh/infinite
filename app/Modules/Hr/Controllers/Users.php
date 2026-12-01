@@ -35,6 +35,11 @@ class Users extends BaseController{
         $result = $this->md->datamasterusers(session()->get('groupid'), session()->get('orgid'));
 
         if (!empty($result)) {
+            foreach ($result as $row) {
+                $row->avatar_file = app_avatar_file($row->user_id);
+                $row->last_update_avatar_file = app_avatar_file($row->last_update_by);
+            }
+
             $json["responseCode"]   = "00";
             $json["responseHead"]   = "success";
             $json["responseDesc"]   = "Data found";

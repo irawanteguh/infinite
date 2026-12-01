@@ -1,5 +1,10 @@
-function renderteam(picindikator, maxShow = 5) {
-    const avatarDefault = `${url}assets/media/avatars/blank.png`;
+function appAvatarUrl(filename) {
+    const safeFilename = typeof filename === "string" && /^[A-Za-z0-9_-]{1,64}\.jpg$/.test(filename) ? filename : "blank.png";
+    return `${url}assets/media/avatars/${safeFilename}`;
+}
+
+function renderteam(picindikator, maxShow = 5, avatarFiles = {}) {
+    const avatarDefault = appAvatarUrl();
 
     if (!picindikator) return "-";
 
@@ -12,13 +17,13 @@ function renderteam(picindikator, maxShow = 5) {
         const data   = item.split(":");
         const userid = data[0] || "";
         const nama   = data[1] || "-";
-        const avatar = `${url}assets/media/avatars/${userid}.jpg`;
+        const avatar = appAvatarUrl(avatarFiles[userid]);
 
         html += `
             <div class="symbol symbol-35px symbol-circle"
                  data-bs-toggle="tooltip"
                  title="${nama}">
-                <img src="${avatar}"
+                <img loading="lazy" decoding="async" src="${avatar}"
                      alt="${nama}"
                      onerror="this.onerror=null;this.src='${avatarDefault}';">
             </div>

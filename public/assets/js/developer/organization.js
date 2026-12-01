@@ -205,10 +205,10 @@ function masterorganization() {
             for (var i in result) {
                 const iconrs           = `${url}assets/media/logos/${result[i].org_id}.png`;
                 const iconrsDefault    = `${url}assets/media/noimages.png`;
-                const avatar           = `${url}assets/media/avatars/${result[i].created_by}.jpg`;
-                const avatarDefault    = `${url}assets/media/avatars/blank.png`;
-                const avatarpic        = `${url}assets/media/avatars/${result[i].user_id}.jpg`;
-                const avatarDefaultpic = `${url}assets/media/avatars/blank.png`;
+                const avatar           = appAvatarUrl(result[i].created_by_avatar_file);
+                const avatarDefault    = appAvatarUrl();
+                const avatarpic        = appAvatarUrl(result[i].user_id_avatar_file);
+                const avatarDefaultpic = appAvatarUrl();
 
                     const getvariabel =   "data-orgid='"+result[i].org_id+"'"+
                                 "data-active='"+result[i].active+"'";
@@ -242,7 +242,7 @@ function masterorganization() {
                         tableResult += "<div class='d-flex align-items-center'>";
                             tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                                 tableResult += "<div class='symbol-label'>";
-                                    tableResult += "<img ";
+                                    tableResult += "<img loading='lazy' decoding='async' ";
                                     tableResult += "src='" + avatarpic + "' ";
                                     tableResult += "class='w-100' ";
                                     tableResult += "alt='" + (result[i].pic || "") + "' ";
@@ -266,7 +266,7 @@ function masterorganization() {
                         tableResult += "<div class='d-flex align-items-center'>";
                             tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                                 tableResult += "<div class='symbol-label'>";
-                                    tableResult += "<img ";
+                                    tableResult += "<img loading='lazy' decoding='async' ";
                                     tableResult += "src='" + avatar + "' ";
                                     tableResult += "class='w-100' ";
                                     tableResult += "alt='" + (result[i].dibuatoleh || "") + "' ";

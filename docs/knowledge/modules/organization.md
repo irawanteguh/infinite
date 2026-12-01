@@ -11,3 +11,5 @@ Model memakai koneksi CI4. Route mengikuti login/grant. [IndicatorDeadline](../.
 Status dan batas efektif di deployment serta cakupan per aksi persetujuan perlu dicek pada data dan controller terkait.
 
 Query daftar Department dan pilihan kepala unit membind group dan organisasi dari sesi. Cakupan baca dirinci pada DepartmentModel.
+
+Daftar Department dan Persetujuan Indikator memakai [pemuatan avatar bersama](../shared-components.md). Avatar bawaan tampil jika foto kepala unit, anggota tim, pembaru, atau pelaku persetujuan tidak tersedia.

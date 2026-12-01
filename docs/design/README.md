@@ -8,7 +8,7 @@ Telusuri view, CSS, dan JavaScript demo melalui tautan di bawah untuk menemukan 
 
 | Panduan | Cakupan |
 | --- | --- |
-| [Dasar tampilan](foundations.md) | Layout, palet, tipografi, input, select, button, ringkasan, status, dan modal |
+| [Dasar tampilan](foundations.md) | Layout, palet, tipografi, input, select, checkbox, button, ringkasan, status, dan modal |
 | [Tab](tabs.md) | Tab garis bawah teal seperti REST API Collection |
 | [Toolbar](toolbar.md) | Tahun, Impor, Perbarui, dan Cetak |
 | [Kartu filter](filter-card.md) | Select2, pemilih tanggal, filter status mengacu PE Master Kuesioner, dan pesan cakupan |

@@ -96,14 +96,16 @@ function getdatausers(btn) {
     $("#modal_edit_user_email").val(btn.attr("data-email") === "null" || btn.attr("data-email") === null ? "" : btn.attr("data-email"));
     $("#modal_edit_user_department").val(btn.data("department")).trigger("change");
 
-    $("<img>").attr("src", url + "assets/media/avatars/" + btn.attr("data-userid") + ".jpg").on("load", function(){$("#avatar-preview-edit").css("background-image", "url('" + url + "assets/media/avatars/" + btn.attr("data-userid") + ".jpg')");}).on("error", function(){$("#avatar-preview-edit").css("background-image", "url('" + url + "assets/media/avatars/blank.png')");});
+    const avatarFile = btn.attr("data-avatar-file") || "blank.png";
+    const avatarUrl = url + "assets/media/avatars/" + avatarFile;
+    $("#avatar-preview-edit").css("background-image", `url("${avatarUrl}")`);
 }
 
 $(document).on("submit", "#formadduser", function (e) {
 	e.preventDefault();
 	var data = new  FormData(this);
 	$.ajax({
-        url        : url+'hr/users/adduser',
+        url        : this.action,
         data       : data,
         method     : "POST",
         dataType   : "JSON",
@@ -156,7 +158,7 @@ $(document).on("submit", "#formedituser", function (e) {
 	e.preventDefault();
 	var data = new  FormData(this);
 	$.ajax({
-        url        : url+'index.php/hr/users/edituser',
+        url        : this.action,
         data       : data,
         method     : "POST",
         dataType   : "JSON",

@@ -138,6 +138,7 @@ CSS	public/assets/css/developer/faq.css
 - Gunakan shared CSS, variabel warna, design tokens, dan komponen existing.
 - Simpan aturan khusus halaman pada stylesheet modul; hindari duplikasi dan override global yang tidak diperlukan.
 - Pertahankan font, warna, spacing, layout, visual hierarchy, responsive layout, dan aksesibilitas.
+- Gunakan teal untuk checkbox terpilih, terpilih sebagian, dan fokus keyboard sesuai [panduan checkbox](docs/design/foundations.md#checkbox).
 - Gunakan animasi proporsional; hormati preferensi reduced motion jika relevan.
 - Perbarui panduan docs/design/ jika standar komponen bersama berubah.
 13.1 Banner Modul

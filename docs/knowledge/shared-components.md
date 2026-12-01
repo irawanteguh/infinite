@@ -20,3 +20,5 @@ Pemuatan bundle, perilaku dropdown, dan render PDF bergantung pada layout serta 
 Badge status lintas modul memakai palet teal, kuning, dan merah di theme-palette.css. PE dan NTI memakai kelas badge-light untuk status. Badge khusus pada UR, Klaim, dan Operasional Sistem memakai variabel palet bersama. Warna matriks risiko dan simulasi mengikuti definisi domainnya.
 
 Header modal standar memakai teal soft dari theme-palette.css. Referensi warna dan struktur tersedia pada docs/design/messages.md bagian Header modal.
+
+Daftar yang menampilkan avatar memakai `app_avatar_file()` atau `app_with_avatar_files()` untuk memilih foto yang tersedia di direktori avatar publik atau `blank.png`. Pemeriksaan berkas dilakukan sekali per ID dalam request. JavaScript memakai nama berkas dari respons melalui `appAvatarUrl()` dan memuat avatar tabel secara bertahap. `renderteam()` memakai peta foto yang disediakan server untuk anggota yang ditampilkan. [Helper PHP](../../app/Helpers/system_helper.php) · [Renderer bersama](../../public/assets/js/root/renderui.js)

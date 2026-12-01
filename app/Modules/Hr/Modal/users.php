@@ -9,7 +9,7 @@
                     </span>
                 </div>
             </div>
-            <form action="<?php echo base_url();?>index.php/hr/users/adduser" id="formadduser" enctype="multipart/form-data" method="post">
+            <form action="<?= esc(site_url('hr/users/adduser'), 'attr') ?>" id="formadduser" enctype="multipart/form-data" method="post">
                 <div class="modal-body">
                     <div class="text-start mb-5">
                         <div class="text-muted fw-bold fs-5">Lengkapi profil dan penempatan departemen pengguna.</div>
@@ -94,7 +94,7 @@
                     </span>
                 </div>
             </div>
-            <form action="<?php echo base_url();?>index.php/hr/users/edituser" id="formedituser" enctype="multipart/form-data" method="post">
+            <form action="<?= esc(site_url('hr/users/edituser'), 'attr') ?>" id="formedituser" enctype="multipart/form-data" method="post">
                 <input type="hidden" id="modal_edit_user_userid" name="modal_edit_user_userid">
                 <div class="modal-body">
                     <div class="text-start mb-5">

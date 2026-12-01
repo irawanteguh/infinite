@@ -9,6 +9,17 @@
     --app-table-header-text: #62858b;
 }
 
+.form-check-input[type="checkbox"]:is(:checked, :indeterminate),
+.form-check-solid .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+    background-color: var(--app-status-teal-text);
+    border-color: var(--app-status-teal-text);
+}
+
+.form-check-input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--app-status-teal-text);
+    outline-offset: 2px;
+}
+
 /* Horizontal chart guides remain visible against white plot backgrounds. */
 body .apexcharts-grid .apexcharts-gridline {
     stroke-width: 1.5px;

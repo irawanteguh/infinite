@@ -80,8 +80,8 @@ function datamasterjenisindikator() {
             let tableResult = "";
 
             for (var i in result) {
-                const avatar        = `${url}assets/media/avatars/${result[i].created_by}.jpg`;
-                const avatarDefault = `${url}assets/media/avatars/blank.png`;
+                const avatar        = appAvatarUrl(result[i].created_by_avatar_file);
+                const avatarDefault = appAvatarUrl();
 
                 getvariabel =   "data-id='"+result[i].jenis_indikator_id+"' ";
 
@@ -111,7 +111,7 @@ function datamasterjenisindikator() {
                         tableResult += "<div class='d-flex align-items-center'>";
                             tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                                 tableResult += "<div class='symbol-label'>";
-                                    tableResult += "<img ";
+                                    tableResult += "<img loading='lazy' decoding='async' ";
                                     tableResult += "src='" + avatar + "' ";
                                     tableResult += "class='w-100' ";
                                     tableResult += "alt='" + (result[i].dibuatoleh || "") + "' ";

@@ -40,7 +40,7 @@ class Periodepelaporan extends BaseController{
             $json["responseCode"]   = "00";
             $json["responseHead"]   = "success";
             $json["responseDesc"]   = "Data found";
-            $json["responseResult"] = $result;
+            $json["responseResult"] = app_with_avatar_files($result, ['last_update_by', 'user_id'], ['komite' => 3, 'picindikator' => 3]);
         } else {
             $json["responseCode"]   = "01";
             $json["responseHead"]   = "info";

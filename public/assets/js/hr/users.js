@@ -34,10 +34,10 @@ function datamasterusers() {
             let tableResult = "";
 
             for (var i in result) {
-                const avatar                 = `${url}assets/media/avatars/${result[i].user_id}.jpg`;
-                const avatarDefault          = `${url}assets/media/avatars/blank.png`;
-                const avatarcreatedby        = `${url}assets/media/avatars/${result[i].last_update_by}.jpg`;
-                const avatarDefaultcreatedby = `${url}assets/media/avatars/blank.png`;
+                const avatarDefault   = `${url}assets/media/avatars/blank.png`;
+                const avatarFile      = result[i].avatar_file || "blank.png";
+                const avatar          = `${url}assets/media/avatars/${encodeURIComponent(avatarFile)}`;
+                const avatarcreatedby = `${url}assets/media/avatars/${encodeURIComponent(result[i].last_update_avatar_file || "blank.png")}`;
 
                 var getvariabel = "";
                     getvariabel += " data-userid='" + result[i].user_id + "'";
@@ -50,7 +50,7 @@ function datamasterusers() {
 
                 let btnaction = "";
 
-                btnaction += "<a class='dropdown-item btn btn-sm text-primary' data-bs-toggle='modal' data-bs-target='#modal_edit_user' "+getvariabel+" onclick='getdatausers($(this));'><i class='bi bi-pencil text-primary me-4'></i>Edit</a>";
+                btnaction += "<a class='dropdown-item btn btn-sm text-primary' data-bs-toggle='modal' data-bs-target='#modal_edit_user' data-avatar-file='"+encodeURIComponent(avatarFile)+"' "+getvariabel+" onclick='getdatausers($(this));'><i class='bi bi-pencil text-primary me-4'></i>Edit</a>";
                 
                 if(result[i].suspend==="N"){btnaction += "<a class='dropdown-item btn btn-sm text-danger' "+getvariabel+" data-active='Y' onclick='activationuser($(this));'><i class='bi bi-person-slash text-danger me-4'></i>Suspend</a>";}else{btnaction += "<a class='dropdown-item btn btn-sm text-success' "+getvariabel+" data-active='N' onclick='activationuser($(this));'><i class='bi bi-bookmark-check text-success me-4'></i>Reactive</a>";}
 
@@ -64,7 +64,7 @@ function datamasterusers() {
                     tableResult += "<div class='d-flex align-items-center'>";
                         tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                             tableResult += "<div class='symbol-label'>";
-                                tableResult += "<img ";
+                                tableResult += "<img loading='lazy' decoding='async' ";
                                 tableResult += "src='" + avatar + "' ";
                                 tableResult += "class='w-100' ";
                                 tableResult += "alt='" + (result[i].name || "") + "' ";
@@ -100,11 +100,11 @@ function datamasterusers() {
                     tableResult += "<div class='d-flex align-items-center'>";
                         tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                             tableResult += "<div class='symbol-label'>";
-                                tableResult += "<img ";
+                                tableResult += "<img loading='lazy' decoding='async' ";
                                 tableResult += "src='" + avatarcreatedby + "' ";
                                 tableResult += "class='w-100' ";
                                 tableResult += "alt='" + (result[i].dibuatoleh || "") + "' ";
-                                tableResult += "onerror=\"this.onerror=null;this.src='" + avatarDefaultcreatedby + "';\">";
+                                tableResult += "onerror=\"this.onerror=null;this.src='" + avatarDefault + "';\">";
                             tableResult += "</div>";
                         tableResult += "</div>";
                         tableResult += "<div class='d-flex flex-column'>";

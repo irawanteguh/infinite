@@ -18,14 +18,15 @@ class QiSync
     {
         if ($group === '' || $org === '' || $actor === '') throw new \DomainException('Scope organisasi tidak tersedia.');
         $this->group = $group; $this->org = $org; $this->actor = $actor;
-        $this->source = $source ?: $this->connect('default', '192.168.200.79', 'imut');
-        $this->target = $target ?: $this->connect('tests', '10.12.120.58', 'infinite');
+        $this->source = $source ?: $this->connect('default', 'imut');
+        $this->target = $target ?: $this->connect('tests', 'infinite');
     }
 
-    private function connect(string $group, string $host, string $database)
+    private function connect(string $group, string $database)
     {
         $prefix = 'database.' . $group . '.';
-        if ((string) env($prefix . 'hostname') !== $host || (string) env($prefix . 'database') !== $database) {
+        $host = trim((string) env($prefix . 'hostname'));
+        if ($host === '' || (string) env($prefix . 'database') !== $database) {
             throw new \DomainException('Konfigurasi koneksi ' . $group . ' tidak sesuai arah IMUT → Infinite.');
         }
         return Database::connect([

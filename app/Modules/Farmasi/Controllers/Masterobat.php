@@ -25,7 +25,7 @@ class Masterobat extends BaseController{
             $json["responseCode"]   = "00";
             $json["responseHead"]   = "success";
             $json["responseDesc"]   = "Data found";
-            $json["responseResult"] = $result;
+            $json["responseResult"] = app_with_avatar_files($result, ['created_by']);
         } else {
             $json["responseCode"]   = "01";
             $json["responseHead"]   = "info";

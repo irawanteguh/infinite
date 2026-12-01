@@ -1,5 +1,40 @@
 <?php
 
+function app_avatar_file(?string $userId): string
+{
+    if ($userId === null || !preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $userId)) {
+        return 'blank.png';
+    }
+
+    static $files = [];
+    $filename = $userId . '.jpg';
+    return $files[$userId] ??= is_file(FCPATH . 'assets/media/avatars/' . $filename) ? $filename : 'blank.png';
+}
+
+function app_with_avatar_files(array $rows, array $userFields, array $teamFields = []): array
+{
+    foreach ($rows as $row) {
+        foreach ($userFields as $field) {
+            $row->{$field . '_avatar_file'} = app_avatar_file($row->{$field} ?? null);
+        }
+
+        if ($teamFields === []) {
+            continue;
+        }
+
+        $files = [];
+        foreach ($teamFields as $field => $limit) {
+            $members = array_filter(explode(';', (string) ($row->{$field} ?? '')), static fn ($member) => trim($member) !== '');
+            foreach (array_slice($members, 0, $limit) as $member) {
+                $userId = explode(':', $member, 2)[0];
+                $files[$userId] = app_avatar_file($userId);
+            }
+        }
+        $row->team_avatar_files = (object) $files;
+    }
+    return $rows;
+}
+
 if (! function_exists('generateuuid')) {
     function generateuuid($data = null)
     {

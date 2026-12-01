@@ -25,10 +25,8 @@ function masterobat() {
         let tableResult = "";
 
         for (var i in result) {
-            const avatarDefault = `${url}assets/media/avatars/blank.png`;
-            const avatar = result[i].created_by
-                ? `${url}assets/media/avatars/${encodeURIComponent(result[i].created_by)}.jpg`
-                : avatarDefault;
+            const avatarDefault = appAvatarUrl();
+            const avatar = appAvatarUrl(result[i].created_by_avatar_file);
 
             tableResult += "<tr>";
             tableResult += "<td class='ps-4'>" + (parseInt(i)+1) + "</td>";
@@ -47,7 +45,7 @@ function masterobat() {
                 tableResult += "<div class='d-flex align-items-center'>";
                     tableResult += "<div class='symbol symbol-circle symbol-35px overflow-hidden me-3'>";
                         tableResult += "<div class='symbol-label'>";
-                            tableResult += "<img ";
+                            tableResult += "<img loading='lazy' decoding='async' ";
                             tableResult += "src='" + escapeHtml(avatar) + "' ";
                             tableResult += "class='w-100' ";
                             tableResult += "alt='" + escapeHtml(result[i].dibuatoleh || "") + "' ";

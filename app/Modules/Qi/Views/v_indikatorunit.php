@@ -1,3 +1,25 @@
+<section class="app-filter-card mb-5" aria-labelledby="indikator-status-title">
+    <div class="app-filter-heading">
+        <h2 id="indikator-status-title">Filter indikator unit</h2>
+        <p>Pilih departemen dan status persetujuan untuk periode yang dipilih pada toolbar.</p>
+    </div>
+    <div class="app-filter-fields">
+        <div class="w-100 mw-350px">
+            <label class="form-label" for="indikatorunit-department">Departemen</label>
+            <select id="indikatorunit-department" class="form-select form-select-solid" data-control="select2" data-hide-search="true">
+                <option value="">Semua departemen</option>
+                <?php foreach (($departmentOptions ?? []) as $department): ?>
+                <option value="<?= esc($department->department_id, 'attr') ?>"><?= esc($department->department) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="app-filter-options" role="group" aria-label="Status persetujuan">
+        <?php foreach (['' => 'Semua', '0' => 'Pending', '1' => 'Approve', '9' => 'Decline'] as $value => $label): ?>
+        <button type="button" class="btn btn-sm app-filter-option" data-unit-approval-status="<?= $value ?>" aria-pressed="<?= (string) $value === '1' ? 'true' : 'false' ?>"><?= $label ?></button>
+        <?php endforeach; ?>
+    </div></div>
+    <div class="app-filter-scope" id="indikator-status-scope" role="status"></div>
+</section>
 <div class="card app-table-card" aria-labelledby="indikator-unit-title">
     <div class="card-header app-table-heading">
         <div>

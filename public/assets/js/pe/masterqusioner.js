@@ -122,6 +122,16 @@
         modal('pe-question-modal').show();
     }
 
+    function syncPromServices() {
+        const enabled = $('pe-instrument-type').value === 'PROM';
+        $('pe-prom-services').classList.toggle('d-none', !enabled);
+        const boxes = [...document.querySelectorAll('#pe-prom-services input')];
+        boxes.forEach(box => { box.disabled = !enabled; });
+        boxes[0].setCustomValidity(enabled && !boxes.some(box => box.checked) ? 'Pilih minimal satu layanan.' : '');
+    }
+    jQuery($('pe-instrument-type')).on('change', syncPromServices);
+    $('pe-prom-services').addEventListener('change', syncPromServices);
+
     function openInstrument(row) {
         const form = $('pe-instrument-form');
         const typeSelect = $('pe-instrument-type');
@@ -136,6 +146,10 @@
         form.elements.namedItem('instrument_id').value = '';
         if (row) Object.keys(row).forEach((key) => { if (form.elements.namedItem(key)) form.elements.namedItem(key).value = row[key]; });
         form.querySelectorAll('select').forEach(syncSelect);
+        form.querySelectorAll('#pe-prom-services input').forEach(box => {
+            box.checked = !!row && (row.prom_services || 'IGD,RJ,RI').split(',').includes(box.value);
+        });
+        syncPromServices();
         $('pe-instrument-title').textContent = row ? 'Edit instrumen' : 'Tambah instrumen';
         modal('pe-instrument-modal').show();
     }

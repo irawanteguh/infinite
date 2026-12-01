@@ -38,6 +38,9 @@
             $segment2 = 'analystslsimulation';
         }
         $jsPage = ($segment1 === 'pe' && in_array($segment2, ['prom', 'skm', 'premgeneral'], true)) ? 'prem' : $segment2;
+        if ($segment1 === 'qi' && $segment2 === 'summarydept') {
+            $jsPage = 'summary';
+        }
         if ($segment1 === 'ur' && $segment2 === 'malnutrisi' && $segment3 === 'detail') {
             $jsPage = 'malnutrisidetail';
         }

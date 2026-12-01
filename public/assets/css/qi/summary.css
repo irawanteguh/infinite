@@ -56,6 +56,9 @@
 .quality-summary .department-rate-track span { display: block; height: 100%; background: currentColor; border-radius: inherit; }
 .quality-summary .department-rate.is-complete { color: var(--app-status-teal-text); }
 .quality-summary .department-rate.is-low { color: var(--app-status-red-text); }
+#qualitySummaryTable .department-rate.is-low .department-rate-track {
+    background: var(--app-status-red-bg);
+}
 .quality-summary .department-rate.is-medium { color: var(--app-status-yellow-text); }
 .quality-summary .department-rate.is-empty { color: #8c99aa; }
 @media (max-width: 991.98px) {

@@ -8,6 +8,8 @@ use Modules\Qi\Models\SummaryModel;
 class Summary extends BaseController
 {
     protected $md;
+    protected $userDepartments = [];
+    protected $selectedDepartment = '';
 
     public function __construct()
     {
@@ -29,9 +31,11 @@ class Summary extends BaseController
         }
 
         return view('template/dashboard-light-aside', [
-            'contents' => view('Modules\Qi\Views\v_summary', ['selectedPeriod' => $selectedPeriod, 'summaryDepartments' => $this->md->departments($groupid, $orgid), 'indicatorTypes' => (new \Modules\Qi\Models\MasterindikatorModel())->datamasterjenisindikator()]),
+            'contents' => view('Modules\Qi\Views\v_summary', ['selectedPeriod' => $selectedPeriod, 'summaryPath' => $this instanceof Summarydept ? 'qi/summarydept' : 'qi/summary', 'departmentSummary' => $this instanceof Summarydept, 'indicatorTypes' => (new \Modules\Qi\Models\MasterindikatorModel())->datamasterjenisindikator()]),
             'summaryPeriods' => $periods,
-            'selectedSummaryPeriod' => $selectedPeriod
+            'selectedSummaryPeriod' => $selectedPeriod,
+            'summaryUserDepartments' => $this->userDepartments,
+            'summarySelectedDepartment' => $this->selectedDepartment
         ]);
     }
 
@@ -69,9 +73,10 @@ class Summary extends BaseController
             'responseHead' => 'success',
             'responseDesc' => 'Data ringkasan ditemukan.',
             'responseResult' => $this->md->summaryRows($groupid, $orgid, $year),
-            'responseTrend' => $this->md->monthlyTrend($groupid, $orgid, $year),
-            'responseTimeliness' => $this->md->timeliness($groupid, $orgid, $year),
-            'responseOverdue' => $this->md->overdueIndicators($groupid, $orgid, $year)
+            'responseTrend' => $this->md->monthlyTrend($groupid, $orgid, $year, $this instanceof Summarydept),
+            'responseTimeliness' => $this instanceof Summarydept ? [] : $this->md->timeliness($groupid, $orgid, $year),
+            'responseOverdue' => $this->md->overdueIndicators($groupid, $orgid, $year, $this instanceof Summarydept),
+            'responseAggregate' => $this instanceof Summarydept ? (new SummaryModel())->summaryRows($groupid, $orgid, $year) : null
         ]);
     }
 }

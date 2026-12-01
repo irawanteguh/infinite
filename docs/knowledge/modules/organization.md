@@ -1,5 +1,7 @@
 # Organization — unit dan kebijakan input indikator
 
+Persetujuan Indikator memakai pemilih Periode pada toolbar bersama dan filter Semua, Submitted, Approve, serta Decline, dengan Submitted sebagai pilihan awal. Pengajuan Submitted dapat disetujui atau ditolak. Pengajuan yang sudah disetujui dapat ditolak melalui Actions → Decline. Perubahan status dibatasi organisasi dan group sesi.
+
 | Route | Sumber |
 | --- | --- |
 | `organization/department` | [Department](../../../app/Modules/Organization/Controllers/Department.php) dan [DepartmentModel](../../../app/Modules/Organization/Models/DepartmentModel.php) mengelola master `dt01_gen_department_ms`, digunakan oleh HR, QI, Risk, dan laporan terkait. |
@@ -13,3 +15,9 @@ Status dan batas efektif di deployment serta cakupan per aksi persetujuan perlu 
 Query daftar Department dan pilihan kepala unit membind group dan organisasi dari sesi. Cakupan baca dirinci pada DepartmentModel.
 
 Daftar Department dan Persetujuan Indikator memakai [pemuatan avatar bersama](../shared-components.md). Avatar bawaan tampil jika foto kepala unit, anggota tim, pembaru, atau pelaku persetujuan tidak tersedia.
+
+Halaman Department memakai koneksi `tests`. Aksi **Tambah anggota** menyimpan relasi tambahan ke `dt01_gen_department_member` pada group dan organisasi sesi. Pilihan menampilkan pengguna aktif yang belum menjadi kepala atau anggota departemen tujuan. Daftar anggota menampilkan gabungan departemen utama dari `dt01_gen_user_data.department_id` dan relasi tambahan. Keanggotaan tambahan dipakai pada daftar Department. Cakupan izin modul dan pemetaan departemen utama HR tetap mengikuti aturan masing-masing.
+
+Pemuatan daftar dan penyimpanan departemen memakai `showDataLoading()` pada beforeSend sesuai referensi modal progres. Helper menutup loading saat request selesai. Refresh daftar menghancurkan instance DataTables sebelumnya sebelum mengisi ulang baris.
+
+Siapkan tabel pada koneksi `tests` dengan `php spark department:setup-members` sebelum merilis halaman Department. [Migrasi keanggotaan](../../../app/Modules/Organization/Database/2026-12-01-000001_CreateDepartmentMembers.php)

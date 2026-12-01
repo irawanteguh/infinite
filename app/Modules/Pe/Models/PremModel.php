@@ -122,6 +122,9 @@ class PremModel extends Model
     }
     public function storeResponse(array $instrument, array $questions, array $answers, string $key, array $context = []): string
     {
+        if (($instrument['type'] ?? '') === 'PROM' && !in_array($context['service_type'] ?? '', explode(',', $instrument['prom_services'] ?? 'IGD,RJ,RI'), true)) {
+            throw new \InvalidArgumentException('Jenis layanan tidak tersedia untuk instrumen PROM ini.');
+        }
         $existing = $this->submitted($instrument['instrument_id'], $key);
         if ($existing) return $existing['response_id'];
         $fixedService = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']);

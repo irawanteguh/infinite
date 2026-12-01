@@ -2,6 +2,8 @@
 
 [Indeks](README.md)
 
+Setiap kartu filter wajib memiliki judul dan deskripsi singkat yang terlihat dalam `app-filter-heading`. Judul menyebut fungsi filter, sedangkan deskripsi menjelaskan cakupan atau pengaruh pilihannya. Hubungkan kartu dengan judul melalui `aria-labelledby`.
+
 Gunakan **app-filter-card** sebagai pembungkus, **app-filter-heading** untuk judul dan deskripsi, **app-filter-fields** untuk kontrol, serta **app-filter-scope** untuk pesan cakupan atau validasi. Letakkan label di atas kontrol. Pada layar sempit, kontrol turun ke baris berikutnya.
 
 Testing Page memakai **Jenis layanan** dengan Select2, **Dari tanggal**, **Sampai tanggal**, serta tombol **Terapkan** dan **Atur ulang**. Pilihan tahun berada di toolbar. Rentang tanggal demo mengambil seluruh bulan yang bersinggungan. Rentang terbalik memunculkan pesan merah dan mempertahankan hasil terakhir. Periode tanpa data menampilkan pesan kuning.

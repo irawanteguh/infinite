@@ -74,6 +74,54 @@ class Department extends BaseController{
         return response()->setJSON($json);
     }
 
+    public function membercandidates()
+    {
+        $departmentId = request()->getGet('department_id');
+        $groupId = (string) session()->get('groupid');
+        $orgId = (string) session()->get('orgid');
+        if ($groupId === '' || $orgId === '' || !$this->validMemberId($departmentId)) {
+            return response()->setStatusCode(422)->setJSON(['message' => 'Departemen tidak valid.']);
+        }
+
+        return response()->setJSON([
+            'members' => $this->md->memberCandidates($groupId, $orgId, $departmentId),
+        ]);
+    }
+
+    public function addmember()
+    {
+        if (strtoupper(request()->getMethod()) !== 'POST') {
+            return response()->setStatusCode(405)->setJSON(['message' => 'Gunakan POST.']);
+        }
+
+        try {
+            service('security')->verify(request());
+        } catch (\CodeIgniter\Security\Exceptions\SecurityException $exception) {
+            return response()->setStatusCode(403)->setJSON(['message' => 'Sesi formulir berakhir. Muat ulang halaman.']);
+        }
+
+        $departmentId = request()->getPost('department_id');
+        $userId = request()->getPost('user_id');
+        $groupId = (string) session()->get('groupid');
+        $orgId = (string) session()->get('orgid');
+        $actor = (string) session()->get('userid');
+        $result = ['csrf_hash' => csrf_hash()];
+        if ($groupId === '' || $orgId === '' || $actor === '' || !$this->validMemberId($departmentId) || !$this->validMemberId($userId)) {
+            return response()->setStatusCode(422)->setJSON($result + ['message' => 'Pilih departemen dan pengguna yang valid.']);
+        }
+
+        if (!$this->md->addMember($groupId, $orgId, $departmentId, $userId, $actor)) {
+            return response()->setStatusCode(409)->setJSON($result + ['message' => 'Pengguna sudah terdaftar atau tidak memenuhi syarat untuk departemen ini.']);
+        }
+
+        return response()->setJSON($result + ['message' => 'Anggota tambahan berhasil disimpan.']);
+    }
+
+    private function validMemberId($id): bool
+    {
+        return is_string($id) && preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $id) === 1;
+    }
+
     public function addmasterdepartment(){
         $departmentid = generateuuid();
         $userid       = request()->getPost("modal_add_department_headdepartment");

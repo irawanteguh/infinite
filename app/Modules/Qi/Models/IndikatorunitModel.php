@@ -7,6 +7,19 @@ use CodeIgniter\Model;
 class IndikatorunitModel extends Model{
     protected $DBGroup = null;
 
+    private function additionalMemberScope(string $departmentAlias, string $userId): string
+    {
+        if (!$this->db->tableExists('dt01_gen_department_member')) return '1=0';
+        $user = $this->db->escape($userId);
+        return "EXISTS (
+            SELECT 1 FROM dt01_gen_department_member member
+            JOIN dt01_gen_user_data member_user ON member_user.user_id=member.user_id
+                AND member_user.group_id=member.group_id AND member_user.org_id=member.org_id AND member_user.active='1'
+            WHERE member.group_id={$departmentAlias}.group_id AND member.org_id={$departmentAlias}.org_id
+                AND member.department_id={$departmentAlias}.department_id AND member.user_id={$user}
+        )";
+    }
+
     function datamasterindikator($groupid,$orgid){
         $query =
                 "
@@ -50,6 +63,7 @@ class IndikatorunitModel extends Model{
     }
 
     function datamasterdepartment($groupid,$orgid,$userid){
+        $memberScope = $this->additionalMemberScope('a', (string) $userid);
         $sql="SELECT a.department_id, a.department, a.user_id AS managerid
               FROM dt01_gen_department_ms a
               WHERE a.active='1' AND a.group_id=? AND a.org_id=?
@@ -61,7 +75,7 @@ class IndikatorunitModel extends Model{
                   WHERE h.department_id=a.department_id AND h.group_id=a.group_id
                     AND h.org_id=a.org_id AND h.active='1' AND h.pic=?
                     AND EXISTS (SELECT 1 FROM dt01_qi_indikator_ms m WHERE m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1')
-              )) ORDER BY a.department ASC";
+              ) OR {$memberScope}) ORDER BY a.department ASC";
         return $this->db->query($sql,[$groupid,$orgid,$userid,$userid])->getResult();
     }
 
@@ -114,8 +128,9 @@ class IndikatorunitModel extends Model{
         return $recordset->getResult();
     }
 
-    private function indicatorReadScope(): string
+    private function indicatorReadScope(bool $includeMembers = false, string $userId = ''): string
     {
+        $memberScope = $includeMembers ? ' OR ' . $this->additionalMemberScope('access_department', $userId) : '';
         return "EXISTS (SELECT 1 FROM dt01_qi_indikator_ms visible_master
             WHERE visible_master.indikator_id=a.indikator_id AND visible_master.group_id=a.group_id
               AND visible_master.org_id=a.org_id AND visible_master.active='1')
@@ -132,15 +147,15 @@ class IndikatorunitModel extends Model{
                         AND viewer.group_id = a.group_id AND viewer.org_id = a.org_id
                         AND viewer.department_id = a.department_id
                   )
-              ))
+              ) {$memberScope})
         )";
     }
 
-    public function indicatorReadable($reference, $group, $org, $user): bool
+    public function indicatorReadable($reference, $group, $org, $user, bool $includeMembers = false): bool
     {
         $sql="SELECT a.transaksi_id FROM dt01_qi_indikator_hd a
               WHERE a.transaksi_id=? AND a.group_id=? AND a.org_id=? AND a.active='1'
-              AND ".$this->indicatorReadScope();
+              AND ".$this->indicatorReadScope($includeMembers, (string) $user);
         return $this->db->query($sql,[$reference,$group,$org,$user,$user,$user])->getNumRows() === 1;
     }
 
@@ -152,7 +167,8 @@ class IndikatorunitModel extends Model{
                         a.periode_id,
                         a.target,
                         a.pic,
-                        1 AS can_manage,
+                        CASE WHEN ".$this->indicatorReadScope()." THEN 1 ELSE 0 END AS can_manage,
+                        1 AS can_input,
                         a.status_id statusidindikatorunit,
                         a.department_id,
                         a.indikator_id,
@@ -294,7 +310,7 @@ class IndikatorunitModel extends Model{
                     WHERE a.active = '1'
                     AND a.group_id=?
                     AND a.org_id=?
-                    AND ".$this->indicatorReadScope()."
+                    AND ".$this->indicatorReadScope(true, (string) $userid)."
 
 
                     GROUP BY
@@ -327,7 +343,7 @@ class IndikatorunitModel extends Model{
                     order by p.tahun desc;
                 ";
 
-        $recordset = $this->db->query($query, [$groupid, $orgid, $userid, $userid, $userid]);
+        $recordset = $this->db->query($query, [$userid, $userid, $userid, $groupid, $orgid, $userid, $userid, $userid]);
         return $recordset->getResult();
     }
 
@@ -423,7 +439,7 @@ class IndikatorunitModel extends Model{
     function indikatorBelongsTo($transaksiid, $indikatorid, $groupid, $orgid, $userid){
         $sql="SELECT a.transaksi_id FROM dt01_qi_indikator_hd a
               WHERE a.transaksi_id=? AND a.indikator_id=? AND a.group_id=? AND a.org_id=? AND a.active='1'
-              AND ".$this->indicatorReadScope();
+              AND ".$this->indicatorReadScope(true, (string) $userid);
         return $this->db->query($sql,[$transaksiid,$indikatorid,$groupid,$orgid,$userid,$userid,$userid])->getNumRows() === 1;
     }
 

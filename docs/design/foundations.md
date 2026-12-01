@@ -4,6 +4,8 @@
 
 ## Layout dan tipografi
 
+Setiap halaman modul wajib menampilkan judul dan deskripsi singkat yang menjelaskan tujuan halaman pada banner modul. Kartu filter dan tabel juga wajib memiliki judul dan deskripsi sesuai panduan komponennya.
+
 Gunakan Poppins dari template, grid Bootstrap/Metronic, dan jarak dari layout bersama. Letakkan filter sebelum ringkasan dan grafik. Kartu grafik berpasangan pada layar lebar dan bertumpuk pada layar sempit. Judul menyebut fungsi komponen, misalnya **Grafik garis** atau **Tabel data**. Tambahkan deskripsi bila diperlukan untuk menjelaskan satuan atau cakupan.
 
 ## Input, select, checkbox, dan button

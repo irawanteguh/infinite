@@ -51,12 +51,15 @@ class Appindikator extends BaseController{
     public function updateapproval(){
         $transaksiid = request()->getPost('transaksiid');
         $status      = request()->getPost('status');
+        if (!is_string($transaksiid) || strlen($transaksiid) > 64 || !in_array($status, ['1', '9'], true)) {
+            return response()->setStatusCode(422)->setJSON(['responseCode' => '01', 'responseDesc' => 'Pilihan persetujuan tidak valid.']);
+        }
 
         $dataupdate['status_id']     = $status;
         $dataupdate['approval_by']   = session()->get('userid');
         $dataupdate['approval_date'] = date('Y-m-d H:i:s');
 
-        if($this->md->updateindikator($transaksiid,$dataupdate)){
+        if($this->md->updateindikator($transaksiid,$dataupdate,session()->get('groupid'),session()->get('orgid'))){
             $json["responseCode"] = "00";
             $json["responseHead"] = "success";
             $json["responseDesc"] = $status == "1" ? "Indicator has been approved successfully." : "Indicator has been declined successfully.";

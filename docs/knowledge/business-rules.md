@@ -1,5 +1,50 @@
 # Aturan bisnis yang diterapkan
 
+## Achievement dan Status Capaian pada detail Indikator Unit
+
+Aturan berikut berlaku pada halaman `qi/indikatorunit?uuid=...`, untuk setiap periode sesuai frekuensi indikator. Aturan target nol mengikuti keputusan pengguna pada 1 Desember 2026. Sumber implementasi ada di [JavaScript Indikator Unit](../../public/assets/js/qi/indikatorunit.js).
+
+### Achievement
+
+Numerator dan denominator harus terisi. Nilai null atau kosong menghasilkan status **Belum diisi**. Nilai numerik nol merupakan isian yang valid.
+
+Jika record memiliki nilai capaian tersimpan, halaman memakai nilai tersebut. Jika belum ada nilai tersimpan, halaman menghitung capaian dengan aturan berikut.
+
+| Kondisi | Achievement |
+| --- | --- |
+| Numerator = 0 dan denominator = 0 | 100% |
+| Denominator = 0 dan numerator bukan 0 | 0% |
+| Denominator bukan 0 | `min(100, numerator / denominator × 100)` |
+
+Achievement ditampilkan dengan dua angka desimal. Pemeriksaan target memakai nilai capaian sebelum pemformatan tampilan.
+
+### Status Capaian
+
+| Kondisi | Achieved |
+| --- | --- |
+| Target = 0 | Achievement mencapai minimal 100% |
+| Target bukan 0 dan arah target `L` | Achievement ≤ target |
+| Target bukan 0 dan arah target selain `L` pada implementasi detail saat ini | Achievement ≥ target |
+
+Jika isian lengkap dan syarat Achieved tidak terpenuhi, status menjadi **Not Achieved**. Achieved memakai badge teal, sedangkan Not Achieved memakai merah soft.
+
+| Target | Numerator | Denominator | Achievement | Status Capaian |
+| --- | --- | --- | --- | --- |
+| 0% | 0 | 0 | 100,00% | Achieved |
+| 0% | 0 | 1 | 0,00% | Not Achieved |
+| 0% | 1 | 1 | 100,00% | Achieved |
+| 0% | 1 | 2 | 50,00% | Not Achieved |
+| 0% | 1 | 0 | 0,00% | Not Achieved |
+| 95%, arah H | 89,14 | 100 | 89,14% | Not Achieved |
+| 95%, arah H | 95 | 100 | 95,00% | Achieved |
+| 10%, arah L | 5 | 100 | 5,00% | Achieved |
+
+### Cakupan dan perbedaan implementasi
+
+Cabang target nol pada Summary masih menghitung pemenuhan target ketika numerator = 0 dan denominator > 0. Progress terhadap target nol di tabel detail Summary juga masih memakai capaian = 0 sebagai terpenuhi. Perilaku tersebut berbeda dari aturan detail Indikator Unit di atas dan perlu keputusan penyelarasan sebelum diubah. Sumber terkait berada di [SummaryModel](../../app/Modules/Qi/Models/SummaryModel.php) dan [JavaScript Summary](../../public/assets/js/qi/summary.js).
+
+## Referensi aturan lainnya
+
 Rujukan di bawah menjelaskan perilaku implementasi. Definisi resmi, ketentuan regulator, serta kesesuaian klinis dan operasional membutuhkan konfirmasi pemilik domain.
 
 | Area | Perilaku sumber |

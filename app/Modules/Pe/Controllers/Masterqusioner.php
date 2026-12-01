@@ -34,6 +34,11 @@ class Masterqusioner extends BaseController
                 'active' => 'required|in_list[0,1]',
             ];
             $data = $this->validated($rules);
+            $services = request()->getPost('prom_services');
+            if ($data['type'] === 'PROM' && (!is_array($services) || !$services || array_diff($services, ['IGD', 'RJ', 'RI']))) {
+                throw new \InvalidArgumentException('Pilih minimal satu jenis layanan PROM.');
+            }
+            $data['prom_services'] = $data['type'] === 'PROM' ? implode(',', array_unique($services)) : null;
             $model->saveInstrument($group, $org, $data, (string) session()->get('userid'));
             return ['responseDesc' => 'Instrumen berhasil disimpan.'];
         }, true);

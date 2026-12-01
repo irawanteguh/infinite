@@ -1,5 +1,23 @@
-<div class="card">
-    <div class="card-header border-0 pt-6">
+<section class="app-filter-card mb-5" aria-labelledby="approval-filter-title">
+    <div class="app-filter-heading">
+        <h2 id="approval-filter-title">Filter status persetujuan</h2>
+        <p>Pilih status untuk menampilkan pengajuan pada periode di toolbar.</p>
+    </div>
+    <div class="app-filter-fields">
+        <div class="app-filter-options" role="group" aria-label="Status indikator">
+            <?php foreach (['' => 'Semua', '0' => 'Submitted', '1' => 'Approve', '9' => 'Decline'] as $value => $label): ?>
+            <button type="button" class="btn btn-sm app-filter-option" data-approval-status="<?= $value ?>" aria-pressed="<?= (string) $value === '0' ? 'true' : 'false' ?>"><?= $label ?></button>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="app-filter-scope" id="approval-filter-scope" role="status"></div>
+</section>
+<div class="card app-table-card">
+    <div class="card-header app-table-heading">
+        <div>
+            <h2 class="app-table-title">Daftar pengajuan indikator</h2>
+            <p class="app-table-description">Periksa rincian pengajuan dan pilih Approve atau Decline melalui Actions.</p>
+        </div>
         <div class="card-title">
             <div class="d-flex align-items-center position-relative my-1">
                 <span class="svg-icon svg-icon-1 position-absolute ms-6">

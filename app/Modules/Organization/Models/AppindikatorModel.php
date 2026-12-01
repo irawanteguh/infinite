@@ -62,8 +62,12 @@ class AppindikatorModel extends Model{
         return $recordset->getResult();
     }
 
-    public function updateindikator($transaksiid, $data){
-        return $this->db->table('dt01_qi_indikator_hd')->where('transaksi_id', $transaksiid)->update($data);
+    public function updateindikator($transaksiid, $data, $group, $org){
+        $allowed = $data['status_id'] === '9' ? ['0', '1'] : ['0'];
+        $updated = $this->db->table('dt01_qi_indikator_hd')->where('transaksi_id', $transaksiid)
+            ->where('group_id', $group)->where('org_id', $org)->where('active', '1')
+            ->whereIn('status_id', $allowed)->update($data);
+        return $updated && $this->db->affectedRows() === 1;
     }
 
 }

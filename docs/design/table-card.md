@@ -2,6 +2,8 @@
 
 [Indeks](README.md)
 
+Setiap kartu tabel wajib memiliki judul dan deskripsi singkat yang terlihat pada header. Gunakan `app-table-title` dan `app-table-description` di dalam `app-table-heading`. Judul menyebut data yang ditampilkan, sedangkan deskripsi menjelaskan cakupan data atau tindakan yang tersedia.
+
 Gunakan **app-table-card**, **app-table-heading**, **app-table-title**, **app-table-description**, dan **app-table-search**. Letakkan judul dan deskripsi di kiri serta pencarian di kanan. Pada ponsel, pencarian dapat memenuhi lebar kartu.
 
 Semua tabel memakai kelas **fs-8 gy-2** pada tag `<table>` untuk ukuran teks dan jarak vertikal yang konsisten, termasuk tabel di modal dan tabel yang dibuat melalui JavaScript. Contoh tersedia pada tabel Testing Page. Helper `initDataTable()` juga menambahkan kedua kelas tersebut.

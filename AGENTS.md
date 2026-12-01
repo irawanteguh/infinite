@@ -125,6 +125,7 @@ CSS	public/assets/css/developer/faq.css
 12. Analisis Data, KPI & Pelaporan
 - Verifikasi definisi metrik, sumber data, grain, periode, filter, numerator, denominator, dan target.
 - Jangan mengubah rumus, pembulatan, arah target, atau aturan denominator nol tanpa persetujuan.
+- Perhitungan Achievement dan Status Capaian detail Indikator Unit mengikuti [referensi perhitungan QI](docs/knowledge/business-rules.md#achievement-dan-status-capaian-pada-detail-indikator-unit). Periksa cakupan dan perbedaan implementasi Summary sebelum menyelaraskan rumus lintas halaman.
 - Bedakan data kosong, null, nol, dan data belum dilaporkan.
 - Periksa duplikasi, join cardinality, kelengkapan, dan konsistensi agregasi.
 - Rekonsiliasi total dengan sumber atau sampel yang relevan jika tersedia.
@@ -138,6 +139,7 @@ CSS	public/assets/css/developer/faq.css
 - Gunakan shared CSS, variabel warna, design tokens, dan komponen existing.
 - Simpan aturan khusus halaman pada stylesheet modul; hindari duplikasi dan override global yang tidak diperlukan.
 - Pertahankan font, warna, spacing, layout, visual hierarchy, responsive layout, dan aksesibilitas.
+- Setiap halaman modul, kartu filter, dan kartu tabel wajib memiliki judul serta deskripsi singkat yang terlihat. Ikuti [Foundations](docs/design/foundations.md), [Filter Card](docs/design/filter-card.md), dan [Table Card](docs/design/table-card.md).
 - Gunakan teal untuk checkbox terpilih, terpilih sebagian, dan fokus keyboard sesuai [panduan checkbox](docs/design/foundations.md#checkbox).
 - Gunakan animasi proporsional; hormati preferensi reduced motion jika relevan.
 - Perbarui panduan docs/design/ jika standar komponen bersama berubah.

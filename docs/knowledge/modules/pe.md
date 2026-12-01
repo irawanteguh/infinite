@@ -1,5 +1,7 @@
 # PE — survei SKM, PREM, dan PROM
 
+Instrumen PROM menyimpan pilihan layanan IGD, Rawat Jalan, dan Rawat Inap pada kolom `prom_services`. Form tambah/edit mewajibkan minimal satu layanan. Halaman kunjungan menampilkan semua layanan dan menonaktifkan layanan di luar konfigurasi dengan latar merah soft serta teks dan garis tepi merah. Satu layanan otomatis terpilih. Instrumen lama dengan konfigurasi null mendukung ketiga layanan sampai disunting.
+
 - [Skm](../../../app/Modules/Pe/Controllers/Skm.php), [Prem](../../../app/Modules/Pe/Controllers/Prem.php), [Premgeneral](../../../app/Modules/Pe/Controllers/Premgeneral.php), dan [Prom](../../../app/Modules/Pe/Controllers/Prom.php) menyediakan form dan submit publik sesuai [Filters](../../../app/Config/Filters.php). `Skm::submitprem()` mendukung kelanjutan PREM dari SKM.
 - [Masterqusioner](../../../app/Modules/Pe/Controllers/Masterqusioner.php) mengelola instrumen, domain, dan pertanyaan. Sumber konfigurasi ada di [Config](../../../app/Modules/Pe/Config/).
 - [PremModel::storeResponse()](../../../app/Modules/Pe/Models/PremModel.php) memvalidasi pilihan dan menyimpan header/detail dalam transaksi. Model memakai `submission_key` untuk pengenalan kiriman dan memeriksa record aktif. PREM yang terhubung SKM memeriksa referensi SKM dalam scope instrumen.

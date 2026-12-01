@@ -7,6 +7,36 @@ use CodeIgniter\Model;
 class SummaryModel extends Model
 {
     protected $DBGroup = null;
+    private $summaryDepartment = null;
+
+    public function userDepartments(string $group, string $org, string $user): array
+    {
+        $membership = $this->db->tableExists('dt01_gen_department_member')
+            ? ' OR EXISTS (SELECT 1 FROM dt01_gen_department_member m WHERE m.group_id=d.group_id AND m.org_id=d.org_id AND m.department_id=d.department_id AND m.user_id=u.user_id)'
+            : '';
+        return $this->db->query(
+            "SELECT DISTINCT d.department_id, d.department
+             FROM dt01_gen_user_data u
+             JOIN dt01_gen_department_ms d ON d.group_id=u.group_id AND d.org_id=u.org_id
+             WHERE u.group_id=? AND u.org_id=? AND u.user_id=? AND u.active='1' AND d.active='1'
+               AND (d.department_id=u.department_id OR d.user_id=u.user_id {$membership})
+             ORDER BY d.department",
+            [$group, $org, $user]
+        )->getResultArray();
+    }
+
+    public function restrictToUserDepartment(string $group, string $org, string $user, ?string $department = null): string
+    {
+        $departments = array_column($this->userDepartments($group, $org, $user), 'department_id');
+        $this->summaryDepartment = $department === null ? (string) ($departments[0] ?? '')
+            : (in_array($department, $departments, true) ? $department : '');
+        return $this->summaryDepartment;
+    }
+
+    private function departmentScope(string $alias): string
+    {
+        return $this->summaryDepartment === null ? '' : ' AND ' . $alias . '.department_id = ' . $this->db->escape($this->summaryDepartment);
+    }
 
     private function assessmentSource($group, $org)
     {
@@ -15,7 +45,7 @@ class SummaryModel extends Model
         return "(SELECT t.group_id, t.org_id, t.referensi_id, t.bulan,
                 t.bulan AS period_key, t.numerator, t.denumerator, t.active
             FROM dt01_qi_indikator_it t
-            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
             INNER JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1'
             JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
             WHERE t.group_id={$group} AND t.org_id={$org} AND t.active='1'
@@ -27,7 +57,7 @@ class SummaryModel extends Model
             SELECT t.group_id, t.org_id, t.referensi_id, DATE_FORMAT(t.tanggal,'%m') AS bulan,
                 DATE_FORMAT(t.tanggal,'%Y-%m-%d') AS period_key, t.numerator, t.denumerator, '1' AS active
             FROM dt01_qi_penilaian_harian t
-            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
             JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
             INNER JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1'
             JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=m.frekuensi_id
@@ -56,13 +86,13 @@ class SummaryModel extends Model
             LEFT JOIN dt01_gen_department_ms d ON d.department_id=h.department_id AND d.group_id=h.group_id AND d.org_id=h.org_id
             INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id AND i.active='1'
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
-            WHERE h.active='1' AND h.group_id=? AND h.org_id=? AND p.tahun=?", [$group, $org, $year])->getResult();
+            WHERE h.active='1' AND h.status_id='1' {$this->departmentScope('h')} AND h.group_id=? AND h.org_id=? AND p.tahun=?", [$group, $org, $year])->getResult();
         $submissions = [];
         foreach (['dt01_qi_indikator_it' => 'bulan', 'dt01_qi_penilaian_harian' => 'tanggal'] as $table => $key) {
             $active = $key === 'bulan' ? " AND t.active='1'" : '';
             $rows = $this->db->query("SELECT t.referensi_id, t.{$key} AS period_key, t.first_submitted_at
                 FROM {$table} t
-                JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+                JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
                 JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
                 INNER JOIN dt01_qi_indikator_ms visible_master ON visible_master.indikator_id=h.indikator_id AND visible_master.group_id=h.group_id AND visible_master.org_id=h.org_id AND visible_master.active='1'
                 WHERE t.group_id=? AND t.org_id=? AND p.tahun=? {$active}
@@ -98,15 +128,15 @@ class SummaryModel extends Model
         return array_values($units);
     }
 
-    public function overdueIndicators($groupId, $orgId, $year)
+    public function overdueIndicators($groupId, $orgId, $year, bool $allMissing = false)
     {
         $settings = new \Modules\Organization\Models\SettingModel();
-        if (!$settings->ready()) return [];
-        $setting = $settings->setting();
-        if (!$setting || $setting->deadline_day === null) return [];
+        if (!$allMissing && !$settings->ready()) return [];
+        $setting = $allMissing ? null : $settings->setting();
+        if (!$allMissing && (!$setting || $setting->deadline_day === null)) return [];
 
         $grants = [];
-        foreach ($settings->activeGrantExpiries() as $grant) {
+        foreach ($allMissing ? [] : $settings->activeGrantExpiries() as $grant) {
             $grants[$grant->department_id] = $grant->expires_at;
         }
         $source = $this->assessmentSource($groupId, $orgId);
@@ -120,20 +150,21 @@ class SummaryModel extends Model
             LEFT JOIN dt01_qi_frekuensi_ms f ON f.frekuensi_id=i.frekuensi_id
             LEFT JOIN dt01_qi_jenis_indikator_ms j ON j.jenis_indikator_id=i.jenis_indikator_id
             LEFT JOIN {$source} it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.active='1'
-            WHERE a.active='1' AND a.group_id=? AND a.org_id=?
+            WHERE a.active='1' AND a.status_id='1' {$this->departmentScope('a')} AND a.group_id=? AND a.org_id=?
             GROUP BY a.transaksi_id, a.department_id, d.department, i.indikator_code, i.indikator, j.jenis, f.frekuensi
             ORDER BY d.department, i.indikator_code, i.indikator", [$year, $groupId, $orgId])->getResult();
         $submittedByReference = [];
         foreach ($this->db->query("SELECT t.referensi_id, t.period_key FROM {$source} t
-            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id
+            JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
             JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
             WHERE p.tahun=? AND t.numerator IS NOT NULL AND t.denumerator IS NOT NULL", [$year])->getResult() as $entry) {
             $submittedByReference[$entry->referensi_id][] = $entry->period_key;
         }
         $result = [];
-        $now = new \DateTimeImmutable();
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
         foreach ($rows as $row) {
             $months = [];
+            $periodStatuses = [];
             $submitted = $submittedByReference[$row->transaksi_id] ?? [];
             try {
                 $periods = \Modules\Qi\Libraries\AssessmentPeriod::periods($row->frekuensi, $year);
@@ -141,14 +172,25 @@ class SummaryModel extends Model
                 continue;
             }
             foreach ($periods as $period) {
-                if (in_array($period['key'], $submitted, true)) continue;
-                if (\Modules\Organization\Services\IndicatorDeadline::hasStarted($year, $period['month'], $now)
-                    && !\Modules\Organization\Services\IndicatorDeadline::allows($year, $period['month'], $setting->deadline_day, $now, $grants[$row->department_id] ?? null)) {
+                $filled = in_array($period['key'], $submitted, true);
+                if ($allMissing) {
+                    $start = strlen($period['key']) > 2
+                        ? new \DateTimeImmutable($period['key'], $now->getTimezone())
+                        : new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $period['month']), $now->getTimezone());
+                    $periodStatuses[] = [
+                        'label' => $period['label'],
+                        'status' => $filled ? 'filled' : ($now < $start ? 'upcoming' : 'missing'),
+                    ];
+                }
+                if ($filled) continue;
+                if ($allMissing || (\Modules\Organization\Services\IndicatorDeadline::hasStarted($year, $period['month'], $now)
+                    && !\Modules\Organization\Services\IndicatorDeadline::allows($year, $period['month'], $setting->deadline_day, $now, $grants[$row->department_id] ?? null))) {
                     $months[] = $period['label'];
                 }
             }
-            if (!$months) continue;
+            if (!$months && !$allMissing) continue;
             $row->overdue_months = $months;
+            if ($allMissing) $row->assessment_periods = $periodStatuses;
             $result[] = $row;
         }
         return $result;
@@ -236,7 +278,7 @@ class SummaryModel extends Model
                 AND it.active = '1'
                 AND it.group_id = a.group_id
                 AND it.org_id = a.org_id
-            WHERE a.active = '1'
+            WHERE a.active = '1' AND a.status_id = '1' {$this->departmentScope('a')}
                 AND a.group_id = ?
                 AND a.org_id = ?
             GROUP BY
@@ -274,12 +316,14 @@ class SummaryModel extends Model
         return $rows;
     }
 
-    public function monthlyTrend($groupid, $orgid, $year)
+    public function monthlyTrend($groupid, $orgid, $year, bool $perIndicator = false)
     {
         $source = $this->assessmentSource($groupid, $orgid);
+        $indicatorSelect = $perIndicator ? 'a.indikator_id, i.indikator, i.indikator_code,' : '';
+        $indicatorGroup = $perIndicator ? ', a.indikator_id, i.indikator, i.indikator_code' : '';
         $sql = "
             SELECT
-                it.bulan,
+                it.bulan, {$indicatorSelect}
                 CASE
                     WHEN LOWER(COALESCE(j.jenis, '')) LIKE '%nasional%' THEN 'Nasional Mutu'
                     ELSE 'Departemen'
@@ -306,7 +350,7 @@ class SummaryModel extends Model
                 ON a.transaksi_id = it.referensi_id
                 AND a.group_id = it.group_id
                 AND a.org_id = it.org_id
-                AND a.active = '1'
+                AND a.active = '1' AND a.status_id = '1' {$this->departmentScope('a')}
             INNER JOIN dt01_qi_periode_mutu p
                 ON p.periode_id = a.periode_id
                 AND p.active = '1'
@@ -318,7 +362,7 @@ class SummaryModel extends Model
             WHERE a.group_id = ?
                 AND it.active = '1'
                 AND a.org_id = ?
-            GROUP BY it.bulan, kategori
+            GROUP BY it.bulan, kategori {$indicatorGroup}
             ORDER BY it.bulan, kategori
         ";
 
@@ -379,7 +423,7 @@ class SummaryModel extends Model
                 AND it.active = '1'
                 AND it.group_id = a.group_id
                 AND it.org_id = a.org_id
-            WHERE a.active = '1'
+            WHERE a.active = '1' AND a.status_id = '1' {$this->departmentScope('a')}
                 AND a.group_id = ?
                 AND a.org_id = ?
                 AND a.indikator_id = ?

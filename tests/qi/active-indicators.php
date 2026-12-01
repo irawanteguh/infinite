@@ -13,7 +13,7 @@ $db->connID->createFunction('DATE_FORMAT',static fn($v,$format)=>$format==='%m'?
 $scope='group_id TEXT,org_id TEXT,';
 foreach([
 'dt01_qi_indikator_ms'=>$scope.'indikator_id TEXT,indikator TEXT,indikator_code TEXT,active TEXT,frekuensi_id TEXT,satuan_id TEXT,jenis_indikator_id TEXT,target_capaian TEXT,dimensi_mutu_keselamatan TEXT,dimensi_mutu_waktu TEXT,dimensi_mutu_efektif TEXT,dimensi_mutu_efesien TEXT,dimensi_mutu_pasien TEXT,dimensi_mutu_integrasi TEXT',
-'dt01_qi_indikator_hd'=>$scope.'transaksi_id TEXT,indikator_id TEXT,periode_id TEXT,department_id TEXT,active TEXT,target NUMERIC,pic TEXT',
+'dt01_qi_indikator_hd'=>$scope."transaksi_id TEXT,indikator_id TEXT,periode_id TEXT,department_id TEXT,active TEXT,status_id TEXT DEFAULT '1',target NUMERIC,pic TEXT",
 'dt01_qi_indikator_it'=>$scope.'referensi_id TEXT,bulan TEXT,numerator NUMERIC,denumerator NUMERIC,reason TEXT,rtl TEXT,active TEXT,first_submitted_at TEXT',
 'dt01_qi_penilaian_harian'=>$scope.'referensi_id TEXT,tanggal TEXT,numerator NUMERIC,denumerator NUMERIC,first_submitted_at TEXT',
 'dt01_gen_department_ms'=>$scope.'department_id TEXT,department TEXT,user_id TEXT,active TEXT',
@@ -39,7 +39,7 @@ foreach(['yes'=>'1','no'=>'0'] as $id=>$active) {
 foreach(['dt01_qi_fishbone_hd'=>'fishbone_id','dt01_qi_pdsa'=>'pdsa_id'] as $table=>$key) $db->table($table)->insert(['group_id'=>'g','org_id'=>'o',$key=>'standalone','indikator_ref_id'=>null,'department_id'=>'unit','periode_id'=>'period','active'=>'1']);
 $count=0;
 function check($ok,$label){global $count;if(!$ok)throw new RuntimeException($label);$count++;}
-$db->query('CREATE TABLE dt01_gen_user_data (user_id TEXT,name TEXT)');
+$db->query('CREATE TABLE dt01_gen_user_data (user_id TEXT,name TEXT,group_id TEXT,org_id TEXT,department_id TEXT,active TEXT)');
 foreach(['definisi','dasar_pemikiran','formula','populasi','instrument','tujuan','last_update_by','numerator','denumerator','inklusi','eksklusi','created_date','last_update_date','sumber_id','donabedian_id','benchmark_id'] as $field) $db->query('ALTER TABLE dt01_qi_indikator_ms ADD COLUMN '.$field.' TEXT');
 $masters=(new Modules\Qi\Models\MasterindikatorModel($db))->datamasterindikator('g','o');
 check(count($masters)===2 && count(array_filter($masters,fn($row)=>$row->active==='0'))===1,'master management catalog includes active and inactive statuses');
@@ -82,4 +82,45 @@ try {
  check($storage->matchesVisibility('g','o','period',$changed),'regenerated PDF accepted');
  check(!$storage->matchesVisibility('g','foreign','period',$changed),'stored PDF tenant isolation');
 } finally {foreach(glob($folder.'/*')?:[] as $path)unlink($path);if(is_dir($folder))rmdir($folder);}
+$db->table('dt01_qi_indikator_ms')->where('indikator_id','yes')->update(['active'=>'1']);
+foreach (['0', '9'] as $status) {
+ $db->table('dt01_qi_indikator_hd')->where('transaksi_id','yes')->update(['status_id'=>$status]);
+ check(count($summary->summaryRows('g','o','2026'))===0,'unapproved excluded from summary');
+ check(count($summary->monthlyTrend('g','o','2026'))===0,'unapproved excluded from trend');
+ check(count($summary->compareIndicatorPeriods('g','o','yes','unit'))===0,'unapproved excluded from comparison');
+ check(count($report->summaryRowsByPeriode('g','o','period'))===0,'unapproved excluded from report');
+ check(count($report->measurementDetails('g','o','period'))===0,'unapproved excluded from appendix');
+}
+$db->table('dt01_qi_indikator_hd')->where('transaksi_id','yes')->update(['status_id'=>'1','active'=>'0']);
+check(count($summary->summaryRows('g','o','2026'))===0,'inactive submission excluded');
+check(count($report->summaryRowsByPeriode('g','o','period'))===0,'inactive submission excluded from report');
+$db->table('dt01_gen_user_data')->insert(['group_id'=>'g','org_id'=>'o','user_id'=>'member','department_id'=>'unit','active'=>'1']);
+$db->table('dt01_qi_indikator_hd')->where('transaksi_id','yes')->update(['active'=>'1','status_id'=>'1']);
+$summary->restrictToUserDepartment('g','o','member');
+check(count($summary->summaryRows('g','o','2026'))===1,'department summary includes own department');
+check(count($summary->compareIndicatorPeriods('g','o','yes','foreign'))===0,'department comparison rejects other department');
+$summary->restrictToUserDepartment('g','o','unknown');
+check(count($summary->summaryRows('g','o','2026'))===0,'missing department returns empty summary');
+check(count($summary->monthlyTrend('g','o','2026'))===0,'missing department returns empty trend');
+check(count($summary->compareIndicatorPeriods('g','o','yes','unit'))===0,'missing department cannot compare another unit');
+$db->query('CREATE TABLE dt01_gen_department_member (group_id TEXT,org_id TEXT,department_id TEXT,user_id TEXT)');
+$db->resetDataCache();
+$db->table('dt01_gen_department_ms')->insert(['group_id'=>'g','org_id'=>'o','department_id'=>'additional','department'=>'Additional','active'=>'1']);
+$db->table('dt01_gen_department_member')->insert(['group_id'=>'g','org_id'=>'o','department_id'=>'additional','user_id'=>'member']);
+check(count($summary->userDepartments('g','o','member'))===2,'primary and additional departments available');
+check($summary->restrictToUserDepartment('g','o','member','additional')==='additional','additional department accepted');
+check(count($summary->summaryRows('g','o','2026'))===0,'additional department excludes primary data');
+check($summary->restrictToUserDepartment('g','o','member','unit')==='unit','primary department accepted');
+check(count($summary->summaryRows('g','o','2026'))===1,'primary data restored');
+check($summary->monthlyTrend('g','o','2026',true)[0]->indikator_id==='yes','department trend identifies each indicator');
+$missing=$summary->overdueIndicators('g','o','2026',true);
+check(count($missing)===1 && count($missing[0]->overdue_months)===11,'missing assessment list includes all unfilled monthly periods without deadline settings');
+check(count($missing[0]->assessment_periods)===12,'all expected periods included');
+check($missing[0]->assessment_periods[0]['status']==='filled','completed assessment has filled state');
+$db->table('dt01_qi_periode_mutu')->insert(['group_id'=>'g','org_id'=>'o','periode_id'=>'future','tahun'=>'2200','status_id'=>'3','active'=>'1']);
+$db->table('dt01_qi_indikator_hd')->insert(['group_id'=>'g','org_id'=>'o','transaksi_id'=>'future','indikator_id'=>'yes','department_id'=>'unit','periode_id'=>'future','active'=>'1','status_id'=>'1']);
+$future=$summary->overdueIndicators('g','o','2200',true);
+check(count($future)===1 && count(array_filter($future[0]->assessment_periods,static fn($period)=>$period['status']==='upcoming'))===12,'future periods have upcoming state');
+check($summary->restrictToUserDepartment('g','o','member','foreign')==='','unregistered department rejected');
+check(count($summary->summaryRows('g','o','2026'))===0,'forged department returns no data');
 echo "QI active masters: $count checks passed (isolated SQLite).\n";

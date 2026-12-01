@@ -3,7 +3,21 @@ const qualitySummaryMonths = [
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
 ];
 let qualitySummaryDepartmentData = [];
+let summaryRankingPage = 1;
+const summaryRankingPageSize = 6;
 let qualitySummaryOverdueData = [];
+const isDepartmentSummary = $(".quality-summary").attr("data-summary-path") === "qi/summarydept";
+let summaryAchievementFilter = "";
+$.fn.dataTable.ext.search.push(function (settings, _data, index) {
+    if (!isDepartmentSummary || settings.nTable.id !== "qualitySummaryTable" || !summaryAchievementFilter) return true;
+    return settings.aoData[index].nTr.dataset.achievement === summaryAchievementFilter;
+});
+$(document).on("click", "[data-summary-achievement]", function () {
+    summaryAchievementFilter = this.dataset.summaryAchievement;
+    $("[data-summary-achievement]").attr("aria-pressed", "false");
+    $(this).attr("aria-pressed", "true");
+    if ($.fn.DataTable.isDataTable("#qualitySummaryTable")) $("#qualitySummaryTable").DataTable().draw();
+});
 
 function qualitySummaryNumber(value) {
     const number = Number(value);
@@ -41,9 +55,11 @@ function summaryProgressAgainstTarget(value, target, direction) {
     return Math.max(0, Math.min(100, progress));
 }
 
-function renderSummaryProgress(value, progressValue = value) {
+function renderSummaryProgress(value, progressValue = value, useTargetStatus = false) {
     const empty = value === null;
-    const state = summaryProgressState(progressValue);
+    const state = useTargetStatus && progressValue !== null
+        ? (progressValue < 100 ? 'is-low' : 'is-complete')
+        : summaryProgressState(progressValue);
     const label = empty ? 'Belum dinilai' : value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     return '<div class="department-rate ' + state + '"><strong>' + label + '</strong>'
         + '<div class="department-rate-track" aria-hidden="true"><span style="width:' + (progressValue === null ? 0 : Math.max(0, Math.min(100, progressValue))) + '%"></span></div></div>';
@@ -192,16 +208,22 @@ function renderIndicatorTypeSummary(rows) {
     });
 }
 
+let qualitySummaryRequest = null;
+let qualitySummaryGeneration = 0;
 function loadQualitySummary() {
+    const generation = ++qualitySummaryGeneration;
+    if (qualitySummaryRequest) qualitySummaryRequest.abort();
     const year = $("#selectsummaryperiode").val();
 
     showDataLoading("Menyiapkan ringkasan indikator", "Memuat capaian dan status pengisian periode terpilih.");
-    $.ajax({
-        url: url + "qi/summary/summarydata",
+    qualitySummaryRequest = $.ajax({
+        url: url + ($(".quality-summary").attr("data-summary-path") || "qi/summary") + "/summarydata",
         type: "POST",
         dataType: "JSON",
-        data: { tahun: year }
+        data: { tahun: year, selected_department: $("#summary-user-department").val() }
     }).done(function (response) {
+            if (generation !== qualitySummaryGeneration) return;
+            summaryRankingPage = 1;
             if (response.responseCode !== "00") {
                 $("#qualitySummaryRows").empty();
                 renderQualitySummary([], []);
@@ -209,9 +231,10 @@ function loadQualitySummary() {
                 return;
             }
 
-            renderQualitySummary(response.responseResult || [], response.responseTrend || [], response.responseOverdue || []);
-            renderSummaryTimeliness(response.responseTimeliness || []);
-    }).fail(function () {
+            renderQualitySummary(response.responseResult || [], response.responseTrend || [], response.responseOverdue || [], response.responseAggregate);
+            if (!isDepartmentSummary) renderSummaryTimeliness(response.responseTimeliness || []);
+    }).fail(function (_xhr, status) {
+        if (status === "abort" || generation !== qualitySummaryGeneration) return;
         Swal.fire({ icon: "error", title: "Gagal memuat data", text: "Ringkasan indikator tidak dapat dimuat. Muat ulang halaman untuk mencoba kembali." });
     });
 }
@@ -222,29 +245,38 @@ function renderOverdueIndicators(rows) {
     if ($.fn.DataTable.isDataTable(table)) $(table).DataTable().destroy();
     $('#summary-overdue-count').text(rows.length.toLocaleString('id-ID'));
     $('#summary-overdue-total').text(rows.length.toLocaleString('id-ID'));
-    const overdueMonths = rows.reduce((sum, row) => sum + (Array.isArray(row.overdue_months) ? row.overdue_months.length : 0), 0);
+    const overdueMonths = rows.reduce((sum, row) => sum + (isDepartmentSummary
+        ? (row.assessment_periods || []).filter(period => period.status === "missing").length
+        : (row.overdue_months || []).length), 0);
     $('#summary-overdue-caption').text(rows.length
-        ? rows.length.toLocaleString('id-ID') + ' indikator/departemen dengan ' + overdueMonths.toLocaleString('id-ID') + ' periode penilaian melewati batas waktu.'
-        : 'Tidak ada pengisian yang melewati batas waktu pada periode ini.');
+        ? rows.length.toLocaleString('id-ID') + ' indikator/departemen dengan ' + overdueMonths.toLocaleString('id-ID') + (isDepartmentSummary ? ' periode penilaian belum diisi.' : ' periode penilaian melewati batas waktu.')
+        : (isDepartmentSummary ? 'Seluruh periode penilaian sudah terisi.' : 'Tidak ada pengisian yang melewati batas waktu pada periode ini.'));
     $('#summary-overdue-rows').html(rows.map((row, index) => {
         const missing = Array.isArray(row.overdue_months) ? row.overdue_months : [];
+        const total = isDepartmentSummary && Array.isArray(row.assessment_periods) ? row.assessment_periods.length : missing.length;
+        const periods = row.assessment_periods || [];
+        const missingCount = periods.filter(period => period.status === "missing").length;
+        const statusBadge = (tone, label) => '<button type="button" class="badge badge-light-' + tone + ' border-0 cursor-pointer summary-overdue-detail" data-index="' + index + '" aria-label="Lihat status seluruh periode: ' + label + '">' + label + '</button>';
+        const status = isDepartmentSummary
+            ? statusBadge(missingCount ? "danger" : "success", missingCount + " belum diisi")
+            : '<span class="badge badge-light-warning">Batas waktu berakhir</span>';
         return '<tr><td class="ps-4">' + (index + 1) + '</td>'
             + '<td>' + qualitySummaryEscape(row.department) + '</td>'
             + '<td><div>' + qualitySummaryEscape(row.indikator_code) + '</div><div>' + qualitySummaryEscape(row.indikator) + '</div></td>'
             + '<td>' + qualitySummaryEscape(row.jenis) + '</td>'
-            + '<td class="text-center"><button type="button" class="badge badge-light-warning border-0 cursor-pointer summary-overdue-detail" data-index="' + index + '" aria-label="Lihat rincian ' + missing.length + ' periode belum diisi">' + missing.length + '</button></td>'
-            + '<td class="text-end pe-4"><span class="badge badge-light-danger">Batas waktu berakhir</span></td></tr>';
+            + (isDepartmentSummary ? '' : '<td class="text-center"><button type="button" class="badge badge-light-info border-0 cursor-pointer summary-overdue-detail" data-index="' + index + '" aria-label="Lihat rincian ' + total + ' periode penilaian">' + total + '</button></td>')
+            + '<td class="text-end pe-4">' + status + '</td></tr>';
     }).join(''));
     initDataTable(table, '#summary-overdue-search', 10, {
-        language: { emptyTable: 'Tidak ada indikator yang belum diisi melewati batas waktu pada periode ini.' }
+        language: { emptyTable: isDepartmentSummary ? 'Seluruh periode penilaian sudah terisi atau belum ada indikator pada unit ini.' : 'Tidak ada indikator yang belum diisi melewati batas waktu pada periode ini.' }
     });
 }
 
-function renderQualitySummary(rows, monthlyTrend, overdueRows = []) {
+function renderQualitySummary(rows, monthlyTrend, overdueRows = [], aggregateRows = null) {
     rows = Array.isArray(rows) ? rows : [];
     monthlyTrend = Array.isArray(monthlyTrend) ? monthlyTrend : [];
     renderIndicatorTypeSummary(rows);
-    renderQualityAggregateTables(rows);
+    renderQualityAggregateTables(Array.isArray(aggregateRows) ? aggregateRows : rows);
     renderOverdueIndicators(Array.isArray(overdueRows) ? overdueRows : []);
 
     const dimensionRadar = document.getElementById("summaryDimensionRadar");
@@ -295,15 +327,16 @@ function renderQualitySummary(rows, monthlyTrend, overdueRows = []) {
             : "";
         const unit = row.satuan ? " " + qualitySummaryEscape(row.satuan) : "";
         const score = qualitySummaryHasScore(row) ? qualitySummaryNumber(row.rata_pencapaian) : null;
-        const achievement = renderSummaryProgress(score, summaryProgressAgainstTarget(score, row.target, row.target_capaian));
-        return "<tr data-department-id='" + qualitySummaryEscape(row.department_id || "") + "'>"
+        const achievement = renderSummaryProgress(score, summaryProgressAgainstTarget(score, row.target, row.target_capaian), true);
+        const progress = summaryProgressAgainstTarget(score, row.target, row.target_capaian);
+        const achieved = progress === null ? "" : progress >= 100 ? "yes" : "no";
+        return "<tr data-achievement='" + achieved + "' data-department-id='" + qualitySummaryEscape(row.department_id || "") + "'>"
             + "<td class='ps-4'>" + (index + 1) + "</td>"
             + "<td>" + qualitySummaryEscape(row.department) + "</td>"
             + "<td><div>"+qualitySummaryEscape(row.indikator_code)+"</div><div>" + qualitySummaryEscape(row.indikator) + "</div><div>"+categoryBadge+"</div></td>"
             + "<td class='text-center'><span class='fw-bold'>" + targetValue + "</span></td>"
             + "<td class='text-center'><span class='fw-bold'>" + unit + "</span>" + (targetDirection ? "<div class='text-muted fs-8'>" + targetDirection + "</div>" : "") + "</td>"
             + "<td class='text-center'>" + qualitySummaryNumber(row.jumlah_penilaian).toLocaleString("id-ID") + " / " + (row.jumlah_periode == null ? "—" : row.jumlah_periode) + "<div class='text-muted'>" + qualitySummaryEscape(row.frekuensi) + "</div></td>"
-            + "<td class='text-center'>" + qualitySummaryNumber(row.jumlah_penilaian).toLocaleString("id-ID") + "</td>"
             + "<td class='text-end pe-4'>" + achievement + "</td>"
             + "<td class='text-center'><button type='button' class='btn btn-sm btn-light-primary summary-compare' data-indicator='" + qualitySummaryEscape(row.indikator_id || "") + "' data-department='" + qualitySummaryEscape(row.department_id || "") + "'><i class='bi bi-bar-chart-line me-1' aria-hidden='true'></i>Compare</button></td>"
             + "</tr>";
@@ -332,7 +365,13 @@ function renderQualitySummary(rows, monthlyTrend, overdueRows = []) {
         if (trendChart.chart) trendChart.chart.destroy();
         trendChart.chart = new ApexCharts(trendChart, {
             chart: { type: 'line', height: 320, toolbar: { show: false }, fontFamily: 'Poppins, sans-serif' },
-            series: [
+            series: isDepartmentSummary ? rows.map(row => ({
+                name: (row.indikator_code || "") + " " + row.indikator,
+                data: qualitySummaryMonths.map((_month, index) => {
+                    const point = monthlyTrend.find(item => item.indikator_id === row.indikator_id && Number(item.bulan) === index + 1);
+                    return point ? qualitySummaryTargetRate([point]) : null;
+                })
+            })) : [
                 { name: 'Indikator Departemen', data: trendData.map(item => item.department) },
                 { name: 'Indikator Nasional Mutu', data: trendData.map(item => item.national) }
             ],
@@ -365,7 +404,12 @@ function renderQualitySummary(rows, monthlyTrend, overdueRows = []) {
         if (qualitySummaryNumber(row.jumlah_dinilai_target) > 0) departmentStats[row.department].assessed++;
     });
 
-    qualitySummaryDepartmentData = Object.values(departmentStats).map(function (item) {
+    qualitySummaryDepartmentData = isDepartmentSummary ? rows.map(row => ({
+        department: (row.indikator_code || "") + " " + row.indikator,
+        average: qualitySummaryTargetRate([row]),
+        assessed: qualitySummaryNumber(row.jumlah_dinilai_target),
+        indicators: qualitySummaryNumber(row.jumlah_penilaian)
+    })).filter(item => item.average !== null) : Object.values(departmentStats).map(function (item) {
         return {
             department: item.department,
             average: item.count ? Number((item.total / item.count * 100).toFixed(2)) : null,
@@ -413,21 +457,45 @@ function drawQualitySummaryDepartmentChart() {
     if (chartElement.chart) chartElement.chart.destroy();
 
     const ranked = [...qualitySummaryDepartmentData].sort((a, b) => b.average - a.average);
-    const visible = ranked.slice(0, 6);
+    const pageCount = Math.max(1, Math.ceil(ranked.length / summaryRankingPageSize));
+    summaryRankingPage = Math.max(1, Math.min(summaryRankingPage, pageCount));
+    const start = (summaryRankingPage - 1) * summaryRankingPageSize;
+    const visible = isDepartmentSummary ? ranked.slice(start, start + summaryRankingPageSize) : ranked.slice(0, 6);
+    if (isDepartmentSummary) {
+        $("#summary-ranking-footer").toggleClass("d-none", ranked.length === 0);
+        $("#summary-ranking-info").text(ranked.length ? (start + 1) + "–" + (start + visible.length) + " dari " + ranked.length + " indikator" : "");
+        const pageButton = (page, label, disabled = false) =>
+            '<li class="page-item' + (page === summaryRankingPage && typeof label === "number" ? ' active' : '') + '">' +
+            '<button type="button" class="page-link" data-ranking-page="' + page + '"' +
+            (disabled ? ' disabled' : '') + (page === summaryRankingPage && typeof label === "number" ? ' aria-current="page"' : '') + '>' + label + '</button></li>';
+        const first = Math.max(1, Math.min(summaryRankingPage - 2, pageCount - 4));
+        let pages = pageButton(summaryRankingPage - 1, "Sebelumnya", summaryRankingPage === 1);
+        for (let page = first; page <= Math.min(pageCount, first + 4); page++) pages += pageButton(page, page);
+        pages += pageButton(summaryRankingPage + 1, "Berikutnya", summaryRankingPage === pageCount);
+        $("#summary-ranking-pages").html(pages);
+    }
     const empty = visible.length === 0;
     $("#summaryDepartmentEmpty").toggleClass("d-none", !empty);
     $(chartElement).toggleClass("d-none", empty);
-    $("#summaryDepartmentCaption").text(`Menampilkan ${visible.length} dari ${ranked.length} departemen · capaian tertinggi. Seluruh unit tersedia pada tabel detail.`);
+    $("#summaryDepartmentCaption").text(isDepartmentSummary ? "Peringkat indikator unit berdasarkan persentase penilaian yang memenuhi target." : `Menampilkan ${visible.length} dari ${ranked.length} departemen · capaian tertinggi. Seluruh unit tersedia pada tabel detail.`);
     if (empty) return;
 
     renderSummaryRanking(chartElement, visible.map(item => ({
         label: item.department,
         value: item.average,
-        description: item.assessed.toLocaleString("id-ID") + " dari " + item.indicators.toLocaleString("id-ID") + " indikator sudah dinilai"
+        description: isDepartmentSummary ? item.assessed.toLocaleString("id-ID") + " penilaian dengan target" : item.assessed.toLocaleString("id-ID") + " dari " + item.indicators.toLocaleString("id-ID") + " indikator sudah dinilai"
     })));
 }
 
+$(document).on("click", "[data-ranking-page]", function () {
+    summaryRankingPage = Number(this.dataset.rankingPage);
+    drawQualitySummaryDepartmentChart();
+    const button = document.querySelector('[data-ranking-page][aria-current="page"]');
+    if (button) button.focus({ preventScroll: true });
+});
+
 $(document).on("change", "#selectsummaryperiode", loadQualitySummary);
+$(document).on("change", "#summary-user-department", loadQualitySummary);
 $(document).on('click', '.summary-aggregate-tabs [data-aggregate-target]', function () {
     const buttons = $('.summary-aggregate-tabs [data-aggregate-target]');
     buttons.attr('aria-pressed', 'false');
@@ -463,30 +531,39 @@ $(document).on("click", ".summary-overdue-detail", function () {
     $("#summary-overdue-detail-indicator").text(row.indikator || "—");
     $("#summary-overdue-detail-department").text(row.department || "—");
     $("#summary-overdue-detail-frequency").text(row.frekuensi || "—");
-    const periods = Array.isArray(row.overdue_months) ? row.overdue_months : [];
+    const periods = isDepartmentSummary && Array.isArray(row.assessment_periods)
+        ? row.assessment_periods
+        : (row.overdue_months || []).map(label => ({ label, status: 'missing' }));
     $("#summary-overdue-detail-count").text(periods.length.toLocaleString("id-ID"));
     const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
         "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const groups = new Map();
     const daily = String(row.frekuensi).trim().toLowerCase() === "harian";
     periods.forEach(period => {
-        const date = daily ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(period) : null;
+        const date = daily ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(period.label) : null;
         const key = date ? date[3] + "-" + date[2] : "periods";
         if (!groups.has(key)) groups.set(key, {
             title: date ? monthNames[Number(date[2]) - 1] + " " + date[3] : "Periode pelaporan",
             dates: []
         });
-        groups.get(key).dates.push({label: date ? date[1] : period, full: period});
+        groups.get(key).dates.push({label: date ? date[1] : period.label, full: period.label, status: period.status});
     });
     $("#summary-overdue-detail-periods").html(Array.from(groups.values()).map(group =>
         "<section class='" + (daily ? "col-12 col-md-6 col-xl-4" : "col-12") + "'><div class='border rounded-3 p-4 h-100'>" +
         "<div class='d-flex align-items-center justify-content-between gap-3 mb-4'>" +
         "<h3 class='fs-6 fw-semibold mb-0'>" + qualitySummaryEscape(group.title) + "</h3>" +
         "<span class='badge badge-light-warning'>" + group.dates.length + "</span></div>" +
-        "<ul class='list-unstyled mb-0 gap-2 " + (daily ? "summary-overdue-date-grid" : "summary-overdue-period-grid") + "'>" + group.dates.map(date =>
-            "<li class='summary-overdue-date bg-light rounded px-3 py-2 text-gray-700' aria-label='" +
-            qualitySummaryEscape(date.full) + "'><i class='bi bi-x-circle-fill text-danger me-2' aria-hidden='true'></i>" + qualitySummaryEscape(date.label) + "</li>"
-        ).join("") + "</ul></div></section>"
+        "<ul class='list-unstyled mb-0 gap-2 " + (daily ? "summary-overdue-date-grid" : "summary-overdue-period-grid") + "'>" + group.dates.map(date => {
+            const state = {
+                filled: { palette: "teal", icon: "check-circle-fill", label: "Sudah diisi" },
+                missing: { palette: "red", icon: "x-circle-fill", label: "Belum diisi" },
+                upcoming: { palette: "yellow", icon: "clock-fill", label: "Belum waktu pengisian" }
+            }[date.status];
+            const description = qualitySummaryEscape(date.full + " — " + state.label);
+            return "<li class='summary-overdue-date rounded px-3 py-2' style='background:var(--app-status-" + state.palette + "-bg);color:var(--app-status-" + state.palette + "-text)' aria-label='" +
+                description + "' title='" + description + "'><i class='bi bi-" + state.icon + " me-2' style='color:inherit' aria-hidden='true'></i><span>" + qualitySummaryEscape(date.label) +
+                "</span></li>";
+        }).join("") + "</ul></div></section>"
     ).join(""));
     bootstrap.Modal.getOrCreateInstance(document.getElementById("summary-overdue-detail-modal")).show();
 });
@@ -511,19 +588,6 @@ function renderSummaryTimeliness(rows) {
     }).join(""));
     initDataTable(table, "#summary-timeliness-search", 10);
 }
-
-$.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex) {
-    if (settings.nTable.id !== "qualitySummaryTable") return true;
-    const selected = $("#summary-detail-department").val();
-    if (!selected) return true;
-    const node = settings.aoData[dataIndex].nTr;
-    return node && node.dataset.departmentId === String(selected);
-});
-$(document).on("change", "#summary-detail-department", function () {
-    if ($.fn.DataTable.isDataTable("#qualitySummaryTable")) {
-        $("#qualitySummaryTable").DataTable().draw();
-    }
-});
 
 let summaryCompareRequest = null;
 let summaryCompareGeneration = 0;
@@ -561,8 +625,8 @@ $(document).on("click", ".summary-compare", function () {
     const modal = document.getElementById("summary-compare-modal");
     bootstrap.Modal.getOrCreateInstance(modal).show();
     summaryCompareRequest = $.ajax({
-        url: url + "qi/summary/comparedata", method: "POST", dataType: "json",
-        data: {indikator_id: this.dataset.indicator, department_id: this.dataset.department},
+        url: url + ($(".quality-summary").attr("data-summary-path") || "qi/summary") + "/comparedata", method: "POST", dataType: "json",
+        data: {indikator_id: this.dataset.indicator, department_id: this.dataset.department, selected_department: $("#summary-user-department").val()},
         beforeSend: function () { showDataLoading("Menyiapkan perbandingan", "Memuat capaian indikator pada seluruh periode pelaporan."); }
     }).done(function (response) {
         if (generation !== summaryCompareGeneration) return;

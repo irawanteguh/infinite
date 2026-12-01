@@ -1,3 +1,10 @@
+let approvalStatus = "0";
+$(document).on("click", "[data-approval-status]", function () {
+    approvalStatus = $(this).attr("data-approval-status");
+    $("[data-approval-status]").attr("aria-pressed", "false");
+    $(this).attr("aria-pressed", "true");
+    datamasterindikator();
+});
 datamasterindikator();
 
 $('#selectperiode').on('change', function () {
@@ -62,6 +69,9 @@ function datamasterindikator() {
         type      : "POST",
         dataType  : "JSON",
         beforeSend: function () {
+            if ($.fn.DataTable.isDataTable("#datamasterindikator_table")) {
+                $("#datamasterindikator_table").DataTable().destroy();
+            }
             Swal.fire({
                 title            : "Processing",
                 html             : "Please wait while the system displays the requested data.",
@@ -82,10 +92,14 @@ function datamasterindikator() {
                     showConfirmButton: false,
                     timer            : 2000
                 });
+                $("#approval-filter-scope").text("0 indikator");
+                initDataTable("#datamasterindikator_table", "#searchtable", 10);
                 return;
             }
 
-            const result = Array.isArray(response.responseResult) ? response.responseResult : [];
+            const rows = Array.isArray(response.responseResult) ? response.responseResult : [];
+            const result = rows.filter(row => approvalStatus === "" || String(row.statusidindikatorunit) === approvalStatus);
+            $("#approval-filter-scope").text(result.length + " indikator");
 
             let tableResult = "";
 
@@ -102,6 +116,8 @@ function datamasterindikator() {
 
                 if (result[i].statusidindikatorunit === '0') {
                     btnaction += "<a href='javascript:void(0);' class='dropdown-item btn btn-sm text-success' "+getvariabel+" data-status='1' onclick='updateApproval($(this));'><i class='bi bi-check-circle text-success me-4'></i>Approval</a>";
+                }
+                if (['0', '1'].includes(String(result[i].statusidindikatorunit))) {
                     btnaction += "<a href='javascript:void(0);' class='dropdown-item btn btn-sm text-danger' "+getvariabel+" data-status='9' onclick='updateApproval($(this));'><i class='bi bi-x-circle text-danger me-4'></i>Decline</a>";
                 }
 

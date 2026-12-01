@@ -1,4 +1,4 @@
-<div class="quality-summary">
+<div class="quality-summary" data-summary-path="<?= esc(($summaryPath ?? 'qi/summary'), 'attr') ?>">
     <?php include APPPATH . 'Modules/Qi/Pageheader/summary.php'; ?>
 
     <div class="summary-overview mb-6">
@@ -148,6 +148,7 @@
         </div>
     </nav>
 
+<?php if (empty($departmentSummary)): ?>
 <section class="card app-table-card mb-8" aria-labelledby="summary-timeliness-title">
     <div class="card-header app-table-heading"><div>
         <h2 class="app-table-title" id="summary-timeliness-title">Kepatuhan ketepatan waktu unit</h2>
@@ -161,13 +162,14 @@
     </div>
 </section>
 
+<?php endif; ?>
 <div class="row g-5 mb-6" id="summary-analysis">
     <div class="col-12">
         <div class="card app-table-card h-100">
             <div class="card-header app-table-heading">
                 <div class="min-w-0">
                     <h3 class="app-table-title">Tren ketercapaian target bulanan</h3>
-                    <p class="app-table-description">Persentase penilaian yang memenuhi target, per bulan untuk indikator departemen dan nasional.</p>
+                    <p class="app-table-description"><?= !empty($departmentSummary) ? 'Persentase penilaian yang memenuhi target per bulan untuk setiap indikator unit terpilih.' : 'Persentase penilaian yang memenuhi target, per bulan untuk indikator departemen dan nasional.' ?></p>
                 </div>
             </div>
             <div class="card-body pt-0">
@@ -195,12 +197,18 @@
         <div class="card app-table-card h-100">
             <div class="card-header app-table-heading">
                 <div class="min-w-0">
-                    <h3 class="app-table-title">Peringkat ketercapaian target departemen</h3>
+                    <h3 class="app-table-title">Peringkat ketercapaian target <?= !empty($departmentSummary) ? 'indikator' : 'departemen' ?></h3>
                     <p class="app-table-description" id="summaryDepartmentCaption">Persentase penilaian sesuai frekuensi yang memenuhi target</p>
                 </div>
             </div>
             <div class="card-body pt-0">
                 <div id="summaryDepartmentChart"></div>
+                <?php if (!empty($departmentSummary)): ?>
+                <div id="summary-ranking-footer" class="app-table-footer-manual d-none">
+                    <div id="summary-ranking-info" class="dataTables_info" role="status"></div>
+                    <nav aria-label="Halaman peringkat indikator"><ul id="summary-ranking-pages" class="pagination"></ul></nav>
+                </div>
+                <?php endif; ?>
                 <div id="summaryDepartmentEmpty" class="text-center text-muted py-8 d-none"><i class="bi bi-bar-chart-line fs-2x d-block mb-2"></i>Belum ada data capaian departemen pada periode ini.</div>
             </div>
         </div>
@@ -210,8 +218,14 @@
 <div class="card app-table-card mb-8 summary-overdue-card" id="summary-overdue-section">
     <div class="card-header app-table-heading">
         <div>
-            <h3 class="app-table-title">Indikator melewati batas waktu</h3>
-            <p class="app-table-description">Periode terpilih · <span id="summary-overdue-count">0</span> indikator/departemen. Izin khusus yang masih berlaku tidak termasuk.</p>
+            <h3 class="app-table-title"><?= !empty($departmentSummary) ? 'Status pengisian penilaian indikator' : 'Indikator melewati batas waktu' ?></h3>
+            <p class="app-table-description">
+                <?php if (!empty($departmentSummary)): ?>
+                <span id="summary-overdue-count">0</span> indikator pada unit dan periode terpilih. Klik badge status untuk melihat periode yang sudah diisi, belum diisi, dan belum memasuki waktu penilaian.
+                <?php else: ?>
+                Periode terpilih · <span id="summary-overdue-count">0</span> indikator/departemen. Izin khusus yang masih berlaku tidak termasuk.
+                <?php endif; ?>
+            </p>
         </div>
         <div class="app-table-search"><input type="search" class="form-control form-control-solid w-250px" id="summary-overdue-search" placeholder="Cari indikator atau departemen" aria-label="Cari indikator terlambat"></div>
     </div>
@@ -219,7 +233,7 @@
         <table class="table align-middle table-row-dashed fs-8 gy-2" id="summary-overdue-table" data-datatable="manual">
             <thead><tr class="fw-semibold text-muted bg-light">
                 <th class="ps-4 rounded-start">#</th><th>Departemen</th><th>Indikator</th><th>Jenis</th>
-                <th class="text-center">Periode belum diisi</th><th class="text-end pe-4 rounded-end">Status</th>
+                <?php if (empty($departmentSummary)): ?><th class="text-center">Periode belum diisi</th><?php endif; ?><th class="text-end pe-4 rounded-end">Status</th>
             </tr></thead>
             <tbody class="fw-semibold text-gray-700" id="summary-overdue-rows"></tbody>
         </table>
@@ -283,23 +297,17 @@
 <?php endforeach; ?>
 </div>
 
-<section class="app-filter-card mb-5" aria-labelledby="summary-detail-filter-title">
-    <div class="app-filter-heading">
-        <h2 id="summary-detail-filter-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter departemen</h2>
-        <p>Pilih departemen untuk menyaring detail indikator di bawah.</p>
-    </div>
-    <div class="app-filter-fields">
-        <div class="w-100 mw-350px">
-            <label class="form-label" for="summary-detail-department">Departemen</label>
-            <select id="summary-detail-department" class="form-select" data-control="select2" data-placeholder="Semua departemen" data-allow-clear="true">
-                <option value="">Semua departemen</option>
-                <?php foreach ($summaryDepartments as $department): ?>
-                <option value="<?= esc($department->department_id, 'attr') ?>"><?= esc($department->department) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-    </div>
+<?php if (!empty($departmentSummary)): ?>
+<section class="app-filter-card mb-5" aria-labelledby="summary-achievement-title">
+    <div class="app-filter-heading"><h2 id="summary-achievement-title">Filter ketercapaian indikator</h2><p>Tampilkan indikator unit berdasarkan capaian terhadap target pada periode terpilih.</p></div>
+    <div class="app-filter-fields"><div class="app-filter-options" role="group" aria-label="Ketercapaian indikator">
+        <?php foreach (['' => 'Semua', 'yes' => 'Tercapai', 'no' => 'Tidak tercapai'] as $value => $label): ?>
+        <button type="button" class="btn btn-sm app-filter-option" data-summary-achievement="<?= $value ?>" aria-pressed="<?= $value === '' ? 'true' : 'false' ?>"><?= $label ?></button>
+        <?php endforeach; ?>
+    </div></div>
+    <div class="app-filter-scope">Indikator tanpa penilaian ditampilkan pada pilihan Semua.</div>
 </section>
+<?php endif; ?>
 <div class="card app-table-card" id="summary-detail">
     <div class="card-header app-table-heading">
         <div><h3 class="app-table-title">Detail indikator per departemen</h3><p class="app-table-description">Capaian pengukuran dan kelengkapan pengisian setiap unit.</p></div>
@@ -321,7 +329,6 @@
                         <th class="text-center">Target</th>
                         <th class="text-center">Satuan</th>
                         <th class="text-center">Periode terisi</th>
-                        <th class="text-center">Penilaian</th>
                         <th class="text-end pe-4">Rata-rata capaian</th>
                         <th class="text-center pe-4">Actions</th>
                     </tr>
@@ -338,7 +345,7 @@
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title" id="summary-overdue-detail-title">Periode belum diisi</h2>
+                <h2 class="modal-title" id="summary-overdue-detail-title"><?= !empty($departmentSummary) ? 'Status seluruh periode penilaian' : 'Periode belum diisi' ?></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
@@ -350,7 +357,14 @@
                         <div class="col-6 col-md-3"><dt class="text-muted mb-1">Periode terlambat</dt><dd class="mb-0"><span class="badge badge-light-warning" id="summary-overdue-detail-count"></span></dd></div>
                     </dl>
                 </div>
-                <div id="summary-overdue-detail-periods" class="row g-4" aria-label="Rincian periode yang melewati batas waktu"></div>
+                <?php if (!empty($departmentSummary)): ?>
+                <div class="d-flex flex-wrap gap-3 mb-5" aria-label="Keterangan status periode">
+                    <span class="badge badge-light-success"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Sudah diisi</span>
+                    <span class="badge badge-light-danger"><i class="bi bi-x-circle-fill me-2" aria-hidden="true"></i>Belum diisi</span>
+                    <span class="badge badge-light-warning"><i class="bi bi-clock-fill me-2" aria-hidden="true"></i>Belum waktu penilaian</span>
+                </div>
+                <?php endif; ?>
+                <div id="summary-overdue-detail-periods" class="row g-4" aria-label="Rincian status periode penilaian"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light-primary" data-bs-dismiss="modal">Tutup</button>

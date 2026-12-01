@@ -48,6 +48,13 @@
                     <div class="col-sm-8"><label for="pe-instrument-code" class="form-label required">Kode</label><input id="pe-instrument-code" name="code" maxlength="50" pattern="[A-Z0-9_-]+" title="Gunakan huruf kapital, angka, garis bawah, atau tanda hubung" required class="form-control form-control-solid" placeholder="Contoh: PROM_SC"></div>
                     <div class="col-sm-4"><label for="pe-instrument-type" class="form-label required">Jenis</label><select id="pe-instrument-type" name="type" class="form-select form-select-solid"><option value="PREM">PREM</option><option value="PROM">PROM</option></select></div>
                 </div>
+                <fieldset id="pe-prom-services" class="mb-5 d-none">
+                    <legend class="fs-6 required">Jenis layanan PROM</legend>
+                    <?php foreach (['IGD' => 'IGD', 'RJ' => 'Rawat Jalan', 'RI' => 'Rawat Inap'] as $value => $label): ?>
+                    <label class="form-check d-inline-flex align-items-center gap-2 me-4"><input class="form-check-input" type="checkbox" name="prom_services[]" value="<?= $value ?>"><span><?= $label ?></span></label>
+                    <?php endforeach; ?>
+                    <div class="form-text">Pilih minimal satu layanan.</div>
+                </fieldset>
                 <div class="mb-5"><label for="pe-instrument-name" class="form-label required">Nama instrumen</label><input id="pe-instrument-name" name="name" maxlength="200" required class="form-control form-control-solid"></div>
                 <div class="mb-5"><label for="pe-instrument-respondent" class="form-label required">Responden</label><input id="pe-instrument-respondent" name="respondent" maxlength="200" required class="form-control form-control-solid" placeholder="Contoh: Pasien/ibu sendiri"></div>
                 <div class="mb-5"><label for="pe-instrument-measurement" class="form-label required">Waktu pengukuran</label><textarea id="pe-instrument-measurement" name="measurement" rows="2" maxlength="255" required class="form-control form-control-solid" placeholder="Contoh: T0 sebelum operasi; T1 saat pulang"></textarea></div>

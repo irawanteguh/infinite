@@ -132,6 +132,9 @@ class Prem extends BaseController
             $instrument = $model->resolveInstrument($context['instrument_id'], $tenant['group_id'], $tenant['org_id']);
             if (!$instrument) throw new \InvalidArgumentException('Kuesioner sudah tidak aktif.');
             $visit = $model->validateVisit($context['fixed_service_type'] ?? request()->getPost('service_type'), request()->getPost('medical_record_number'));
+            if (($instrument['type'] ?? '') === 'PROM' && !in_array($visit['service_type'], explode(',', $instrument['prom_services'] ?? 'IGD,RJ,RI'), true)) {
+                throw new \InvalidArgumentException('Jenis layanan tidak tersedia untuk instrumen PROM ini.');
+            }
             if (isset($context['fixed_service_type']) && $visit['service_type'] !== $context['fixed_service_type']) {
                 throw new \InvalidArgumentException('Jenis pelayanan harus sesuai dengan kuesioner yang dipilih.');
             }

@@ -1,9 +1,16 @@
 ﻿let   indikatorUnitData = [];
 let   indikatorUnitMap  = {};
+let indikatorApprovalStatus = "1";
+$(document).on("click", "[data-unit-approval-status]", function () {
+    indikatorApprovalStatus = $(this).attr("data-unit-approval-status");
+    $("[data-unit-approval-status]").attr("aria-pressed", "false");
+    $(this).attr("aria-pressed", "true");
+    dataindikatorunit();
+});
 
 load();
 
-$(document).on("change", "#indikatorunit-periode", function () {
+$(document).on("change", "#indikatorunit-periode, #indikatorunit-department", function () {
     dataindikatorunit();
 });
 
@@ -347,13 +354,14 @@ function loadIndikatorUnitSubmit(){
             getvariabel += " data-period='" + periods[i].key + "'";
             getvariabel += " data-indikatoriid='" + data.indikator_id + "'";
 
-        const hasSubmitted = numerator[i] !== null && numerator[i] !== undefined && numerator[i] !== "";
+        const hasSubmitted = numerator[i] !== null && numerator[i] !== undefined && numerator[i] !== ""
+            && denumerator[i] !== null && denumerator[i] !== undefined && denumerator[i] !== "";
         const target = Number(data.target);
-        const targetMet = hasSubmitted && (target === 0 ? pencapaian === 0
+        const targetMet = hasSubmitted && (target === 0 ? pencapaian >= 100
             : data.target_capaian === 'L' ? pencapaian <= target : pencapaian >= target);
         const monthKey = periods[i].month;
         const inputStatus = (data.inputStatuses || {})[monthKey];
-        const canInput = String(data.can_manage) === "1" && inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
+        const canInput = String(data.can_input) === "1" && inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
         const statusLabels = {
             unlimited: ['badge-light-success', 'Tanpa batas tanggal'],
             open: ['badge-light-success', 'Masih dibuka'],
@@ -390,7 +398,7 @@ function loadIndikatorUnitSubmit(){
                 tableresult += "<span class='badge badge-light-warning'>Belum diisi</span>";
             } else {
                 tableresult += "<span class='badge " + (targetMet ? "badge-light-success" : "badge-light-danger") + "'>";
-                tableresult += targetMet ? "<i class='bi bi-check-circle-fill me-2 text-success'></i>Achieved" : "<i class='bi bi-x-circle-fill me-2 text-danger'></i>Not Achieved";
+                tableresult += targetMet ? "<i class='bi bi-check-circle-fill me-2' style='color:inherit'></i>Achieved" : "<i class='bi bi-x-circle-fill me-2' style='color:inherit'></i>Not Achieved";
                 tableresult += "</span>";
             }
             tableresult += "</td>";
@@ -486,11 +494,13 @@ function dataindikatorunit() {
         beforeSend: function () {
             showDataLoading('Menyiapkan indikator unit', 'Memuat indikator, periode penilaian, dan capaian pengukuran.');
 
-            $("#indikatorunit-periode").prop("disabled", true);
+            $("#indikatorunit-periode, #indikatorunit-department").prop("disabled", true);
             if ($.fn.DataTable.isDataTable("#dataindikatorunit_table")) {
                 $("#dataindikatorunit_table").DataTable().destroy();
             }
             $("#resultdataindikatorunit").empty();
+            $("#overallpencapaian").empty();
+            $("#indikator-status-scope").text("0 indikator");
         },
         success: function (response) {
             if (response.responseCode !== "00") {
@@ -528,10 +538,24 @@ function dataindikatorunit() {
             }
 
             const selectedPeriod = $("#indikatorunit-periode").val();
+            $("#indikator-status-scope").text("");
             if (selectedPeriod) {
                 result = result.filter(item => String(item.periode_id) === selectedPeriod);
             }
+            const selectedDepartment = $("#indikatorunit-department").val();
+            if (selectedDepartment) {
+                result = result.filter(item => String(item.department_id) === selectedDepartment);
+            }
 
+            const approvedIndicators = result.filter(item => String(item.statusidindikatorunit) === "1");
+            totalIndikator = approvedIndicators.length;
+            approvedIndicators.forEach(function (item) {
+                const values = Array.from({ length: 12 }, (_, index) => item["nilai" + String(index + 1).padStart(2, "0")])
+                    .filter(value => value != null && value !== "" && !isNaN(value)).map(Number);
+                if (values.length) totalAvg += values.reduce((sum, value) => sum + value, 0) / values.length;
+            });
+            result = result.filter(item => indikatorApprovalStatus === "" || String(item.statusidindikatorunit) === indikatorApprovalStatus);
+            $("#indikator-status-scope").text(result.length + " indikator");
             for (var i in result) {
                 const avatar        = appAvatarUrl(result[i].pic_avatar_file);
                 const avatarDefault = appAvatarUrl();
@@ -554,30 +578,7 @@ function dataindikatorunit() {
                 const avg = Number((nilaiValid.reduce((a, b) => a + b, 0) / (nilaiValid.length || 1)).toFixed(2));
                 const badgeAvg = avg >= Number(result[i].target) ? "badge-light-success" : "badge-light-danger";
 
-                if(nilaiValid.length > 0){
-                    totalAvg += nilaiValid.reduce((a,b) => a+b,0) / nilaiValid.length;
-                }
 
-                totalIndikator++;
-
-                const overallAvg = totalIndikator ? (totalAvg / totalIndikator) : 0;
-                const progressColor = overallAvg >= 80 ? "success" : overallAvg >= 60 ? "warning" : "danger";
-
-                $("#overallpencapaian").html(`
-                    <span class="fs-7 text-gray-700 fw-bolder pe-4 ps-1">Achievement:</span>
-                    <div class="progress w-200px h-25px bg-light-${progressColor}">
-                        <div class="progress-bar bg-${progressColor} fw-bold fs-7"
-                            role="progressbar"
-                            style="width:${overallAvg.toFixed(2)}%"
-                            aria-valuenow="${overallAvg.toFixed(2)}"
-                            aria-valuemin="0"
-                            aria-valuemax="100">
-                            ${overallAvg.toFixed(2)}%
-                        </div>
-                    </div>
-
-                    <span class="badge badge-light-${progressColor} ms-3">${totalIndikator} Indicator</span>
-                `);
                 
 
                 let btnaction      = "";
@@ -676,10 +677,23 @@ function dataindikatorunit() {
             }
 
             $("#resultdataindikatorunit").html(tableResult);
+            const overallAvg = totalIndikator ? totalAvg / totalIndikator : 0;
+            const palette = overallAvg >= 80 ? "teal" : overallAvg >= 60 ? "yellow" : "red";
+            $("#overallpencapaian").html(`
+                <span class="fs-7 text-gray-700 fw-bolder pe-4 ps-1">Achievement:</span>
+                <div class="progress w-200px h-25px" style="background:var(--app-status-${palette}-bg)">
+                    <div class="progress-bar fw-bold fs-7" role="progressbar"
+                         style="background:var(--app-status-${palette}-text);width:${Math.max(0, Math.min(100, overallAvg))}%"
+                         aria-valuenow="${overallAvg.toFixed(2)}" aria-valuemin="0" aria-valuemax="100">
+                        ${overallAvg.toFixed(2)}%
+                    </div>
+                </div>
+                <span class="badge ms-3" style="background:var(--app-status-${palette}-bg);color:var(--app-status-${palette}-text)">${totalIndikator} Indicator</span>
+            `);
             initDataTable("#dataindikatorunit_table","#searchtable",10);
         },
         complete: function () {
-            $("#indikatorunit-periode").prop("disabled", false);
+            $("#indikatorunit-periode, #indikatorunit-department").prop("disabled", false);
         },
         error: function () {
             Swal.fire({

@@ -44,6 +44,7 @@ class Indikatorunit extends BaseController{
         }
 
         $data['canCreateIndikatorUnit'] = false;
+        $data['departmentOptions'] = $resultdatamasterdepartment;
         $data['masterdatadepartment'] = '';
         foreach ($resultdatamasterdepartment as $row) {
             if ((string) $row->managerid === (string) session()->get('userid')) $data['canCreateIndikatorUnit'] = true;
@@ -242,7 +243,7 @@ class Indikatorunit extends BaseController{
         $referenceid = (string) request()->getGet('reference_id');
         $bulan = (string) request()->getGet('bulan');
 
-        if (!$this->md->indicatorReadable($referenceid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+        if (!$this->md->indicatorReadable($referenceid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'), true)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 

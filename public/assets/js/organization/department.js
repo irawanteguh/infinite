@@ -58,15 +58,11 @@ function datamasterdepartment() {
         type      : "POST",
         dataType  : "JSON",
         beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+            showDataLoading('Menyiapkan departemen', 'Memuat daftar departemen dan anggota organisasi.');
 
+            if ($.fn.DataTable.isDataTable("#datamasterdepartment_table")) {
+                $("#datamasterdepartment_table").DataTable().destroy();
+            }
             $("#resultdatamasterdepartment").empty();
         },
         success: function (response) {
@@ -100,6 +96,9 @@ function datamasterdepartment() {
 
                 btnaction += "<a href='javascript:void(0);' class='dropdown-item btn btn-sm "+(result[i].active === '1' ? 'text-danger' : 'text-success')+"' "+getvariabel+" data-active='"+result[i].active+"' onclick='updateActivation($(this));'><i class='bi "+(result[i].active === '1' ? 'bi-x-circle text-danger' : 'bi-check-circle text-success')+" me-4'></i>"+(result[i].active === '1' ? 'Deactivate' : 'Activate')+"</a>";
                 btnaction += "<a class='dropdown-item btn btn-sm text-primary' data-bs-toggle='modal' data-bs-target='#modal_edit_masterdepartment' "+getvariabel+" onclick='getdata($(this));'><i class='bi bi-pencil text-primary me-4'></i>Edit</a>";
+                if (String(result[i].active) === "1") {
+                    btnaction += "<button type='button' class='dropdown-item text-primary' data-bs-toggle='modal' data-bs-target='#modal_add_department_member' data-department-id='" + encodeURIComponent(result[i].department_id) + "'><i class='bi bi-person-plus me-4' aria-hidden='true'></i>Tambah anggota</button>";
+                }
 
                 tableResult += "<tr>";
                     tableResult += "<td class='text-start ps-4'>"+(parseInt(i) + 1)+"</td>";
@@ -157,7 +156,7 @@ function datamasterdepartment() {
                     tableResult += "<td class='text-end'>";
                         tableResult += "<div class='btn-group'>";
                             tableResult += "<button type='button' class='btn btn-light-primary dropdown-toggle btn-sm' data-bs-toggle='dropdown'>Actions</button>";
-                            tableResult += "<div class='dropdown-menu'>";
+                            tableResult += "<div class='dropdown-menu dropdown-menu-end'>";
                                 tableResult += btnaction;
                             tableResult += "</div>";
                         tableResult += "</div>";
@@ -176,12 +175,73 @@ function datamasterdepartment() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }
+
+$(document).on("show.bs.modal", "#modal_add_department_member", function (event) {
+    const form = $(this).find("form");
+    const departmentId = $(event.relatedTarget).attr("data-department-id");
+    const user = form.find("[name='user_id']");
+    const button = form.find("[type='submit']");
+    const status = form.find("[role='status']");
+    const previous = form.data("candidateRequest");
+    if (previous) previous.abort();
+
+    form.find("[name='department_id']").val(departmentId);
+    user.empty().append(new Option("Pilih pengguna", "")).prop("disabled", true).trigger("change");
+    button.prop("disabled", true);
+    status.text("Memuat pengguna yang tersedia…");
+
+    const request = $.getJSON(form.attr("data-candidates-url"), { department_id: departmentId });
+    form.data("candidateRequest", request);
+    request.done(function (response) {
+        const members = Array.isArray(response.members) ? response.members : [];
+        members.forEach(member => user.append(new Option(member.name, member.user_id)));
+        user.prop("disabled", members.length === 0).trigger("change");
+        status.text(members.length ? "" : "Tidak ada pengguna yang dapat ditambahkan.");
+    }).fail(function (_xhr, state) {
+        if (state !== "abort") status.text("Daftar pengguna gagal dimuat.");
+    });
+});
+
+$(document).on("change", "#department-member-user", function () {
+    $(this.form).find("[type='submit']").prop("disabled", !this.value);
+});
+
+$(document).on("hide.bs.modal", "#modal_add_department_member", function (event) {
+    if ($(this).find("form").data("savingMember")) event.preventDefault();
+});
+
+$(document).on("submit", "#department-member-form", function (event) {
+    event.preventDefault();
+    const form = $(this);
+    const button = form.find("[type='submit']");
+    if (button.prop("disabled")) return;
+
+    const status = form.find("[role='status']");
+    const user = form.find("[name='user_id']");
+    const data = form.serialize();
+    form.data("savingMember", true);
+    button.prop("disabled", true);
+    user.prop("disabled", true);
+    status.text("Menyimpan anggota…");
+
+    $.ajax({ url: this.action, method: "POST", data, dataType: "json" })
+        .done(function () {
+            window.location.reload();
+        })
+        .fail(function (xhr) {
+            const response = xhr.responseJSON || {};
+            if (response.csrf_hash) {
+                form.find("#department-member-csrf").val(response.csrf_hash);
+            }
+            status.text(response.message || "Anggota gagal disimpan. Coba lagi.");
+            user.prop("disabled", false);
+            button.prop("disabled", false);
+            form.removeData("savingMember");
+        });
+});
 
 $(document).on("submit", "#formeditmasterdepartment", function (e) {
 	e.preventDefault();
@@ -195,21 +255,14 @@ $(document).on("submit", "#formeditmasterdepartment", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            Swal.fire({
-                title: 'Processing',
-                html : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen: () => Swal.showLoading()
-            });
+            showDataLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {
                 Swal.fire({
                     title            : "<h1 class='font-weight-bold'>For Your Information</h1>",
                     html             : "<b>"+response.responseDesc+"</b>",
-                    icon             : data.responseHead,
+                    icon             : response.responseHead,
                     confirmButtonText: 'Please Try Again',
                     customClass      : {confirmButton: 'btn btn-danger'},
                     timerProgressBar : true,
@@ -231,9 +284,6 @@ $(document).on("submit", "#formeditmasterdepartment", function (e) {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
 	});
     return false;
@@ -251,14 +301,7 @@ $(document).on("submit", "#formaddmasterdepartment", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            Swal.fire({
-                title: 'Processing',
-                html : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen: () => Swal.showLoading()
-            });
+            showDataLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {

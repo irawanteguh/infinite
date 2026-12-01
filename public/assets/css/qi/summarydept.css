@@ -1,0 +1,24 @@
+@import url("summary.css");
+
+#summary-overdue-detail-modal .summary-overdue-date-grid .summary-overdue-date {
+    justify-content: center;
+    gap: 5px;
+    min-height: 38px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+#summary-overdue-detail-modal .summary-overdue-date-grid i {
+    margin-right: 0 !important;
+}
+
+#summary-overdue-detail-modal .summary-overdue-period-grid .summary-overdue-date > span {
+    min-width: 0;
+}
+
+#kt_toolbar_container .summary-department-picker .select2-container,
+#kt_toolbar_container .summary-department-picker select {
+    width: 360px !important;
+    max-width: calc(100vw - 170px);
+    flex-shrink: 0;
+}

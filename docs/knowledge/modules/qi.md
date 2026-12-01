@@ -1,5 +1,17 @@
 # QI — indikator dan laporan mutu
 
+Rumus Achievement, aturan denominator nol, perbandingan target, dan contoh Status Capaian detail Indikator Unit tersedia pada [referensi perhitungan](../business-rules.md#achievement-dan-status-capaian-pada-detail-indikator-unit).
+
+Tabel Detail indikator per departemen pada Summary dan Summary Departemen memakai kolom Periode terisi untuk jumlah penilaian terhadap jumlah periode yang diharapkan. Progress memakai merah soft saat capaian belum memenuhi target dan teal saat target terpenuhi. Penentuan warna mengikuti arah target serta progress terhadap target pada baris yang sama.
+
+Summary Departemen menyembunyikan Kepatuhan ketepatan waktu unit. Tren bulanan memakai satu seri per indikator unit dengan Jan–Des dan null untuk bulan tanpa penilaian. Peringkat mengurutkan seluruh indikator unit menurut persentase penilaian yang memenuhi target, dengan enam indikator per halaman dan navigasi nomor halaman, Sebelumnya, serta Berikutnya bertema teal. Pilihan unit/periode mengembalikan peringkat ke halaman pertama. Status pengisian penilaian indikator memuat semua indikator dan seluruh periode sesuai frekuensi, termasuk indikator yang sudah lengkap. Badge status tabel menghitung hanya periode yang sudah memasuki waktu penilaian dan belum diisi. Klik badge untuk membuka seluruh periode. Modal memakai tanggal dan ikon ringkas dengan legenda status serta tooltip tanggal lengkap. Periode terisi memakai checklist teal, belum diisi merah soft, dan periode mendatang kuning soft. Periode terisi berarti numerator dan denominator tersedia. Waktu pengisian dimulai pada tanggal terkait untuk Harian atau awal bulan pelaporan untuk frekuensi lain, memakai Asia/Jakarta. Agregat tetap memakai seluruh unit dalam organisasi untuk perbandingan. Filter detail Semua/Tercapai/Tidak tercapai mengikuti progress capaian terhadap target yang ditampilkan pada baris. Indikator tanpa capaian ditampilkan pada Semua.
+
+Halaman `qi/summarydept` memakai tampilan Summary dengan pilihan Departemen pada toolbar. Daftar pilihan memuat departemen utama, keanggotaan tambahan pada `dt01_gen_department_member`, dan departemen yang dikepalai pengguna aktif dalam group/organisasi sesi. Departemen harus aktif. Setiap request memvalidasi pilihan terhadap penugasan akun. Ringkasan, tren, ketepatan waktu, keterlambatan, dan Compare hanya mengambil unit terpilih. Pengguna tanpa departemen valid mendapat data kosong. Katalog modul memakai entri tersendiri Summary Departemen dan grant mengikuti pengaturan akses modul existing.
+
+Summary, detail per departemen, agregat, tren, keterlambatan, perbandingan periode, dan laporan memakai pengajuan dengan `active=1` serta `status_id=1` (Approve), dengan master indikator aktif. Pengajuan Submitted, Decline, dan nonaktif dikeluarkan dari perhitungan. Perubahan status pengajuan ikut mengubah revisi visibilitas PDF tersimpan.
+
+Halaman Indikator Unit menyediakan pemilih Departemen pada kartu filter bersama status persetujuan, dengan pilihan Semua departemen dan unit yang dapat diakses sebagai kepala unit, PIC, atau anggota tambahan aktif dalam organisasi yang sama. Anggota tambahan aktif dapat membaca serta mengisi penilaian unitnya selama jadwal pengisian mengizinkan. Aksi pengelolaan pengajuan dan PIC mengikuti penugasan kepala unit/PIC. Filter Semua, Pending, Approve, dan Decline mengikuti status persetujuan, dengan Approve sebagai pilihan awal. Jumlah hasil mengikuti periode, departemen, dan status terpilih. Ringkasan Achievement dan jumlah Indicator selalu memakai indikator Approve pada periode serta departemen terpilih. Jika tidak ada indikator Approve, ringkasan menampilkan nol. Warna Achievement memakai palet status bersama.
+
 Banner Master Indikator mengikuti posisi kiri atas dengan pembungkus `app-banner-heading`. Header tabel mengikuti variabel palet kartu tabel bersama.
 
 | Alur | Titik masuk |
@@ -101,7 +113,7 @@ Kartu Summary memakai standar padding bersama: header, body, dan footer tabel se
 
 Filter jenis indikator Summary dan panel agregat dibentuk dari seluruh master jenis indikator aktif, diurutkan berdasarkan nama seperti Master Indikator. Jenis tanpa penilaian tetap tersedia dengan tabel kosong.
 
-Kartu Filter departemen berada sebelum tabel detail Summary. Select2 memuat departemen aktif sesuai group dan organisasi. Pilihan menyaring tabel detail berdasarkan department_id secara langsung, bekerja bersama pencarian teks, dan bertahan saat periode dimuat ulang. Pilihan Semua departemen menghapus filter unit.
+Tabel detail Summary memakai pencarian teks untuk mencari indikator atau departemen.
 
 Tombol hapus pilihan pada filter departemen mengikuti standar Select2 kartu filter: rata kanan kontrol dengan inset 10 px dan posisi vertikal di tengah.
 

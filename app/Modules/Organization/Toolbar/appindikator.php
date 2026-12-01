@@ -1,7 +1,8 @@
-<div class="d-flex align-items-center overflow-auto pt-3 pt-md-0">
-	<div class="d-flex align-items-center">
-		<span class="fs-7 fw-bolder text-gray-700 pe-4 text-nowrap">Period :</span>
-		<select data-control="select2" data-placeholder="Please select" class="form-select form-select-sm form-select-solid select2-hidden-accessible" data-hide-search="true" name="selectperiode" id="selectperiode">
+<link rel="stylesheet" href="<?= base_url('assets/css/ur/toolbar.css?v=' . filemtime(FCPATH . 'assets/css/ur/toolbar.css')) ?>">
+<div class="ur-toolbar">
+	<div class="ur-toolbar-period">
+		<label for="selectperiode"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Periode</span></label>
+		<select data-control="select2" class="form-select form-select-sm form-select-solid" data-hide-search="true" name="selectperiode" id="selectperiode">
 			<?php echo $periode;?>
 		</select>
 	</div>

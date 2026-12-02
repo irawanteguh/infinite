@@ -7,6 +7,8 @@ use Modules\Pe\Models\DashboardModel;
 
 class Dashboard extends BaseController
 {
+    protected $premPromOnly = false;
+
     public function index()
     {
         if (!session()->get('loggedin')) return redirect()->to(site_url('/'));
@@ -19,7 +21,7 @@ class Dashboard extends BaseController
         try {
             if ($group === '' || $org === '') throw new \InvalidArgumentException('Sesi organisasi tidak tersedia. Silakan login kembali.');
             $model = new DashboardModel();
-            $instruments = $model->instruments($group, $org);
+            $instruments = array_values(array_filter($model->instruments($group, $org), fn($item) => $this->premPromOnly ? in_array($item['type'], ['PREM', 'PROM'], true) : $item['type'] === 'SKM'));
             foreach ($filters as $key => $default) {
                 $value = request()->getGet($key);
                 if ($value !== null) {
@@ -49,7 +51,7 @@ class Dashboard extends BaseController
             response()->setStatusCode(503);
         }
         return view('template/dashboard-light-aside', [
-            'contents' => view('Modules\Pe\Views\v_dashboard', compact('filters', 'instruments', 'data', 'error')),
+            'contents' => view('Modules\Pe\Views\v_dashboard', compact('filters', 'instruments', 'data', 'error') + ['premPromOnly' => $this->premPromOnly]),
         ]);
     }
     public function annualreport()

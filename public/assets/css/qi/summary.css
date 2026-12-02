@@ -153,3 +153,12 @@ body #kt_content .app-table-card.department-detail .department-detail-heading .a
     .quality-summary .summary-metric { padding: 16px; }
     body #kt_content .app-table-card.department-detail > .department-detail-heading { padding-bottom: 16px !important; }
 }
+
+body #kt_content .quality-summary .summary-ranking li>div:first-child>span,
+body #kt_content .quality-summary .summary-ranking li>div:first-child>strong {
+    color:#234a54!important;
+    font-size:12px!important;
+    font-weight:600;
+    line-height:1.6;
+}
+.quality-summary .summary-ranking li>small {display:block;margin-top:6px;font-weight:400}

@@ -17,6 +17,72 @@
         } else questionSelect.addEventListener('change', syncQuestion);
         syncQuestion();
     }
+
+    const domainTable = document.getElementById('pe-domain-table');
+    if (domainTable) {
+        const rows = Array.from(domainTable.tBodies[0].rows).filter(row => row.cells.length === 6);
+        const controls = document.createElement('section');
+        controls.className = 'prem-card app-filter-card mb-6';
+        controls.setAttribute('aria-labelledby', 'pe-domain-filter-title');
+        controls.innerHTML = '<div class="app-filter-heading"><h2 id="pe-domain-filter-title">Filter penilaian domain PROM</h2><p>Pilih instrumen untuk melihat penilaian domain sesuai periode dan layanan aktif.</p></div><div id="pe-domain-filter" class="app-filter-fields"><div><label for="pe-domain-instrument" class="form-label">Instrumen PROM</label><select id="pe-domain-instrument" class="form-select"></select></div></div>';
+        const panel = domainTable.parentElement;
+        panel.id = 'pe-domain-panel';
+        panel.setAttribute('role', 'tabpanel');
+        domainTable.closest('.pe-insight-row').before(controls);
+        const select = controls.querySelector('select');
+        const names = [...new Set(rows.filter(row => row.cells[1].textContent.trim() === 'PROM').map(row => row.cells[0].querySelector('small').textContent))];
+        names.forEach(name => select.add(new Option(name, name)));
+        let type = 'PROM';
+        const empty = document.createElement('tr');
+        const emptyCell = document.createElement('td');
+        emptyCell.colSpan = 6;
+        emptyCell.className = 'text-center';
+        emptyCell.innerHTML = dataTableEmptyState();
+        empty.append(emptyCell);
+        domainTable.tBodies[0].append(empty);
+        const sync = () => {
+            let count = 0;
+            rows.forEach(row => {
+                const visible = row.cells[1].textContent.trim() === type && (type === 'PREM' || row.cells[0].querySelector('small').textContent === select.value);
+                row.classList.toggle('d-none', !visible);
+                if (visible) count++;
+            });
+            Array.from(domainTable.rows).forEach(row => {
+                if (row.cells.length !== 6) return;
+                [1, 2, 3, 4].forEach(index => row.cells[index].classList.toggle('d-none', index === 1 || (type === 'PREM' ? index !== 2 : index === 2)));
+            });
+            empty.cells[0].colSpan = type === 'PROM' ? 4 : 3;
+            domainTable.tHead.rows[0].cells[5].textContent = type === 'PROM' ? 'Perubahan' : 'Jumlah pengisian';
+            empty.classList.toggle('d-none', count > 0);
+            panel.setAttribute('aria-labelledby', type === 'PREM' ? 'pe-domain-prem' : 'pe-domain-prom');
+            controls.querySelector('#pe-domain-filter').classList.toggle('d-none', type !== 'PROM');
+        };
+        const tabs = Array.from(controls.querySelectorAll('[role="tab"]'));
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => {
+                type = tab.textContent;
+                tabs.forEach(button => {
+                    button.classList.toggle('active', button === tab);
+                    button.setAttribute('aria-selected', String(button === tab));
+                    button.tabIndex = button === tab ? 0 : -1;
+                });
+                sync();
+            });
+            tab.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index];
+                next.click();
+                next.focus();
+            });
+        });
+        domainTable.querySelector('colgroup')?.remove();
+        domainTable.tBodies[0].querySelectorAll('tr').forEach(row => {
+            if (row !== empty && row.cells.length !== 6) row.remove();
+        });
+        jQuery(select).select2({width: '100%'}).on('change', sync);
+        sync();
+    }
     const source = document.getElementById('pe-chart-data');
     if (!source) return;
     const data = JSON.parse(source.textContent);

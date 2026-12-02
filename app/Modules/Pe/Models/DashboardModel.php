@@ -83,12 +83,12 @@ class DashboardModel extends Model
             $instrumentStats[$id]['monthlyCounts'][$responseMonth][$row['phase']]++;
             if ($row['average'] !== null) {
                 $instrumentStats[$id]['scores'][$row['phase']][] = $row['average'];
-                $instrumentStats[$id]['monthlyScores'][$responseMonth][$row['phase']][] = $row['average'];
+                if ($row['type'] === 'PREM') $instrumentStats[$id]['monthlyScores'][$responseMonth][$row['phase']][] = $row['average'];
             }
             $counts[$row['phase']]++;
             $services[isset($services[$row['service_type']]) ? $row['service_type'] : 'OTHER']++;
             $monthly[substr($row['submitted_at'], 0, 7)][$row['phase']]++;
-            if ($row['average'] !== null) {
+            if ($row['type'] === 'PREM' && $row['average'] !== null) {
                 $monthlyScores[substr($row['submitted_at'], 0, 7)][$row['phase']][] = $row['average'];
             }
             if ($row['type'] === 'PREM' && $row['average'] !== null) $premScores[] = $row['average'];
@@ -99,17 +99,50 @@ class DashboardModel extends Model
         }
         unset($row);
         // Match the PREM KPI: each completed response has equal weight.
-        $monthlyAverages = array_map(static fn($phases) => array_map([self::class, 'mean'], $phases), $monthlyScores);
         $pairs = [];
+        $pairedResponseIds = [];
         foreach ($cohorts as $cohort) {
             if (empty($cohort['T0']) || empty($cohort['T1'])) continue;
             // One comparison per MR, instrument and service: latest PRE, then first subsequent POST.
             $pre = end($cohort['T0']);
             foreach ($cohort['T1'] as $post) {
                 if ($post['submitted_at'] < $pre['submitted_at']) continue;
-                $pairs[] = ['pre' => $pre['average'], 'post' => $post['average'], 'instrument_id' => $pre['instrument_id']];
+                $pairedResponseIds[$pre['response_id']] = true;
+                $pairedResponseIds[$post['response_id']] = true;
+                $pairs[] = ['pre' => $pre['average'], 'post' => $post['average'], 'instrument_id' => $pre['instrument_id'], 'pre_id' => $pre['response_id'], 'post_id' => $post['response_id']];
                 break;
             }
+        }
+        foreach (array_keys($pairedResponseIds) as $responseId) {
+            $response = $responses[$responseId];
+            $responseMonth = substr($response['submitted_at'], 0, 7);
+            $monthlyScores[$responseMonth][$response['phase']][] = $response['average'];
+            $instrumentStats[$response['instrument_id']]['monthlyScores'][$responseMonth][$response['phase']][] = $response['average'];
+        }
+        $monthlyAverages = array_map(static fn($phases) => array_map([self::class, 'mean'], $phases), $monthlyScores);
+        $promExclusions = [];
+        $promExclusionDetails = [];
+        foreach ($responses as $responseId => $response) {
+            if ($response['type'] !== 'PROM' || isset($pairedResponseIds[$responseId])) continue;
+            $mr = trim((string) $response['medical_record_number']);
+            $key = $response['instrument_id'] . '/' . $response['service_type'] . '/' . $response['medical_record_number'];
+            $cohort = $cohorts[$key] ?? [];
+            $reason = $mr === '' ? 'Nomor rekam medis kosong'
+                : ($response['average'] === null ? 'Tidak memiliki skor'
+                : (empty($cohort['T0']) ? 'PRE belum tersedia'
+                : (empty($cohort['T1']) ? 'POST belum tersedia' : 'Tidak terpilih sebagai pasangan kronologis')));
+            $promExclusionDetails[] = [
+                'instrument' => $response['instrument_name'], 'mr' => $mr,
+                'pre' => $response['phase'] === 'T0' ? $response['average'] : null,
+                'post' => $response['phase'] === 'T1' ? $response['average'] : null,
+                'reason' => $reason,
+            ];
+            $summaryKey = $response['instrument_id'] . '/' . $response['phase'] . '/' . $reason;
+            if (!isset($promExclusions[$summaryKey])) $promExclusions[$summaryKey] = [
+                'instrument' => $response['instrument_name'], 'phase' => $response['phase'],
+                'reason' => $reason, 'count' => 0,
+            ];
+            $promExclusions[$summaryKey]['count']++;
         }
         foreach ($instrumentStats as $id => &$item) {
             $item['averages'] = array_map([self::class, 'mean'], $item['scores']);
@@ -133,12 +166,13 @@ class DashboardModel extends Model
             if (!isset($domains[$key])) $domains[$key] = [
                 'name' => $detail['domain_name'], 'instrument' => $response['instrument_name'],
                 'instrument_id' => $response['instrument_id'],
-                'responseIds' => [],
+                'responseIds' => [], 'responseScores' => [],
                 'type' => $response['type'], 'scores' => ['PREM' => [], 'T0' => [], 'T1' => []],
             ];
             $score = (int) $detail['score'];
             $domains[$key]['scores'][$phase][] = $score;
             $domains[$key]['responseIds'][$detail['response_id']] = true;
+            $domains[$key]['responseScores'][$detail['response_id']][] = $score;
             if ($phase !== 'PREM') {
                 $instrumentId = $response['instrument_id'];
                 $answerOptions = \Modules\Pe\Config\SkmQuestionnaire::options($detail);
@@ -193,7 +227,14 @@ class DashboardModel extends Model
         foreach ($domains as &$domain) {
             $domain['averages'] = array_map([self::class, 'mean'], $domain['scores']);
             $domain['submissionCount'] = count($domain['responseIds']);
-            unset($domain['scores'], $domain['responseIds']);
+            $changes = [];
+            foreach ($pairs as $pair) {
+                $preScores = $domain['responseScores'][$pair['pre_id']] ?? [];
+                $postScores = $domain['responseScores'][$pair['post_id']] ?? [];
+                if ($preScores && $postScores) $changes[] = self::mean($postScores) - self::mean($preScores);
+            }
+            $domain['delta'] = self::mean($changes);
+            unset($domain['scores'], $domain['responseIds'], $domain['responseScores']);
         }
         unset($domain);
         $positive = $distribution[4] + $distribution[5];
@@ -206,6 +247,8 @@ class DashboardModel extends Model
             'total' => count($responses), 'counts' => $counts, 'services' => $services,
             'premAverage' => self::mean($premScores), 'positive' => $answerCount ? $positive / $answerCount * 100 : null,
             'answerCount' => $answerCount, 'distribution' => $distribution, 'monthly' => $monthly, 'monthlyAverages' => $monthlyAverages,
+            'promExclusions' => array_values($promExclusions),
+            'promExclusionDetails' => $promExclusionDetails,
             'pairs' => count($pairs), 'preAverage' => self::mean(array_column($pairs, 'pre')),
             'postAverage' => self::mean(array_column($pairs, 'post')), 'delta' => $delta,
             'improved' => $improved, 'improvedPercent' => $pairs ? $improved / count($pairs) * 100 : null,

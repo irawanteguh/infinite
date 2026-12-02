@@ -185,6 +185,7 @@ body{font-family:dejavusans;font-size:9pt;color:#243b53;line-height:1.55}h1{font
 <h3>2.1 Tren nilai dan jumlah pengisian</h3>
 <div class="legend"><span style="color:#087e82">PREM</span> &nbsp; | &nbsp; <span style="color:#527fbc">PROM PRE / T0</span> &nbsp; | &nbsp; <span style="color:#cb8b37">PROM POST / T1</span></div>
 <?= $chart($data['monthlyAverages']) ?>
+<p class="small muted">Nilai bulanan PROM hanya memakai pasangan PRE–POST valid sesuai nomor rekam medis, instrumen, layanan, dan urutan waktu dalam tahun laporan. Tiap tahap mengikuti bulan pengisiannya. Jumlah pengisian mencakup seluruh respons, termasuk eksklusi.</p>
 <table class="data fs-8 gy-2"><thead><tr><th>Bulan</th><th>n PREM</th><th>Nilai PREM</th><th>n T0</th><th>Nilai T0</th><th>n T1</th><th>Nilai T1</th></tr></thead><tbody><?php foreach ($data['monthly'] as $month=>$counts): ?><tr><td><?= $months[(int)substr($month,5,2)-1] ?></td><?php foreach ($phases as $phase=>$label): ?><td><?= $counts[$phase] ?></td><td><?= $n($data['monthlyAverages'][$month][$phase]) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table>
 <p class="small muted">n adalah jumlah pengisian. Nilai adalah rerata dari rerata jawaban tiap respons yang memiliki skor. Tanda - berarti belum ada nilai; garis terputus pada bulan kosong.</p>
 <div class="break"></div><h3>2.2 Analisis perubahan nilai bulanan</h3>
@@ -341,6 +342,9 @@ body{font-family:dejavusans;font-size:9pt;color:#243b53;line-height:1.55}h1{font
 <?php foreach ($domainGroups as $group): if ($group['type'] !== 'PREM' || !$group['domains']) continue; $lowestDomain = $group['domains'][0]; ?>
 <p><b><?= $e($group['name']) ?>:</b> domain dengan rerata terendah adalah <b><?= $e($lowestDomain['name']) ?></b> (<?= $n($lowestDomain['averages']['PREM']) ?> / 5; <?= $n($lowestDomain['submissionCount'],0) ?> pengisian). Domain ini dapat menjadi titik awal telaah pertanyaan dan proses pelayanan; skor relatif rendah belum membuktikan penyebab tertentu.</p>
 <?php endforeach; else: ?><p>Belum ada nilai PREM untuk menyimpulkan pengalaman pelayanan atau menentukan domain yang perlu ditinjau.</p><?php endif; ?>
+<section class="prem-card pe-panel"><h2>Eksklusi analisis perubahan PROM</h2><p>Pengisian berikut tidak masuk perubahan PRE–POST pada periode terpilih.</p><table class="table"><thead><tr><th>Instrumen</th><th>Tahap</th><th>Alasan</th><th>Jumlah pengisian</th></tr></thead><tbody>
+<?php foreach ($data['promExclusions'] as $item): ?><tr><td><?= esc($item['instrument']) ?></td><td><?= esc($item['phase']) ?></td><td><?= esc($item['reason']) ?></td><td><?= (int) $item['count'] ?></td></tr><?php endforeach; ?>
+<?php if (!$data['promExclusions']): ?><tr><td colspan="4">Tidak ada pengisian yang dieksklusi.</td></tr><?php endif; ?></tbody></table></section>
 <h4>6.1.3 PROM - perubahan skor selama perawatan</h4>
 <?php if ($data['pairs']): ?>
 <p>Dari <b><?= $n($data['pairs'],0) ?> pasangan T0-T1</b>, rerata PRE adalah <?= $n($data['preAverage']) ?> dan POST <?= $n($data['postAverage']) ?>, dengan rerata perubahan <b><?= $data['delta'] > 0 ? '+' : '' ?><?= $n($data['delta']) ?> poin</b>. Skor POST lebih tinggi pada <b><?= $n($data['improved'],0) ?> pasangan (<?= $n($data['improvedPercent'],1) ?>%)</b>, tetap pada <?= $n($data['unchanged'],0) ?> pasangan (<?= $n($data['unchanged']/$data['pairs']*100,1) ?>%), dan lebih rendah pada <?= $n($data['declined'],0) ?> pasangan (<?= $n($data['declined']/$data['pairs']*100,1) ?>%).</p>

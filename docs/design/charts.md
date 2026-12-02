@@ -20,3 +20,11 @@ Word cloud Testing Page memakai kata dan frekuensi dummy yang tetap. Grafik lain
 Garis grid horizontal ApexCharts memakai ketebalan 1.5px dan warna #C5D8D9 melalui CSS tema bersama agar terlihat jelas.
 
 [Konfigurasi grafik contoh](../../public/assets/js/developer/testingpage.js) · [Tampilan peringkat](../../public/assets/css/developer/testingpage.css) · [CSS word cloud bersama](../../public/assets/css/root/word-cloud.css)
+
+## Progress bar
+
+Label utama berada di kiri atas bar dengan font-weight 600 (bold), nilai berada di kanan atas dengan ketebalan yang sama, font-weight 600. Label dan nilai memakai warna teks yang sama #234A54, font yang sama, ukuran 12 px, serta line-height 1.6 seperti contoh distribusi SKM. Jangan memakai ketebalan bawaan strong yang berbeda. Bar memenuhi lebar area dan memakai tinggi 8 px dengan sudut membulat. Deskripsi atau jumlah jawaban berada di bawah bar dengan font-weight 400. Terapkan pola ini pada seluruh progress bar penilaian, distribusi, dan peringkat. Pertahankan rumus, satuan, serta warna sesuai makna data. Gunakan skala yang jelas dan atribut aksesibilitas progressbar.
+
+Dashboard SKM dan PREM/PROM memakai pola ini melalui kelas pe-domain-progress-heading dan pe-progress-description. Contoh peringkat tersedia pada Developer Testing Page.
+
+Pola tipografi label dan nilai yang sama juga diterapkan pada peringkat Summary QI, profil responden serta sentimen PE, dan peringkat Testing Page. Deskripsi tetap memakai weight 400.

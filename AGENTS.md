@@ -160,6 +160,7 @@ CSS	public/assets/css/developer/faq.css
 - Pertahankan stabilitas lebar halaman dan tabel; cegah overflow halaman.
 - Hindari inisialisasi DataTables berulang; gunakan server-side processing untuk dataset besar jika diperlukan.
 13.4 Grafik & Dashboard
+- Progress bar mengikuti [referensi progress bar](docs/design/charts.md#progress-bar): label utama di atas kiri dan nilai di atas kanan memakai ketebalan sama (600), ukuran 12 px, line-height 1.6; deskripsi normal (400) di bawah bar.
 - Ikuti docs/design/charts.md dan gunakan library grafik existing.
 - Grafik bulanan selalu menampilkan 12 bulan Jan–Des; bulan tanpa data menggunakan null.
 - Pertahankan definisi metrik, periode, dan rumus indikator.

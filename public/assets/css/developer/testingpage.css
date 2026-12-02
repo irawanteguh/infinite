@@ -196,3 +196,15 @@
 #testing-page .testing-banner::after {
     display: none;
 }
+
+#testing-contributors .testing-contributor-name,
+#testing-contributors .testing-contributor-value {font-weight:600;font-size:12px;line-height:1.6}
+#testing-contributors .testing-contributor-share {display:block;font-weight:400}
+
+body #kt_content #testing-contributors .testing-contributor-name,
+body #kt_content #testing-contributors .testing-contributor-value {
+    color:#234a54!important;
+    font-size:12px!important;
+    font-weight:600;
+    line-height:1.6;
+}

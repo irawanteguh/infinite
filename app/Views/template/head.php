@@ -57,10 +57,11 @@
 
 
     if ($segment1 !== '' && $segment1 !== 'root' && $segment2 !== '') {
-        $cssFile = FCPATH . 'assets/css/' . $segment1 . '/' . $segment2 . '.css';
+        $cssPage = ($segment1 === 'pe' && $segment2 === 'dashboardpremprom') ? 'dashboard' : $segment2;
+        $cssFile = FCPATH . 'assets/css/' . $segment1 . '/' . $cssPage . '.css';
         if (file_exists($cssFile)) {
             echo PHP_EOL . '<!-- Load CSS Files Folder ' . $segment1 . '/' . $segment2 . ' -->' . PHP_EOL;
-            echo "\t\t<link rel='stylesheet' type='text/css' href='" . base_url('assets/css/' . $segment1 . '/' . $segment2 . '.css?v=' . time()) . "'>" . PHP_EOL;
+            echo "\t\t<link rel='stylesheet' type='text/css' href='" . base_url('assets/css/' . $segment1 . '/' . $cssPage . '.css?v=' . time()) . "'>" . PHP_EOL;
         }
     }
 

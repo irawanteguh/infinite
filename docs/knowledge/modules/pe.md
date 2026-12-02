@@ -16,3 +16,23 @@ Kolom No. HP opsional tersedia pada tahap Data Responden SKM. Nilainya disimpan 
 `SkmReportModel::report()` membentuk cohort dari tanggal submit SKM. PREM terkait mengikuti tanggal dan jenis layanan SKM. Tingkat kelengkapan adalah jumlah SKM unik yang memiliki PREM terkait dibagi jumlah SKM dalam cohort, dengan hasil null bila cohort kosong. Ringkasan skor memproses SKM skala 4 dan PREM skala 5 melalui `summarize()`.
 
 UI dan PDF ada di [Views](../../../app/Modules/Pe/Views/), dengan [aset PE](../../../public/assets/js/pe/). Penerapan migrasi dan instrumen aktif tiap tenant serta submit publik aktual belum diverifikasi.
+
+Penilaian per domain pada dashboard memiliki tab PREM dan PROM serta pilihan instrumen untuk menyaring tabel domain PROM.
+
+Dashboard dan laporan tahunan menampilkan eksklusi perubahan PROM per instrumen, tahap, dan alasan. Hanya pasangan PRE–POST sesuai nomor rekam medis, instrumen, layanan, dan urutan waktu masuk analisis perubahan.
+
+Tab domain PROM memilih instrumen pertama secara otomatis. Kolom Perubahan menampilkan rerata selisih skor domain POST–PRE pada pasangan valid yang sama dengan analisis perubahan PROM.
+
+Dashboard PREM/PROM tersedia di pe/dashboardpremprom dengan filter, analisis berpasangan, eksklusi, dan laporan tahunan. pe/dashboard menampilkan SKM dan analisis masukan gabungan SKM/PREM. Kedua halaman mengikuti izin Dashboard PE yang sama.
+
+Penilaian domain PREM ditampilkan sebagai kartu progress bar di kiri distribusi PREM. Panjang bar adalah rerata skor domain dibagi 5. Tabel domain berikutnya khusus PROM.
+
+Kartu domain PREM, distribusi PREM, dan area pengalaman tampil dalam tiga kolom desktop. Area pengalaman memakai progress bar rerata skor dibagi 5, disertai jumlah jawaban dan persentase positif.
+
+Tabel eksklusi dashboard menampilkan setiap pengisian dengan MR, nilai PRE atau POST, serta alasan eksklusi. Laporan tahunan mempertahankan ringkasan agregat tanpa MR.
+
+Tren nilai bulanan PROM global dan per instrumen hanya menghitung respons yang terpilih sebagai pasangan valid. PRE dan POST mengikuti bulan pengisian masing-masing. Bulan tanpa nilai menggunakan null; statistik jumlah pengisian tetap mencakup eksklusi.
+
+Kartu ringkasan nilai PREM/PROM di sebelah perubahan kondisi menampilkan rerata PRE dan POST pasangan PROM valid sesuai filter aktif.
+
+Select instrumen domain PROM berada pada kartu filter tersendiri di atas kartu penilaian domain PROM.

@@ -145,7 +145,7 @@ final class HelpGuides
             'module' => 'Pe',
             'description' => 'Survei SKM, PREM, PROM, dashboard, dan laporan. Pada tambah/edit instrumen PROM, pilih minimal satu layanan. Pasien memilih dari layanan yang diaktifkan; satu layanan terpilih otomatis.',
             'route' => 'pe/dashboard',
-            'steps' => ['Siapkan instrumen dan pertanyaan melalui Master Kuesioner.', 'Buka formulir survei yang sesuai dan lengkapi jawaban.', 'Tinjau dashboard serta laporan tahunan atau SKM pada periode yang dipilih.'],
+            'steps' => ['Siapkan instrumen dan pertanyaan melalui Master Kuesioner.', 'Buka formulir survei yang sesuai dan lengkapi jawaban. Isi nomor rekam medis pasien sebelum melanjutkan ke kuesioner PROM. Pada SKM, kolom No. HP di bagian Data Responden boleh dikosongkan.', 'Tinjau dashboard serta laporan tahunan atau SKM pada periode yang dipilih.'],
             'filters' => 'Rentang tanggal, layanan, dan instrumen sesuai laporan.',
             'question' => 'Mengapa PREM terkait belum masuk laporan SKM?',
             'answer' => 'Periksa keterkaitan dengan SKM dan tanggal pengisian pada periode laporan.',

@@ -77,7 +77,8 @@ class Skm extends Prem
         )));
         db_connect()->table('dt01_pe_skm_response_hd')->where('response_id', $source['response_id'])
             ->where('active', '1')
-            ->where('group_id', $context['group_id'])->where('org_id', $context['org_id'])->update($updates);
+            ->where('group_id', $context['group_id'])->where('org_id', $context['org_id'])
+            ->update($updates + ['respondent_phone' => $context['respondent_phone']]);
         db_connect()->table('dt01_pe_prem_response_hd')->where('skm_response_id', $source['response_id'])
             ->where('active', '1')
             ->where('group_id', $context['group_id'])->where('org_id', $context['org_id'])->update($updates);

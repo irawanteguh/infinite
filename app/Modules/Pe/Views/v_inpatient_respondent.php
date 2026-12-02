@@ -3,6 +3,12 @@
     <label for="prem-respondent-name" class="form-label">Nama Responden (optional)</label>
     <input id="prem-respondent-name" name="respondent_name" type="text" class="form-control form-control-solid" maxlength="200" autocomplete="name" value="<?= esc($context['respondent_name'] ?? '', 'attr') ?>" placeholder="Masukkan nama responden">
 </div>
+<?php if (!empty($showRespondentPhone)): ?>
+    <div class="mb-7">
+        <label for="skm-respondent-phone" class="form-label">No. HP (opsional)</label>
+        <input id="skm-respondent-phone" name="respondent_phone" type="tel" class="form-control form-control-solid" maxlength="30" autocomplete="tel" value="<?= esc($context['respondent_phone'] ?? '', 'attr') ?>">
+    </div>
+<?php endif; ?>
 <?php foreach ($definitions as $field => $definition): ?>
     <?php if ($field === 'ward_class' && \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '') === 'IGD') continue; ?>
     <?php if ($field === 'ward_class' && \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '') === 'RJ'): ?>

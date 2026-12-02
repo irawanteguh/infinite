@@ -19,6 +19,15 @@ class PromModel extends PremModel
         return $builder->groupBy(['i.instrument_id', 'i.name', 'i.respondent', 'i.measurement'])->orderBy('i.name')->get()->getResultArray();
     }
 
+    public function validateVisit($serviceType, $medicalRecordNumber): array
+    {
+        $visit = parent::validateVisit($serviceType, $medicalRecordNumber);
+        if ($visit['medical_record_number'] === '') {
+            throw new \InvalidArgumentException('Nomor rekam medis wajib diisi.');
+        }
+        return $visit;
+    }
+
     protected function responseMetadata(array $context): array
     {
         $phase = $context['measurement_phase'] ?? '';

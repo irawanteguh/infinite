@@ -87,7 +87,8 @@ class Prem extends BaseController
             throw new \InvalidArgumentException('Sesi pengisian tidak valid. Silakan buka ulang tautan kuesioner.');
         }
         $context = $tokens[$token];
-        if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])) {
+        if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
+            || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
             return $this->visitPage($instrument, $token, $context);
         }
         return view('template/dashboard-light-blank', [
@@ -132,6 +133,9 @@ class Prem extends BaseController
             $instrument = $model->resolveInstrument($context['instrument_id'], $tenant['group_id'], $tenant['org_id']);
             if (!$instrument) throw new \InvalidArgumentException('Kuesioner sudah tidak aktif.');
             $visit = $model->validateVisit($context['fixed_service_type'] ?? request()->getPost('service_type'), request()->getPost('medical_record_number'));
+            if ($this->surveyType === 'SKM') {
+                $visit['respondent_phone'] = $model->validateRespondentPhone(request()->getPost('respondent_phone'));
+            }
             if (($instrument['type'] ?? '') === 'PROM' && !in_array($visit['service_type'], explode(',', $instrument['prom_services'] ?? 'IGD,RJ,RI'), true)) {
                 throw new \InvalidArgumentException('Jenis layanan tidak tersedia untuk instrumen PROM ini.');
             }
@@ -164,6 +168,9 @@ class Prem extends BaseController
         foreach (array_merge(['service_type', 'medical_record_number'], \Modules\Pe\Config\InpatientRespondent::FIELDS) as $field) {
             $value = request()->getPost($field);
             if (is_string($value)) $context[$field] = $value;
+        }
+        if ($this->surveyType === 'SKM' && is_string($phone = request()->getPost('respondent_phone'))) {
+            $context['respondent_phone'] = $phone;
         }
         if ($instrument && is_string($token)) return $this->visitPage($instrument, $token, $context, $error);
         return view('template/dashboard-light-blank', ['contents' => view('Modules\Pe\Views\v_visit', [

@@ -2,15 +2,35 @@
 
 namespace Modules\Pe\Controllers;
 
-use App\Controllers\BaseController;
+use CodeIgniter\Controller;
 use Modules\Pe\Models\PremModel;
 
-class Prem extends BaseController
+class Prem extends Controller
 {
     protected $modelClass = PremModel::class;
     protected $formTokenKey = 'prem_form_tokens';
     protected $surveyPath = 'pe/prem';
     protected $surveyType = 'PREM';
+    // Public forms use opaque, server-side contexts independently of login sessions.
+    protected function formTokens(?string $namespace = null): array
+    {
+        $namespace = $namespace ?? $this->formTokenKey;
+        $token = request()->getPost('submission_token') ?? request()->getGet('form');
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) return [];
+        $context = cache()->get($namespace . '_' . $token);
+        return is_array($context) ? [$token => $context] : [];
+    }
+
+    protected function saveFormTokens(array $tokens, ?string $namespace = null): void
+    {
+        $namespace = $namespace ?? $this->formTokenKey;
+        foreach ($tokens as $token => $context) {
+            if (!cache()->save($namespace . '_' . $token, $context, 86400)) {
+                throw new \RuntimeException('Public form context could not be saved.');
+            }
+        }
+    }
+
     public function index()
     {
         $instrument = null;
@@ -67,7 +87,7 @@ class Prem extends BaseController
     }
     protected function formPage(array $instrument, array $questions, ?string $phase = null)
     {
-        $tokens = session()->get($this->formTokenKey) ?? [];
+        $tokens = $this->formTokens();
         $token = request()->getGet('form');
         if ($token === null) {
             $token = bin2hex(random_bytes(32));
@@ -76,7 +96,7 @@ class Prem extends BaseController
             if ($fixedService !== null) $context['fixed_service_type'] = $fixedService;
             if ($phase !== null) $context['measurement_phase'] = $phase;
             $tokens[$token] = $context;
-            session()->set($this->formTokenKey, array_slice($tokens, -10, null, true));
+            $this->saveFormTokens($tokens);
             return $this->visitPage($instrument, $token, $context);
         }
         if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token) || !isset($tokens[$token])
@@ -84,7 +104,7 @@ class Prem extends BaseController
             || ($tokens[$token]['measurement_phase'] ?? null) !== $phase
             || ($tokens[$token]['group_id'] ?? '') !== $instrument['group_id']
             || ($tokens[$token]['org_id'] ?? '') !== $instrument['org_id']) {
-            throw new \InvalidArgumentException('Sesi pengisian tidak valid. Silakan buka ulang tautan kuesioner.');
+            throw new \InvalidArgumentException('Tautan pengisian tidak valid. Silakan buka ulang tautan kuesioner.');
         }
         $context = $tokens[$token];
         if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
@@ -118,10 +138,10 @@ class Prem extends BaseController
         $context = [];
         try {
             service('security')->verify(request());
-            $tokens = session()->get($this->formTokenKey) ?? [];
+            $tokens = $this->formTokens();
             if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)
                 || !isset($tokens[$token]) || !is_array($tokens[$token])) {
-                throw new \InvalidArgumentException('Sesi pengisian berakhir. Silakan buka ulang tautan kuesioner.');
+                throw new \InvalidArgumentException('Tautan pengisian berakhir. Silakan buka ulang tautan kuesioner.');
             }
             $context = $tokens[$token];
             $tenant = $this->publicScope();
@@ -149,7 +169,7 @@ class Prem extends BaseController
                 $visit += \Modules\Pe\Config\InpatientRespondent::validate($respondent, \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ');
             }
             $tokens[$token] = array_merge($context, $visit);
-            session()->set($this->formTokenKey, $tokens);
+            $this->saveFormTokens($tokens);
             $query = $tenant + ['instrument_id' => $instrument['instrument_id'], 'form' => $token];
             if (isset($context['measurement_phase'])) $query['phase'] = $context['measurement_phase'];
             $path = $this->surveyPath;
@@ -158,7 +178,7 @@ class Prem extends BaseController
             $error = $e->getMessage();
             response()->setStatusCode(422);
         } catch (\CodeIgniter\Security\Exceptions\SecurityException $e) {
-            $error = 'Sesi keamanan berakhir. Silakan buka ulang tautan kuesioner.';
+            $error = 'Token keamanan berakhir. Silakan buka ulang tautan kuesioner.';
             response()->setStatusCode(403);
         } catch (\Throwable $e) {
             log_message('error', 'PE visit: {message}', ['message' => $e->getMessage()]);
@@ -190,10 +210,10 @@ class Prem extends BaseController
             $token = request()->getPost('submission_token');
             $revision = request()->getPost('revision');
             $tenant = $this->publicScope();
-            $tokens = session()->get($this->formTokenKey) ?? [];
+            $tokens = $this->formTokens();
             if (!is_string($id) || !is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)
                 || !isset($tokens[$token]) || (is_array($tokens[$token]) ? $tokens[$token]['instrument_id'] : $tokens[$token]) !== $id) {
-                throw new \InvalidArgumentException('Sesi pengisian tidak valid. Silakan muat ulang halaman.');
+                throw new \InvalidArgumentException('Tautan pengisian tidak valid. Silakan muat ulang halaman.');
             }
             $model = new $this->modelClass();
             if (!$model->responsesReady()) throw new \RuntimeException('PE response tables are not ready.');
@@ -218,7 +238,7 @@ class Prem extends BaseController
         } catch (\InvalidArgumentException $e) {
             return response()->setStatusCode(422)->setJSON(['success' => false, 'message' => $e->getMessage(), 'csrfHash' => csrf_hash()]);
         } catch (\CodeIgniter\Security\Exceptions\SecurityException $e) {
-            return response()->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Sesi keamanan berakhir. Silakan muat ulang halaman.', 'csrfHash' => csrf_hash()]);
+            return response()->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Token keamanan berakhir. Silakan muat ulang halaman.', 'csrfHash' => csrf_hash()]);
         } catch (\Throwable $e) {
             log_message('error', 'PREM response could not be saved: {message}', ['message' => $e->getMessage()]);
             return response()->setStatusCode(500)->setJSON(['success' => false, 'message' => 'Jawaban belum berhasil dikirim. Silakan coba kembali.', 'csrfHash' => csrf_hash()]);

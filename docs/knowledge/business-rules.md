@@ -22,7 +22,7 @@ Achievement ditampilkan dengan dua angka desimal. Pemeriksaan target memakai nil
 
 | Kondisi | Achieved |
 | --- | --- |
-| Target = 0 | Achievement mencapai minimal 100% |
+| Target = 0 | Tetap mengikuti operator master L (≤) atau H (≥) |
 | Target bukan 0 dan arah target `L` | Achievement ≤ target |
 | Target bukan 0 dan arah target selain `L` pada implementasi detail saat ini | Achievement ≥ target |
 
@@ -41,7 +41,7 @@ Jika isian lengkap dan syarat Achieved tidak terpenuhi, status menjadi **Not Ach
 
 ### Cakupan dan perbedaan implementasi
 
-Cabang target nol pada Summary masih menghitung pemenuhan target ketika numerator = 0 dan denominator > 0. Progress terhadap target nol di tabel detail Summary juga masih memakai capaian = 0 sebagai terpenuhi. Perilaku tersebut berbeda dari aturan detail Indikator Unit di atas dan perlu keputusan penyelarasan sebelum diubah. Sumber terkait berada di [SummaryModel](../../app/Modules/Qi/Models/SummaryModel.php) dan [JavaScript Summary](../../public/assets/js/qi/summary.js).
+Summary mengikuti operator master termasuk target nol; arah kosong atau selain L/H tidak dianggap memenuhi maupun masuk denominator evaluasi target.
 
 ## Referensi aturan lainnya
 
@@ -65,3 +65,11 @@ Target indikator, instrumen aktif, mapping kode yang terpasang, dan hasil hitung
 Kepatuhan ketepatan waktu unit memakai waktu submit pertama (first_submitted_at), dengan toleransi sampai akhir hari berikutnya setelah akhir periode dalam zona Asia/Jakarta. Input tanggal 27 pada tanggal 28 masih tepat waktu; mulai tanggal 29 terlambat. Untuk Bulanan/Triwulanan/Semester/Tahunan, batas mengikuti deadline_day pengaturan organisasi pada bulan setelah bulan akhir periode. Jika tidak dibatasi pada pengaturan, periode nonharian dikecualikan dari evaluasi ketepatan waktu. Periode dinilai setelah toleransi berakhir. Persentase = tepat waktu / (tepat waktu + terlambat) × 100%. Data lama tanpa timestamp dan periode yang masih dibuka dikecualikan; frekuensi tidak valid ditampilkan terpisah. Edit tidak mengganti waktu submit pertama. Izin khusus pengisian mengikuti aturan organisasi yang ada dan tidak mengubah klasifikasi historis ketepatan waktu ini.
 
 Pada kepatuhan waktu unit, periode belum diisi yang sudah melewati batas waktu langsung dihitung sebagai terlambat. Pengisian setelah tenggat tetap terlambat, sehingga perpindahan dari belum diisi ke terisi tidak memperbaiki status ketepatan waktunya.
+
+## Status capaian pada daftar Indikator Unit
+
+Pada tabel qi/indikatorunit, warna rerata capaian mengikuti target_capaian master: L berarti rerata ≤ target, H berarti rerata ≥ target, termasuk target nol. Perbandingan memakai angka sebelum pembulatan tampilan. Memenuhi memakai teal, tidak memenuhi merah; tanpa penilaian atau arah target valid memakai badge perhatian. Aturan ini menggantikan pembandingan ≥ untuk semua arah pada daftar; detail dan Summary mengikuti referensi bersama operator target QI di bawah.
+
+## Referensi bersama operator target QI
+
+Acuan tercapai adalah target_capaian master: L → ≤ dan H → ≥. Berlaku pada daftar/detail Indikator Unit, Summary/Departemen, perbandingan, serta laporan PDF. Bandingkan capaian sebelum pembulatan, termasuk target nol: 0,82% terhadap ≤ 0% tidak tercapai; 0% terhadap ≤ 0% tercapai. Rumus capaian numerator/denominator tetap terpisah dari evaluasi target. Tanpa nilai, tampilkan belum dinilai. Jika operator kosong, tampilkan badge perhatian “Operator target belum ditentukan”; nilai lain seperti R tidak diasumsikan L/H dan diinformasikan belum didukung. Jangan memberi status tercapai/tidak tercapai pada operator yang belum valid. Summary mengecualikannya dari denominator evaluasi target.

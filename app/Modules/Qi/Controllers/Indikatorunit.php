@@ -47,7 +47,7 @@ class Indikatorunit extends BaseController{
         $data['departmentOptions'] = $resultdatamasterdepartment;
         $data['masterdatadepartment'] = '';
         foreach ($resultdatamasterdepartment as $row) {
-            if ((string) $row->managerid === (string) session()->get('userid')) $data['canCreateIndikatorUnit'] = true;
+            if ($this->md->canCreateForDepartment($row->department_id, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) $data['canCreateIndikatorUnit'] = true;
             $data['masterdatadepartment'] .= '<option value="' . $row->department_id . '">' . $row->department . '</option>';
         }
 
@@ -71,7 +71,7 @@ class Indikatorunit extends BaseController{
         $indikatorid  = request()->getPost("modal_add_pengajuanindikatorunit_indikatorid");
         $departmentid = request()->getPost("modal_add_pengajuanindikatorunit_departmentid");
 
-        if (!is_string($departmentid) || !$this->md->departmentManagedBy($departmentid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
+        if (!is_string($departmentid) || !$this->md->canCreateForDepartment($departmentid, session()->get('groupid'), session()->get('orgid'), session()->get('userid'))) {
             return response()->setStatusCode(403)->setJSON(['responseCode'=>'01','responseHead'=>'error','responseDesc'=>'Anda tidak memiliki hak mengelola indikator atau departemen tujuan.']);
         }
 

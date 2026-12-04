@@ -17,9 +17,11 @@ $measurementTextParts = static function ($value, int $limit): array {
     $parts[] = $text;
     return $parts;
 };
-$isMet = static function ($row): bool {
+$isMet = static function ($row): ?bool {
     if ($row->rata_pencapaian === null || $row->target === null || $row->target === '') return false;
-    return ($row->target_capaian ?? '') === 'L'
+    $direction = strtoupper(trim((string) ($row->target_capaian ?? '')));
+    if (!in_array($direction, ['L', 'H'], true)) return null;
+    return $direction === 'L'
         ? (float) $row->rata_pencapaian <= (float) $row->target
         : (float) $row->rata_pencapaian >= (float) $row->target;
 };
@@ -153,7 +155,7 @@ table.measurements th,table.measurements td{font-size:9pt}
 <table class="data fs-8 gy-2"><thead><tr><th>No.</th><th>Kategori / Unit</th><th>Indikator dan analisis</th><th>Target</th><th>Rerata capaian</th><th>Data</th><th>Status</th><th>Numerator / denominator</th></tr></thead><tbody>
 <?php if (!$indicators): ?><tr><td colspan="8">Belum ada indikator aktif pada periode ini.</td></tr><?php endif; ?>
 <?php foreach ($indicators as $index => $row): $hasScore = $row->rata_pencapaian !== null && $row->rata_pencapaian !== ''; $met = $hasScore && $isMet($row); ?>
-<tr><td><?= $index + 1 ?></td><td><?= $esc($row->kategori) ?><br><span class="muted"><?= $esc($row->department) ?></span></td><td><b><?= $esc($row->indikator_code) ?></b><br><?= $esc($row->indikator) ?><div class="small muted" style="margin-top:4px"><b>Analisis:</b> <?php if (!$hasScore): ?>Belum ada capaian. Unit perlu melengkapi pengukuran dan memvalidasi sumber data.<?php elseif ($met): ?>Rerata memenuhi target. Pertahankan proses dan verifikasi konsistensi pencatatan selama <?= (int) $row->jumlah_bulan ?> bulan terukur.<?php else: ?>Rerata belum memenuhi target. Telaah penyebab bersama unit dan tetapkan uji perbaikan terukur melalui PDSA.<?php endif; ?><?= (int) $row->jumlah_bulan < 12 ? ' Data belum lengkap untuk 12 bulan sehingga interpretasi tahunan bersifat sementara.' : '' ?></div></td><td><?= $esc($row->target) ?> <?= $esc(trim((string) $row->satuan)) ?><br><span class="muted"><?= ($row->target_capaian ?? '') === 'L' ? 'Maksimal' : 'Minimal' ?></span></td><td><?= $hasScore ? $fmt($row->rata_pencapaian) . '%' : 'Belum dinilai' ?></td><td><?= (int) $row->jumlah_bulan ?>/12 bulan<br><?= (int) $row->jumlah_penilaian ?> rekaman</td><td><?= !$hasScore ? 'Belum ada data' : ($met ? 'Memenuhi' : 'Perlu perbaikan') ?></td><td><?= $fmt($row->total_numerator ?? 0, 0) ?> / <?= $fmt($row->total_denumerator ?? 0, 0) ?></td></tr>
+<tr><td><?= $index + 1 ?></td><td><?= $esc($row->kategori) ?><br><span class="muted"><?= $esc($row->department) ?></span></td><td><b><?= $esc($row->indikator_code) ?></b><br><?= $esc($row->indikator) ?><div class="small muted" style="margin-top:4px"><b>Analisis:</b> <?php if (!$hasScore): ?>Belum ada capaian. Unit perlu melengkapi pengukuran dan memvalidasi sumber data.<?php elseif ($met === null): ?>Operator target belum ditentukan atau belum didukung.<?php elseif ($met): ?>Rerata memenuhi target. Pertahankan proses dan verifikasi konsistensi pencatatan selama <?= (int) $row->jumlah_bulan ?> bulan terukur.<?php else: ?>Rerata belum memenuhi target. Telaah penyebab bersama unit dan tetapkan uji perbaikan terukur melalui PDSA.<?php endif; ?><?= (int) $row->jumlah_bulan < 12 ? ' Data belum lengkap untuk 12 bulan sehingga interpretasi tahunan bersifat sementara.' : '' ?></div></td><td><?= ($row->target_capaian ?? '') === 'L' ? '≤ ' : (($row->target_capaian ?? '') === 'H' ? '≥ ' : '') ?><?= $esc($row->target) ?> <?= $esc(trim((string) $row->satuan)) ?><br><span class="muted"><?= ($row->target_capaian ?? '') === 'L' ? 'Maksimal' : (($row->target_capaian ?? '') === 'H' ? 'Minimal' : 'Operator target belum ditentukan atau belum didukung') ?></span></td><td><?= $hasScore ? $fmt($row->rata_pencapaian) . '%' : 'Belum dinilai' ?></td><td><?= (int) $row->jumlah_bulan ?>/12 bulan<br><?= (int) $row->jumlah_penilaian ?> rekaman</td><td><?= !$hasScore ? 'Belum ada data' : ($met === null ? 'Operator target belum ditentukan atau belum didukung' : ($met ? 'Memenuhi' : 'Perlu perbaikan')) ?></td><td><?= $fmt($row->total_numerator ?? 0, 0) ?> / <?= $fmt($row->total_denumerator ?? 0, 0) ?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
 
@@ -163,10 +165,10 @@ table.measurements th,table.measurements td{font-size:9pt}
 <p class="small muted">Sumbu vertikal menunjukkan rerata persentase capaian semua indikator yang memiliki data pada bulan tersebut. Area yang kosong berarti tidak ada data pengukuran untuk bulan itu.</p>
 <?php if ($measurements): ?><pagebreak orientation="L" />
 <h3>Rincian pengukuran per bulan</h3>
-<table class="data measurements fs-8 gy-2" autosize="1"><thead><tr><th width="5%">Bulan</th><th width="9%">Unit</th><th width="15%">Indikator</th><th width="11%">Numerator</th><th width="11%">Denominator</th><th width="7%">Capaian</th><th width="27%">Analisis / kendala</th><th width="15%">Rencana tindak lanjut</th></tr></thead><tbody>
+<table class="data measurements fs-8 gy-2" autosize="1"><thead><tr><th width="5%">Periode</th><th width="9%">Unit</th><th width="15%">Indikator</th><th width="11%">Numerator</th><th width="11%">Denominator</th><th width="7%">Capaian</th><th width="27%">Analisis / kendala</th><th width="15%">Rencana tindak lanjut</th></tr></thead><tbody>
 <?php foreach ($measurements as $measurement):
     $cells = [
-        $monthNames[(int) $measurement->bulan] ?? $measurement->bulan,
+        strlen((string) ($measurement->period_key ?? '')) > 2 ? $measurement->period_key : ($monthNames[(int) $measurement->bulan] ?? $measurement->bulan),
         $measurement->department,
         $measurement->indikator_code . ' · ' . $measurement->indikator,
         $fmt($measurement->numerator ?? 0, 0),
@@ -190,7 +192,7 @@ table.measurements th,table.measurements td{font-size:9pt}
 <?php foreach ($indicators as $index => $row): $values = $indicatorTrend[$row->transaksi_id] ?? []; ?>
 <div style="border:1px solid #dbe5ed;border-radius:5px;padding:7px 10px;margin:8px 0;page-break-inside:avoid">
     <h3 style="margin-top:3px"><?= $index + 1 ?>. <?= $esc($row->indikator_code) ?> · <?= $esc($row->indikator) ?></h3>
-    <div class="small muted"><?= $esc($row->department) ?> · Rerata tahunan <?= $row->rata_pencapaian === null ? 'belum ada data' : $fmt($row->rata_pencapaian) . '%' ?> · Target <?= $esc($row->target) ?><?= ($row->target_capaian ?? '') === 'L' ? ' maksimal' : ' minimal' ?></div>
+    <div class="small muted"><?= $esc($row->department) ?> · Rerata tahunan <?= $row->rata_pencapaian === null ? 'belum ada data' : $fmt($row->rata_pencapaian) . '%' ?> · Target <?= ($row->target_capaian ?? '') === 'L' ? '≤ ' : (($row->target_capaian ?? '') === 'H' ? '≥ ' : '') ?><?= $esc($row->target) ?><?= ($row->target_capaian ?? '') === 'L' ? ' maksimal' : ' minimal' ?></div>
     <?= $areaChart($values, ['#3978d4','#18a58b','#8a62c7','#e28a36','#d65067'][$index % 5]) ?>
 </div>
 <?php endforeach; ?>
@@ -199,7 +201,7 @@ table.measurements th,table.measurements td{font-size:9pt}
 <?php if (!$priorityIndicators): ?><div class="narrative"><?= $scoredCount ? 'Seluruh indikator yang memiliki data telah memenuhi target.' : 'Analisis prioritas belum dapat dibuat karena belum ada capaian terukur.' ?></div><?php else: ?>
 <p><?= count($priorityIndicators) ?> indikator terukur belum memenuhi target dan menjadi fokus tindak lanjut. Urutan berikut dimulai dari nilai rerata terendah; indikator dengan data bulan yang lebih sedikit perlu divalidasi sebelum penetapan intervensi.</p>
 <table class="data fs-8 gy-2"><thead><tr><th>Indikator / Unit</th><th>Capaian dibanding target</th><th>Analisis dan fokus tindak lanjut</th></tr></thead><tbody>
-<?php foreach (array_slice($priorityIndicators, 0, 8) as $row): ?><tr><td><b><?= $esc($row->indikator_code) ?></b> · <?= $esc($row->indikator) ?><br><?= $esc($row->department) ?></td><td><?= $fmt($row->rata_pencapaian) ?>% · target <?= $esc($row->target) ?><?= ($row->target_capaian ?? '') === 'L' ? ' maks.' : ' min.' ?></td><td>Evaluasi variasi capaian per bulan dan validasi numerator/denominator. Telusuri penyebab bersama unit pemilik, tetapkan intervensi PDSA yang terukur, lalu pantau perubahan capaian.</td></tr><?php endforeach; ?>
+<?php foreach (array_slice($priorityIndicators, 0, 8) as $row): ?><tr><td><b><?= $esc($row->indikator_code) ?></b> · <?= $esc($row->indikator) ?><br><?= $esc($row->department) ?></td><td><?= $fmt($row->rata_pencapaian) ?>% · target <?= ($row->target_capaian ?? '') === 'L' ? '≤ ' : (($row->target_capaian ?? '') === 'H' ? '≥ ' : '') ?><?= $esc($row->target) ?><?= ($row->target_capaian ?? '') === 'L' ? ' maks.' : ' min.' ?></td><td>Evaluasi variasi capaian per bulan dan validasi numerator/denominator. Telusuri penyebab bersama unit pemilik, tetapkan intervensi PDSA yang terukur, lalu pantau perubahan capaian.</td></tr><?php endforeach; ?>
 </tbody></table><?php endif; ?>
 
 <div class="page-break"></div>

@@ -11,11 +11,11 @@ class SummaryreportModel extends Model
     public function indicatorVisibilityRevision($group,$org,$period): string
     {
         $rows=$this->db->table('dt01_qi_indikator_hd h')
-            ->select('h.transaksi_id, h.indikator_id, h.active, h.status_id, i.active AS master_active')->distinct()
+            ->select('h.transaksi_id, h.indikator_id, h.active, h.status_id, i.active AS master_active, i.frekuensi_id')->distinct()
             ->join('dt01_qi_indikator_ms i','i.indikator_id=h.indikator_id AND i.group_id=h.group_id AND i.org_id=h.org_id','left')
             ->where('h.group_id',$group)->where('h.org_id',$org)->where('h.periode_id',$period)
             ->where('h.active','1')->orderBy('h.indikator_id')->get()->getResultArray();
-        return hash('sha256',serialize($rows));
+        return hash('sha256', 'frequency-source-v2' . serialize($rows));
     }
 
     public function periodeHeader($groupId, $orgId, $periodeId): ?object
@@ -46,12 +46,13 @@ class SummaryreportModel extends Model
 
     public function summaryRowsByPeriode($groupId, $orgId, $periodeId)
     {
+        $source = (new SummaryModel($this->db))->assessmentSource($groupId, $orgId, true);
         $sql = "SELECT a.transaksi_id, d.department, i.indikator_code, i.indikator,
             COALESCE(j.jenis, 'Lainnya') AS jenis,
             CASE WHEN LOWER(COALESCE(j.jenis, '')) LIKE '%nasional%' THEN 'Nasional Mutu' ELSE 'Departemen' END AS kategori,
             a.target, i.target_capaian, CONCAT(COALESCE(s.satuan, ''), ' ', COALESCE(s.keterangan, '')) AS satuan,
             COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN it.bulan END) AS jumlah_bulan,
-            COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.bulan) END) AS jumlah_penilaian,
+            COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.period_key) END) AS jumlah_penilaian,
             SUM(COALESCE(it.numerator, 0)) AS total_numerator, SUM(COALESCE(it.denumerator, 0)) AS total_denumerator,
             ROUND(AVG(CASE WHEN it.bulan IS NULL THEN NULL WHEN COALESCE(it.numerator,0)=0 AND COALESCE(it.denumerator,0)=0 THEN 100 WHEN COALESCE(it.denumerator,0)=0 THEN 0 ELSE LEAST(100, (it.numerator/it.denumerator)*100) END), 2) AS rata_pencapaian
             FROM dt01_qi_indikator_hd a
@@ -60,7 +61,7 @@ class SummaryreportModel extends Model
             INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
             LEFT JOIN dt01_qi_jenis_indikator_ms j ON j.jenis_indikator_id=i.jenis_indikator_id
             LEFT JOIN dt01_qi_satuan_ms s ON s.satuan_id=i.satuan_id
-            LEFT JOIN dt01_qi_indikator_it it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.bulan IS NOT NULL AND it.active='1'
+            LEFT JOIN {$source} it ON it.referensi_id=a.transaksi_id AND it.group_id=a.group_id AND it.org_id=a.org_id AND it.bulan IS NOT NULL AND it.active='1'
             WHERE a.active='1' AND a.status_id='1' AND a.group_id=? AND a.org_id=?
             GROUP BY a.transaksi_id, d.department, i.indikator_code, i.indikator, j.jenis, a.target, i.target_capaian, s.satuan, s.keterangan
             ORDER BY kategori, d.department, i.indikator_code, i.indikator";
@@ -69,10 +70,11 @@ class SummaryreportModel extends Model
 
     public function monthlyTrendByPeriode($groupId, $orgId, $periodeId)
     {
+        $source = (new SummaryModel($this->db))->assessmentSource($groupId, $orgId, true);
         $sql = "SELECT it.bulan,
             ROUND(AVG(CASE WHEN COALESCE(it.numerator,0)=0 AND COALESCE(it.denumerator,0)=0 THEN 100 WHEN COALESCE(it.denumerator,0)=0 THEN 0 ELSE LEAST(100, (it.numerator/it.denumerator)*100) END),2) AS rata_pencapaian,
-            COUNT(DISTINCT CONCAT(a.transaksi_id,'-',it.bulan)) AS jumlah_penilaian
-            FROM dt01_qi_indikator_it it
+            COUNT(DISTINCT CONCAT(a.transaksi_id,'-',it.period_key)) AS jumlah_penilaian
+            FROM {$source} it
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1' AND a.status_id='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
             INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
@@ -83,10 +85,11 @@ class SummaryreportModel extends Model
 
     public function monthlyTrendByIndicator($groupId, $orgId, $periodeId)
     {
+        $source = (new SummaryModel($this->db))->assessmentSource($groupId, $orgId, true);
         $sql = "SELECT a.transaksi_id, it.bulan,
             ROUND(AVG(CASE WHEN COALESCE(it.numerator,0)=0 AND COALESCE(it.denumerator,0)=0 THEN 100 WHEN COALESCE(it.denumerator,0)=0 THEN 0 ELSE LEAST(100, (it.numerator/it.denumerator)*100) END),2) AS rata_pencapaian,
             COUNT(*) AS jumlah_penilaian
-            FROM dt01_qi_indikator_it it
+            FROM {$source} it
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1' AND a.status_id='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
             INNER JOIN dt01_qi_indikator_ms i ON i.indikator_id=a.indikator_id AND i.group_id=a.group_id AND i.org_id=a.org_id AND i.active='1'
@@ -166,9 +169,10 @@ class SummaryreportModel extends Model
 
     public function measurementDetails($groupId, $orgId, $periodeId)
     {
-        $sql = "SELECT d.department, i.indikator_code, i.indikator, it.bulan, it.numerator, it.denumerator, it.reason, it.rtl,
+        $source = (new SummaryModel($this->db))->assessmentSource($groupId, $orgId, true);
+        $sql = "SELECT d.department, i.indikator_code, i.indikator, it.bulan, it.period_key, it.numerator, it.denumerator, it.reason, it.rtl,
             CASE WHEN COALESCE(it.numerator,0)=0 AND COALESCE(it.denumerator,0)=0 THEN 100 WHEN COALESCE(it.denumerator,0)=0 THEN 0 ELSE ROUND(LEAST(100, (it.numerator/it.denumerator)*100),2) END AS capaian
-            FROM dt01_qi_indikator_it it
+            FROM {$source} it
             INNER JOIN dt01_qi_indikator_hd a ON a.transaksi_id=it.referensi_id AND a.group_id=it.group_id AND a.org_id=it.org_id AND a.active='1' AND a.status_id='1'
             INNER JOIN dt01_qi_periode_mutu p ON p.periode_id=a.periode_id AND p.active='1' AND p.periode_id=?
             LEFT JOIN dt01_gen_department_ms d ON d.department_id=a.department_id

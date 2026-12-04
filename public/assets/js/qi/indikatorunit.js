@@ -1,4 +1,21 @@
-﻿let   indikatorUnitData = [];
+function indikatorTargetPrefix(direction) {
+    direction = String(direction || "").trim().toUpperCase();
+    return direction === "L" ? "≤ " : direction === "H" ? "≥ " : "";
+}
+
+function indikatorListTargetMet(value, target, direction) {
+    if (value === null || value === undefined || value === ""
+        || target === null || target === undefined || String(target).trim() === "") return null;
+    const score = Number(value);
+    const limit = Number(target);
+    if (!Number.isFinite(score) || !Number.isFinite(limit)) return null;
+    direction = String(direction || "").trim().toUpperCase();
+    if (direction === "L") return score <= limit;
+    if (direction === "H") return score >= limit;
+    return null;
+}
+
+let   indikatorUnitData = [];
 let   indikatorUnitMap  = {};
 let indikatorApprovalStatus = "1";
 $(document).on("click", "[data-unit-approval-status]", function () {
@@ -270,7 +287,7 @@ function loadIndikatorUnitSubmit(){
     ];
 
     const allPeriods = data.assessmentPeriods || [];
-    const isDaily = allPeriods.some(period => period.key.length > 2);
+    const isDaily = String(data.frekuensi || "").trim().toLowerCase() === "harian";
     const $months = $("#assessment-months");
     $months.prop("hidden", !isDaily);
     let selectedMonth = $months.attr("data-month");
@@ -323,6 +340,16 @@ function loadIndikatorUnitSubmit(){
             const number = Number(value);
             return Number.isFinite(number) ? number : null;
         });
+        const measuredValues = chartValues.filter(value => value !== null);
+        let axisMin = 0;
+        let axisMax = 100;
+        if (measuredValues.length) {
+            const lowest = Math.min(...measuredValues);
+            const highest = Math.max(...measuredValues);
+            const padding = Math.max((highest - lowest) * 0.15, 1);
+            axisMin = Math.max(0, Math.floor(lowest - padding));
+            axisMax = Math.min(100, Math.ceil(highest + padding));
+        }
         const formatPercent = value => value == null ? "Belum dinilai"
             : Number(value).toLocaleString("id-ID", {maximumFractionDigits: 2}) + "%";
         chartElement.chart = new ApexCharts(chartElement, {
@@ -331,7 +358,7 @@ function loadIndikatorUnitSubmit(){
             colors: ["#087e82"],
             xaxis: {type: "category", categories: periods.map(period => isDaily ? period.label : (String(data.frekuensi).toLowerCase() === "bulanan"
                 ? ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][Number(period.month) - 1] : period.label))},
-            yaxis: {min: 0, max: 100, title: {text: "Capaian (%)"}, labels: {formatter: formatPercent}},
+            yaxis: {min: axisMin, max: axisMax, tickAmount: 5, title: {text: "Capaian (%)"}, labels: {formatter: formatPercent}},
             stroke: {curve: "straight", width: 3},
             markers: {size: 4},
             grid: {borderColor: "#edf2f4", strokeDashArray: 3},
@@ -357,8 +384,7 @@ function loadIndikatorUnitSubmit(){
         const hasSubmitted = numerator[i] !== null && numerator[i] !== undefined && numerator[i] !== ""
             && denumerator[i] !== null && denumerator[i] !== undefined && denumerator[i] !== "";
         const target = Number(data.target);
-        const targetMet = hasSubmitted && (target === 0 ? pencapaian >= 100
-            : data.target_capaian === 'L' ? pencapaian <= target : pencapaian >= target);
+        const targetMet = hasSubmitted ? indikatorListTargetMet(pencapaian, data.target, data.target_capaian) : null;
         const monthKey = periods[i].month;
         const inputStatus = (data.inputStatuses || {})[monthKey];
         const canInput = String(data.can_input) === "1" && inputStatus && inputStatus.allowed === true && (periods[i].key.length === 2 || periods[i].key <= new Date().toLocaleDateString("sv-SE"));
@@ -387,17 +413,17 @@ function loadIndikatorUnitSubmit(){
         tableresult += "<tr>";
             tableresult += "<td class='ps-4'>"+(parseInt(i) + 1)+"</td>";
             tableresult += "<td>"+periods[i].label+"</td>";
-            tableresult += "<td class='text-center'>"+data.target+"%</td>";
+            tableresult += "<td class='text-center'>"+indikatorTargetPrefix(data.target_capaian)+data.target+"%"+(!indikatorTargetPrefix(data.target_capaian) ? "<div><span class='badge badge-light-warning text-wrap'>Operator target belum ditentukan atau belum didukung</span></div>" : "")+"</td>";
             tableresult += "<td class='text-center'>"+(numerator[i] ?? "")+"</td>";
             tableresult += "<td class='text-center'>"+(denumerator[i] ?? "")+"</td>";
             tableresult += hasSubmitted
-                ? "<td><span class='badge " + (targetMet ? "badge-light-success" : "badge-light-danger") + "'>" + pencapaian.toFixed(2) + "%</span></td>"
+                ? "<td><span class='badge " + (targetMet === null ? "badge-light-warning" : targetMet ? "badge-light-success" : "badge-light-danger") + "'>" + pencapaian.toFixed(2) + "%</span></td>"
                 : "<td><span class='text-muted'>-</span></td>";
             tableresult += "<td>";
             if (!hasSubmitted) {
                 tableresult += "<span class='badge badge-light-warning'>Belum diisi</span>";
             } else {
-                tableresult += "<span class='badge " + (targetMet ? "badge-light-success" : "badge-light-danger") + "'>";
+                tableresult += "<span class='badge " + (targetMet === null ? "badge-light-warning" : targetMet ? "badge-light-success" : "badge-light-danger") + "'>";
                 tableresult += targetMet ? "<i class='bi bi-check-circle-fill me-2' style='color:inherit'></i>Achieved" : "<i class='bi bi-x-circle-fill me-2' style='color:inherit'></i>Not Achieved";
                 tableresult += "</span>";
             }
@@ -575,8 +601,10 @@ function dataindikatorunit() {
                 ];
 
                 const nilaiValid = nilai.filter(v => v != null && v !== "" && !isNaN(v)).map(Number);
-                const avg = Number((nilaiValid.reduce((a, b) => a + b, 0) / (nilaiValid.length || 1)).toFixed(2));
-                const badgeAvg = avg >= Number(result[i].target) ? "badge-light-success" : "badge-light-danger";
+                const avg = nilaiValid.length ? nilaiValid.reduce((a, b) => a + b, 0) / nilaiValid.length : null;
+                const targetMet = indikatorListTargetMet(avg, result[i].target, result[i].target_capaian);
+                const badgeAvg = targetMet === null ? "badge-light-warning"
+                    : targetMet ? "badge-light-success" : "badge-light-danger";
 
 
                 
@@ -632,8 +660,12 @@ function dataindikatorunit() {
                 const frequencyLabel = $("<span>").text(result[i].frekuensi || "Belum ditentukan").html();
                 tableResult += "<td><span class='badge badge-light-info'>" + frequencyLabel + "</span></td>";
                 tableResult += "<td>"+result[i].department+"</td>";
-                tableResult += "<td><span class='badge badge-light-info'>"+result[i].target+(result[i].kode ||"")+"</span></td>";     
-                tableResult += "<td><span class='badge "+badgeAvg+"'>"+avg.toFixed(2)+"%</span></td>";
+                const targetPrefix = indikatorTargetPrefix(result[i].target_capaian);
+                const targetOperatorMessage = targetPrefix ? "" : String(result[i].target_capaian || "").trim()
+                    ? "Operator target belum didukung" : "Operator target belum ditentukan";
+                tableResult += "<td><span class='badge badge-light-info'>"+targetPrefix+result[i].target+(result[i].kode ||"")+"</span>"
+                    + (targetOperatorMessage ? "<div class='mt-2'><span class='badge badge-light-warning text-wrap'>"+targetOperatorMessage+"</span></div>" : "") + "</td>";
+                tableResult += "<td><span class='badge "+badgeAvg+"'>"+(avg === null ? "Belum dinilai" : avg.toFixed(2)+"%")+"</span></td>";
 
                 tableResult += "<td>" + (result[i].statusidindikatorunit == "0" ? "<span class='badge badge-light-info'>Submitted</span>" : result[i].statusidindikatorunit == "1" ? "<span class='badge badge-light-success'>Approved</span>" : result[i].statusidindikatorunit == "9" ? "<span class='badge badge-light-danger'>Declined</span>" : "<span class='badge badge-light-warning'>Unknown</span>") + "</td>";
 

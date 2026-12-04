@@ -36,3 +36,7 @@ Tren nilai bulanan PROM global dan per instrumen hanya menghitung respons yang t
 Kartu ringkasan nilai PREM/PROM di sebelah perubahan kondisi menampilkan rerata PRE dan POST pasangan PROM valid sesuai filter aktif.
 
 Select instrumen domain PROM berada pada kartu filter tersendiri di atas kartu penilaian domain PROM.
+
+### Formulir publik tanpa session
+
+SKM, PREM, PROM, dan alias premgeneral menggunakan controller publik tanpa inisialisasi session login. Konteks kunjungan disimpan pada cache server per token acak selama 24 jam sejak penyimpanan terakhir, termasuk lanjutan SKM ke PREM. Token tidak memuat identitas responden; tenant tetap divalidasi terhadap konteks server. Formulir memerlukan cache persisten yang dapat ditulis (konfigurasi bawaan: file); cache yang dihapus mengharuskan pengisian dibuka ulang. Token formulir lama berbasis session tidak diteruskan. CSRF berbasis cookie, validasi jawaban, dan kunci idempotensi tetap digunakan. Endpoint publik tersebut dikecualikan dari pencatatan aktivitas session; halaman pengelolaan tetap mengikuti autentikasi existing.

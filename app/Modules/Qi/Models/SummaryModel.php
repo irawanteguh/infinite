@@ -38,12 +38,13 @@ class SummaryModel extends Model
         return $this->summaryDepartment === null ? '' : ' AND ' . $alias . '.department_id = ' . $this->db->escape($this->summaryDepartment);
     }
 
-    private function assessmentSource($group, $org)
+    public function assessmentSource($group, $org, bool $includeDetails = false)
     {
+        $details = $includeDetails ? ", t.reason, t.rtl" : "";
         $group = $this->db->escape($group);
         $org = $this->db->escape($org);
         return "(SELECT t.group_id, t.org_id, t.referensi_id, t.bulan,
-                t.bulan AS period_key, t.numerator, t.denumerator, t.active
+                t.bulan AS period_key, t.numerator, t.denumerator, t.active{$details}
             FROM dt01_qi_indikator_it t
             JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
             INNER JOIN dt01_qi_indikator_ms m ON m.indikator_id=h.indikator_id AND m.group_id=h.group_id AND m.org_id=h.org_id AND m.active='1'
@@ -55,7 +56,7 @@ class SummaryModel extends Model
                 OR (LOWER(TRIM(f.frekuensi)) IN ('tahun','tahunan') AND t.bulan='12'))
             UNION ALL
             SELECT t.group_id, t.org_id, t.referensi_id, DATE_FORMAT(t.tanggal,'%m') AS bulan,
-                DATE_FORMAT(t.tanggal,'%Y-%m-%d') AS period_key, t.numerator, t.denumerator, '1' AS active
+                DATE_FORMAT(t.tanggal,'%Y-%m-%d') AS period_key, t.numerator, t.denumerator, '1' AS active{$details}
             FROM dt01_qi_penilaian_harian t
             JOIN dt01_qi_indikator_hd h ON h.transaksi_id=t.referensi_id AND h.group_id=t.group_id AND h.org_id=t.org_id AND h.active='1' AND h.status_id='1' {$this->departmentScope('h')}
             JOIN dt01_qi_periode_mutu p ON p.periode_id=h.periode_id
@@ -243,11 +244,11 @@ class SummaryModel extends Model
                 COUNT(DISTINCT CASE WHEN it.bulan IS NOT NULL THEN CONCAT(it.referensi_id, '-', it.period_key) END) AS jumlah_penilaian,
                 SUM(COALESCE(it.numerator, 0)) AS total_numerator,
                 SUM(COALESCE(it.denumerator, 0)) AS total_denominator,
-                COUNT(CASE WHEN it.bulan IS NOT NULL AND it.numerator IS NOT NULL AND it.denumerator IS NOT NULL AND a.target IS NOT NULL THEN 1 END) AS jumlah_dinilai_target,
+                COUNT(CASE WHEN it.bulan IS NOT NULL AND it.numerator IS NOT NULL AND it.denumerator IS NOT NULL AND a.target IS NOT NULL AND UPPER(TRIM(i.target_capaian)) IN ('L','H') THEN 1 END) AS jumlah_dinilai_target,
                 SUM(CASE
                     WHEN it.bulan IS NULL OR it.numerator IS NULL OR it.denumerator IS NULL OR a.target IS NULL THEN 0
-                    WHEN a.target = 0 THEN CASE WHEN it.numerator = 0 AND it.denumerator > 0 THEN 1 ELSE 0 END
-                    WHEN i.target_capaian = 'L' THEN CASE WHEN
+                    WHEN UPPER(TRIM(COALESCE(i.target_capaian,''))) NOT IN ('L','H') THEN 0
+                    WHEN UPPER(TRIM(i.target_capaian)) = 'L' THEN CASE WHEN
                         (CASE WHEN it.numerator = 0 AND it.denumerator = 0 THEN 100 WHEN it.denumerator = 0 THEN 0 ELSE LEAST(100, it.numerator / it.denumerator * 100) END) <= a.target THEN 1 ELSE 0 END
                     ELSE CASE WHEN
                         (CASE WHEN it.numerator = 0 AND it.denumerator = 0 THEN 100 WHEN it.denumerator = 0 THEN 0 ELSE LEAST(100, it.numerator / it.denumerator * 100) END) >= a.target THEN 1 ELSE 0 END
@@ -328,11 +329,11 @@ class SummaryModel extends Model
                     WHEN LOWER(COALESCE(j.jenis, '')) LIKE '%nasional%' THEN 'Nasional Mutu'
                     ELSE 'Departemen'
                 END AS kategori,
-                COUNT(CASE WHEN it.bulan IS NOT NULL AND it.numerator IS NOT NULL AND it.denumerator IS NOT NULL AND a.target IS NOT NULL THEN 1 END) AS jumlah_dinilai_target,
+                COUNT(CASE WHEN it.bulan IS NOT NULL AND it.numerator IS NOT NULL AND it.denumerator IS NOT NULL AND a.target IS NOT NULL AND UPPER(TRIM(i.target_capaian)) IN ('L','H') THEN 1 END) AS jumlah_dinilai_target,
                 SUM(CASE
                     WHEN it.bulan IS NULL OR it.numerator IS NULL OR it.denumerator IS NULL OR a.target IS NULL THEN 0
-                    WHEN a.target = 0 THEN CASE WHEN it.numerator = 0 AND it.denumerator > 0 THEN 1 ELSE 0 END
-                    WHEN i.target_capaian = 'L' THEN CASE WHEN
+                    WHEN UPPER(TRIM(COALESCE(i.target_capaian,''))) NOT IN ('L','H') THEN 0
+                    WHEN UPPER(TRIM(i.target_capaian)) = 'L' THEN CASE WHEN
                         (CASE WHEN it.numerator = 0 AND it.denumerator = 0 THEN 100 WHEN it.denumerator = 0 THEN 0 ELSE LEAST(100, it.numerator / it.denumerator * 100) END) <= a.target THEN 1 ELSE 0 END
                     ELSE CASE WHEN
                         (CASE WHEN it.numerator = 0 AND it.denumerator = 0 THEN 100 WHEN it.denumerator = 0 THEN 0 ELSE LEAST(100, it.numerator / it.denumerator * 100) END) >= a.target THEN 1 ELSE 0 END

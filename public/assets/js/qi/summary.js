@@ -1,3 +1,8 @@
+function qualitySummaryTargetPrefix(direction) {
+    direction = String(direction || "").trim().toUpperCase();
+    return direction === "L" ? "≤ " : direction === "H" ? "≥ " : "";
+}
+
 const qualitySummaryMonths = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
@@ -48,7 +53,9 @@ function summaryProgressAgainstTarget(value, target, direction) {
     if (value === null || target == null || String(target).trim() === '') return null;
     const targetValue = Number(target);
     if (!Number.isFinite(targetValue) || targetValue < 0) return null;
-    if (targetValue === 0) return value === 0 ? 100 : 0;
+    direction = String(direction || '').trim().toUpperCase();
+    if (!['L', 'H'].includes(direction)) return null;
+    if (targetValue === 0) return direction === 'L' ? (value <= 0 ? 100 : 0) : (value >= 0 ? 100 : 0);
     const progress = direction === 'L'
         ? (value === 0 ? 100 : targetValue / value * 100)
         : value / targetValue * 100;
@@ -75,7 +82,7 @@ function aggregateQualityIndicators(rows, typeId) {
         });
         const item = grouped.get(key);
         if (row.department_id) item.departments.add(row.department_id);
-        if (row.target != null && String(row.target).trim() !== '') item.targets.add(String(row.target));
+        if (row.target != null && String(row.target).trim() !== '') item.targets.add(qualitySummaryTargetPrefix(row.target_capaian) + String(row.target));
         item.numerator += qualitySummaryNumber(row.total_numerator);
         item.denominator += qualitySummaryNumber(row.total_denominator);
         item.measurements += qualitySummaryNumber(row.jumlah_penilaian);
@@ -152,7 +159,7 @@ function renderAggregateDepartments(rows) {
         const numerator = departmentRows.reduce((sum, row) => sum + qualitySummaryNumber(row.total_numerator), 0);
         const denominator = departmentRows.reduce((sum, row) => sum + qualitySummaryNumber(row.total_denominator), 0);
         const measurements = departmentRows.reduce((sum, row) => sum + qualitySummaryNumber(row.jumlah_penilaian), 0);
-        const targets = [...new Set(departmentRows.filter(row => row.target != null && String(row.target).trim() !== '').map(row => String(row.target)))];
+        const targets = [...new Set(departmentRows.filter(row => row.target != null && String(row.target).trim() !== '').map(row => qualitySummaryTargetPrefix(row.target_capaian) + String(row.target)))];
         const achievement = !measurements ? null : denominator === 0 ? (numerator === 0 ? 100 : 0) : Math.min(100, numerator / denominator * 100);
         const rate = qualitySummaryTargetRate(departmentRows);
         const rateClass = summaryProgressState(rate);
@@ -320,11 +327,11 @@ function renderQualitySummary(rows, monthlyTrend, overdueRows = [], aggregateRow
 
     const tableRows = rows.map(function (row, index) {
         const categoryBadge = "<span class='badge badge-light-primary'>" + qualitySummaryEscape(row.jenis) + "</span>";
-        const targetValue = row.target == null || row.target === "" ? "-" : qualitySummaryEscape(row.target);
+        const targetValue = row.target == null || row.target === "" ? "-" : qualitySummaryTargetPrefix(row.target_capaian) + qualitySummaryEscape(row.target);
         const targetDirection = row.target_capaian === "H" ? "Lebih tinggi lebih baik"
             : row.target_capaian === "L" ? "Lebih rendah lebih baik"
             : row.target_capaian === "R" ? "Rentang"
-            : "";
+            : "Operator target belum ditentukan atau belum didukung";
         const unit = row.satuan ? " " + qualitySummaryEscape(row.satuan) : "";
         const score = qualitySummaryHasScore(row) ? qualitySummaryNumber(row.rata_pencapaian) : null;
         const achievement = renderSummaryProgress(score, summaryProgressAgainstTarget(score, row.target, row.target_capaian), true);
@@ -334,7 +341,7 @@ function renderQualitySummary(rows, monthlyTrend, overdueRows = [], aggregateRow
             + "<td class='ps-4'>" + (index + 1) + "</td>"
             + "<td>" + qualitySummaryEscape(row.department) + "</td>"
             + "<td><div>"+qualitySummaryEscape(row.indikator_code)+"</div><div>" + qualitySummaryEscape(row.indikator) + "</div><div>"+categoryBadge+"</div></td>"
-            + "<td class='text-center'><span class='fw-bold'>" + targetValue + "</span></td>"
+            + "<td class='text-center'><span class='fw-bold'>" + targetValue + "</span>" + (!qualitySummaryTargetPrefix(row.target_capaian) ? "<div><span class='badge badge-light-warning text-wrap'>Operator target belum ditentukan atau belum didukung</span></div>" : "") + "</td>"
             + "<td class='text-center'><span class='fw-bold'>" + unit + "</span>" + (targetDirection ? "<div class='text-muted fs-8'>" + targetDirection + "</div>" : "") + "</td>"
             + "<td class='text-center'>" + qualitySummaryNumber(row.jumlah_penilaian).toLocaleString("id-ID") + " / " + (row.jumlah_periode == null ? "—" : row.jumlah_periode) + "<div class='text-muted'>" + qualitySummaryEscape(row.frekuensi) + "</div></td>"
             + "<td class='text-end pe-4'>" + achievement + "</td>"

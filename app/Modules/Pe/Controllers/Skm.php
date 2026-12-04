@@ -46,7 +46,7 @@ class Skm extends Prem
     protected function formPage(array $instrument, array $questions, ?string $phase = null)
     {
         $token = request()->getGet('form');
-        $tokens = session()->get($this->formTokenKey) ?? [];
+        $tokens = $this->formTokens();
         if (is_string($token) && preg_match('/^[a-f0-9]{64}$/', $token) && isset($tokens[$token])
             && ($tokens[$token]['instrument_id'] ?? '') === $instrument['instrument_id']
             && ($tokens[$token]['group_id'] ?? '') === $instrument['group_id']
@@ -68,7 +68,7 @@ class Skm extends Prem
         $result = parent::visit();
         if (!($result instanceof \CodeIgniter\HTTP\ResponseInterface) || $result->getStatusCode() !== 303) return $result;
         $token = request()->getPost('submission_token');
-        $context = (session()->get($this->formTokenKey) ?? [])[$token] ?? null;
+        $context = ($this->formTokens())[$token] ?? null;
         if (!$context) return $result;
         $source = (new SkmModel())->submitted($context['instrument_id'], hash('sha256', $token));
         if (!$source) return $result;
@@ -96,7 +96,7 @@ class Skm extends Prem
         $payload = ['success' => true, 'responseId' => $id, 'csrfHash' => csrf_hash()];
         try {
             $token = request()->getPost('submission_token');
-            if (!is_string($token)) throw new \InvalidArgumentException('Sesi pengisian tidak tersedia.');
+            if (!is_string($token)) throw new \InvalidArgumentException('Tautan pengisian tidak tersedia.');
             $payload['nextHtml'] = $this->continuationHtml($id, $token, $this->publicScope());
         } catch (\Throwable $e) {
             // The SKM response is committed; preserve success even if the next stage cannot be loaded.
@@ -109,20 +109,24 @@ class Skm extends Prem
     protected function continuationHtml(string $id, string $sourceToken, array $tenant): string
     {
         $source = (new SkmModel())->responseHeader($id, $tenant['group_id'], $tenant['org_id']);
-        $sourceTokens = session()->get($this->formTokenKey) ?? [];
+        $sourceTokens = $this->formTokens();
         if (!$source || !isset($sourceTokens[$sourceToken])
             || ($sourceTokens[$sourceToken]['instrument_id'] ?? '') !== $source['instrument_id']
             || ($sourceTokens[$sourceToken]['group_id'] ?? '') !== $tenant['group_id']
             || ($sourceTokens[$sourceToken]['org_id'] ?? '') !== $tenant['org_id']) {
-            throw new \InvalidArgumentException('Sesi lanjutan tidak sesuai dengan respons SKM.');
+            throw new \InvalidArgumentException('Tautan lanjutan tidak sesuai dengan respons SKM.');
         }
         $prem = new \Modules\Pe\Models\PremModel();
         $instrument = db_connect()->table('dt01_pe_instrument_ms')->where('group_id', $tenant['group_id'])->where('org_id', $tenant['org_id'])
             ->where('code', 'PREM_RS')->where('type', 'PREM')->where('active', '1')->get()->getRowArray();
         $questions = $instrument ? $prem->questions($instrument['instrument_id']) : [];
         if (!$instrument || !$prem->responsesReady() || !$questions) throw new \InvalidArgumentException('PREM rumah sakit belum tersedia.');
-        $premTokens = session()->get('prem_form_tokens') ?? [];
+        $premTokens = [];
         $nextToken = $sourceTokens[$sourceToken]['prem_continuation_token'] ?? null;
+        if (is_string($nextToken) && preg_match('/^[a-f0-9]{64}$/', $nextToken)) {
+            $saved = cache()->get('prem_form_tokens_' . $nextToken);
+            if (is_array($saved)) $premTokens[$nextToken] = $saved;
+        }
         if (!is_string($nextToken) || !isset($premTokens[$nextToken])) {
             $nextToken = bin2hex(random_bytes(32));
             $context = $tenant + [
@@ -133,15 +137,15 @@ class Skm extends Prem
                 if (isset($source[$field])) $context[$field] = $source[$field];
             }
             $premTokens[$nextToken] = $context;
-            session()->set('prem_form_tokens', array_slice($premTokens, -10, null, true));
+            $this->saveFormTokens($premTokens, 'prem_form_tokens');
             $sourceTokens[$sourceToken]['prem_continuation_token'] = $nextToken;
-            session()->set($this->formTokenKey, $sourceTokens);
+            $this->saveFormTokens($sourceTokens);
         }
         // Refresh the continuation context after editing the shared respondent data.
         foreach (array_merge(['medical_record_number'], \Modules\Pe\Config\InpatientRespondent::FIELDS) as $field) {
             if (array_key_exists($field, $source)) $premTokens[$nextToken][$field] = $source[$field];
         }
-        session()->set('prem_form_tokens', $premTokens);
+        $this->saveFormTokens($premTokens, 'prem_form_tokens');
         $completed = db_connect()->table('dt01_pe_prem_response_hd')->where('skm_response_id', $id)
             ->where('active', '1')
             ->where('group_id', $tenant['group_id'])->where('org_id', $tenant['org_id'])->get()->getRowArray();

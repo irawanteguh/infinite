@@ -232,3 +232,7 @@ Hindari menampilkan seluruh source code atau output command kecuali diminta. Jan
 ## Pemilih Environment SATUSEHAT
 
 - Pilihan Environment selalu berada di toolbar halaman SATUSEHAT dan dipakai bersama oleh seluruh aksi. Jangan menduplikasi select Environment dalam modal/form. Ikuti [referensi toolbar](docs/design/toolbar.md#environment-satusehat).
+
+## Operator Target QI
+
+Evaluasi dan tampilan target modul QI wajib mengikuti [referensi bersama operator target QI](docs/knowledge/business-rules.md#referensi-bersama-operator-target-qi): L → ≤, H → ≥, termasuk target nol. Operator kosong/tidak didukung harus diberi informasi dan tidak diasumsikan tercapai.

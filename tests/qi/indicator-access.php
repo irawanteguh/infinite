@@ -24,7 +24,7 @@ function check($ok,$label){global $count;if(!$ok)throw new RuntimeException($lab
 check($model->indicatorReadable('ref','g','o','manager'),'manager retains access');
 check($model->indicatorReadable('ref','g','o','pic'),'same department assigned PIC allowed');
 check(count($model->datamasterdepartment('g','o','pic'))===1,'assigned PIC gets department option for indicator edits');
-check(count($model->datamasterdepartment('g','o','colleague'))===0,'unassigned colleague does not get management department option');
+check(count($model->datamasterdepartment('g','o','colleague'))===1,'primary department member gets department option');
 check(!$model->indicatorReadable('ref','g','o','colleague'),'same department non PIC denied');
 check(!$model->indicatorReadable('ref','g','other','foreign'),'other organization denied');
 check(!$model->indicatorReadable('ref','other','o','pic'),'other group denied');
@@ -49,7 +49,7 @@ $db->table('dt01_gen_department_ms')->update(['active'=>'1']);
 $db->table('dt01_qi_indikator_ms')->update(['active'=>'0']);
 check(!$model->indicatorReadable('ref','g','o','pic'),'inactive master denies direct detail access');
 check(!$model->indikatorBelongsTo('ref','indicator','g','o','pic'),'inactive master denies assessment submission');
-check(count($model->datamasterdepartment('g','o','pic'))===0,'inactive master excluded from assignment department options');
+check(count($model->datamasterdepartment('g','o','pic'))===1,'primary department remains available independently of master visibility');
 $db->table('dt01_qi_indikator_ms')->update(['active'=>'1']);
 $db->query('CREATE TABLE dt01_gen_department_member (group_id TEXT,org_id TEXT,department_id TEXT,user_id TEXT)');
 $db->resetDataCache();

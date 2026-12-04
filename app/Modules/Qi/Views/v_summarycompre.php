@@ -44,7 +44,7 @@
                             <?php foreach ($periodRows as $row): ?>
                                 <tr>
                                     <td class="fw-bold"><?= esc($row->tahun) ?></td>
-                                    <td><?= esc($row->target ?? '-') ?> <?= esc($row->satuan ?? '') ?></td>
+                                    <td><?= ($row->target_capaian ?? '') === 'L' ? '≤ ' : (($row->target_capaian ?? '') === 'H' ? '≥ ' : '') ?><?= esc($row->target ?? '-') ?> <?= esc($row->satuan ?? '') ?><?php if (!in_array(strtoupper(trim((string) ($row->target_capaian ?? ''))), ['L','H'], true)): ?><div><span class="badge badge-light-warning text-wrap">Operator target belum ditentukan atau belum didukung</span></div><?php endif; ?></td>
                                     <td class="text-center"><?= esc($row->jumlah_bulan) ?> / 12</td>
                                     <td class="text-end"><?= number_format((float) ($row->total_numerator ?? 0), 0, ',', '.') ?></td>
                                     <td class="text-end"><?= number_format((float) ($row->total_denominator ?? 0), 0, ',', '.') ?></td>

@@ -15,7 +15,7 @@ foreach([
 'dt01_qi_indikator_ms'=>$scope.'indikator_id TEXT,indikator TEXT,indikator_code TEXT,active TEXT,frekuensi_id TEXT,satuan_id TEXT,jenis_indikator_id TEXT,target_capaian TEXT,dimensi_mutu_keselamatan TEXT,dimensi_mutu_waktu TEXT,dimensi_mutu_efektif TEXT,dimensi_mutu_efesien TEXT,dimensi_mutu_pasien TEXT,dimensi_mutu_integrasi TEXT',
 'dt01_qi_indikator_hd'=>$scope."transaksi_id TEXT,indikator_id TEXT,periode_id TEXT,department_id TEXT,active TEXT,status_id TEXT DEFAULT '1',target NUMERIC,pic TEXT",
 'dt01_qi_indikator_it'=>$scope.'referensi_id TEXT,bulan TEXT,numerator NUMERIC,denumerator NUMERIC,reason TEXT,rtl TEXT,active TEXT,first_submitted_at TEXT',
-'dt01_qi_penilaian_harian'=>$scope.'referensi_id TEXT,tanggal TEXT,numerator NUMERIC,denumerator NUMERIC,first_submitted_at TEXT',
+'dt01_qi_penilaian_harian'=>$scope.'referensi_id TEXT,tanggal TEXT,numerator NUMERIC,denumerator NUMERIC,reason TEXT,rtl TEXT,first_submitted_at TEXT',
 'dt01_gen_department_ms'=>$scope.'department_id TEXT,department TEXT,user_id TEXT,active TEXT',
 'dt01_qi_periode_mutu'=>$scope.'periode_id TEXT,tahun TEXT,status_id TEXT,active TEXT',
 'dt01_qi_frekuensi_ms'=>'frekuensi_id TEXT,frekuensi TEXT,active TEXT',
@@ -123,4 +123,12 @@ $future=$summary->overdueIndicators('g','o','2200',true);
 check(count($future)===1 && count(array_filter($future[0]->assessment_periods,static fn($period)=>$period['status']==='upcoming'))===12,'future periods have upcoming state');
 check($summary->restrictToUserDepartment('g','o','member','foreign')==='','unregistered department rejected');
 check(count($summary->summaryRows('g','o','2026'))===0,'forged department returns no data');
+$db->table('dt01_qi_frekuensi_ms')->insert(['frekuensi_id'=>'daily-test','frekuensi'=>'Harian']);
+$db->table('dt01_qi_indikator_ms')->where('indikator_id','yes')->update(['frekuensi_id'=>'daily-test']);
+check(count($report->monthlyTrendByPeriode('g','o','period'))===0,'daily master ignores existing monthly records without deleting them');
+$db->table('dt01_qi_penilaian_harian')->insert(['group_id'=>'g','org_id'=>'o','referensi_id'=>'yes','tanggal'=>'2026-01-02','numerator'=>42,'denumerator'=>50]);
+$dailyReport=$report->summaryRowsByPeriode('g','o','period');
+check((int)$dailyReport[0]->total_numerator===42,'daily report reads daily numerator instead of monthly record');
+check($report->measurementDetails('g','o','period')[0]->period_key==='2026-01-02','report retains daily measurement date');
+check((int)$db->table('dt01_qi_indikator_it')->where('referensi_id','yes')->get()->getRow()->numerator===80,'monthly history remains intact');
 echo "QI active masters: $count checks passed (isolated SQLite).\n";

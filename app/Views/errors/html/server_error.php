@@ -148,6 +148,7 @@ $retryUrl = $isGet ? '' : ($isSignIn ? $loginUrl : $homeUrl);
                 Back to Home
             </a>
         </div>
+        <p id="error-countdown" class="guidance">Next retry in 10 seconds</p>
         <p class="support">If the problem persists, please contact your system administrator.</p>
     </div>
 </main>
@@ -157,6 +158,25 @@ $retryUrl = $isGet ? '' : ($isSignIn ? $loginUrl : $homeUrl);
         const status = document.getElementById('error-status');
         const label = document.getElementById('retry-label');
 
+        const countdown = document.getElementById('error-countdown');
+        let timer;
+        let deadline;
+        const startCountdown = () => {
+            window.clearTimeout(timer);
+            deadline = Date.now() + 10000;
+            tick();
+        };
+        const tick = () => {
+            if (document.hidden) return;
+            const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            countdown.textContent = 'Next retry in ' + remaining + ' seconds';
+            if (!remaining) {
+                retry.click();
+                return;
+            }
+            timer = window.setTimeout(tick, 250);
+        };
+
         retry.addEventListener('click', (event) => {
             if (retry.hasAttribute('aria-disabled')) {
                 event.preventDefault();
@@ -164,6 +184,8 @@ $retryUrl = $isGet ? '' : ($isSignIn ? $loginUrl : $homeUrl);
             }
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
+            window.clearTimeout(timer);
+            countdown.textContent = '';
             retry.setAttribute('aria-disabled', 'true');
             document.body.dataset.retrying = 'true';
             status.textContent = label.textContent = 'Trying Again…';
@@ -174,10 +196,16 @@ $retryUrl = $isGet ? '' : ($isSignIn ? $loginUrl : $homeUrl);
             delete document.body.dataset.retrying;
             status.textContent = 'Internal Server Error';
             label.textContent = 'Try Again';
+            startCountdown();
         });
 
         const updateMotion = () => { document.body.dataset.paused = String(document.hidden); };
-        document.addEventListener('visibilitychange', updateMotion);
+        document.addEventListener('visibilitychange', () => {
+            updateMotion();
+            window.clearTimeout(timer);
+            if (!document.hidden && !retry.hasAttribute('aria-disabled')) startCountdown();
+        });
+        window.addEventListener('pagehide', () => window.clearTimeout(timer));
         updateMotion();
     })();
 </script>

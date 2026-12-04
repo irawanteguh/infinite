@@ -67,7 +67,7 @@ class IndikatorunitModel extends Model{
         $sql="SELECT a.department_id, a.department, a.user_id AS managerid
               FROM dt01_gen_department_ms a
               WHERE a.active='1' AND a.group_id=? AND a.org_id=?
-              AND (a.user_id=? OR EXISTS (
+              AND (a.user_id=? OR EXISTS (SELECT 1 FROM dt01_gen_user_data u WHERE u.user_id={$this->db->escape($userid)} AND u.group_id=a.group_id AND u.org_id=a.org_id AND u.department_id=a.department_id AND u.active='1') OR EXISTS (
                   SELECT 1 FROM dt01_qi_indikator_hd h
                   JOIN dt01_gen_user_data viewer ON viewer.user_id=h.pic
                     AND viewer.group_id=h.group_id AND viewer.org_id=h.org_id
@@ -344,7 +344,38 @@ class IndikatorunitModel extends Model{
                 ";
 
         $recordset = $this->db->query($query, [$userid, $userid, $userid, $groupid, $orgid, $userid, $userid, $userid]);
-        return $recordset->getResult();
+        $rows = $recordset->getResult();
+        $dailyReferences = [];
+        foreach ($rows as $row) {
+            if (mb_strtolower(trim((string) $row->frekuensi)) === 'harian') $dailyReferences[] = $row->transaksi_id;
+        }
+        if ($dailyReferences) {
+            $daily = $this->db->table('dt01_qi_penilaian_harian')
+                ->select('referensi_id, tanggal, numerator, denumerator')
+                ->where('group_id', $groupid)->where('org_id', $orgid)
+                ->whereIn('referensi_id', $dailyReferences)->get()->getResultArray();
+            $totals = [];
+            foreach ($daily as $entry) {
+                if ($entry['numerator'] === null || $entry['denumerator'] === null) continue;
+                $key = $entry['referensi_id'];
+                $yearMonth = substr($entry['tanggal'], 0, 7);
+                if (!isset($totals[$key][$yearMonth])) $totals[$key][$yearMonth] = [0, 0];
+                $totals[$key][$yearMonth][0] += (float) $entry['numerator'];
+                $totals[$key][$yearMonth][1] += (float) $entry['denumerator'];
+            }
+            foreach ($rows as $row) {
+                if (mb_strtolower(trim((string) $row->frekuensi)) !== 'harian') continue;
+                for ($month = 1; $month <= 12; $month++) {
+                    $suffix = sprintf('%02d', $month);
+                    $total = $totals[$row->transaksi_id][$row->tahun . '-' . $suffix] ?? null;
+                    $row->{'numerator' . $suffix} = $total[0] ?? null;
+                    $row->{'denumerator' . $suffix} = $total[1] ?? null;
+                    $row->{'nilai' . $suffix} = $total === null ? null : round($total[1] == 0
+                        ? ($total[0] == 0 ? 100 : 0) : min(100, $total[0] / $total[1] * 100), 2);
+                }
+            }
+        }
+        return $rows;
     }
 
     function updateindikator($transaksiid, $data){
@@ -369,6 +400,19 @@ class IndikatorunitModel extends Model{
         }
 
         return $indicator;
+    }
+
+    public function canCreateForDepartment($departmentId, $groupId, $orgId, $userId): bool
+    {
+        $memberScope = $this->additionalMemberScope('d', (string) $userId);
+        $sql = "SELECT 1 FROM dt01_gen_department_ms d
+                WHERE d.department_id=? AND d.group_id=? AND d.org_id=? AND d.active='1'
+                AND (d.user_id=? OR EXISTS (
+                    SELECT 1 FROM dt01_gen_user_data u
+                    WHERE u.user_id=? AND u.group_id=d.group_id AND u.org_id=d.org_id
+                      AND u.department_id=d.department_id AND u.active='1'
+                ) OR {$memberScope})";
+        return (bool) $this->db->query($sql, [$departmentId, $groupId, $orgId, $userId, $userId])->getRow();
     }
 
     public function departmentManagedBy($departmentId, $groupId, $orgId, $userId)

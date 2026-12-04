@@ -75,7 +75,21 @@ class Filters extends BaseConfig
         ],
 
         'after' => [
-            'user-activity',
+            'user-activity' => ['except' => [
+                'pe/skm',
+                'pe/skm/visit',
+                'pe/skm/submit',
+                'pe/prem',
+                'pe/prem/visit',
+                'pe/prem/submit',
+                'pe/prom',
+                'pe/prom/visit',
+                'pe/prom/submit',
+                'pe/premgeneral',
+                'pe/premgeneral/visit',
+                'pe/premgeneral/submit',
+                'pe/skm/submitprem',
+            ]],
             'toolbar' => ['except' => ['auth/signin', 'auth/changepassword', 'auth/auth/changepassword']],
             // 'honeypot',
             // 'secureheaders',

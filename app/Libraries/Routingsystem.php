@@ -153,6 +153,7 @@ class Routingsystem
             'menu'             => $this->buildSidebar(),
             'menunavbar'       => $this->buildNavbar(),
             'menuorganization' => $this->buildOrganization(),
+            'menuprofile'      => $this->buildProfile(),
             'pageTitle'        => $this->escape($this->pageTitle),
             'activeMenu'       => $this->activeMenu,
         ];
@@ -210,6 +211,23 @@ class Routingsystem
         return $html;
     }
 
+
+    protected function buildProfile(): string
+    {
+        $menus = array_filter($this->resultmenu, static function (array $menu): bool {
+            return strtolower((string) ($menu['package'] ?? '')) === 'profile' && ModuleAccess::hasRoute($menu);
+        });
+        usort($menus, static function (array $a, array $b): int {
+            return (int) ($a['urut'] ?? 0) <=> (int) ($b['urut'] ?? 0);
+        });
+        $html = '';
+        foreach ($menus as $menu) {
+            $active = $this->menuActive($menu);
+            $html .= '<li class="nav-item"><a class="nav-link' . ($active ? ' active' : '') . '"' . ($active ? ' aria-current="page"' : '')
+                . ' href="' . $this->escape($this->menuUrl($menu)) . '">' . $this->escape($menu['modules_name'] ?? '') . '</a></li>';
+        }
+        return $html;
+    }
 
     protected function buildOrganization(): string
     {

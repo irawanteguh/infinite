@@ -25,7 +25,11 @@ class Faq extends BaseController
         return view('template/dashboard-light-aside', [
             'pageTitle' => 'FAQ & Documentation',
             'documentTitle' => 'FAQ & Documentation | Infinite',
-            'contents' => view('Modules\Developer\Views\v_faq', ['guides' => $guides]),
+            'contents' => view('Modules\Developer\Views\v_faq', [
+                'guides' => $guides,
+                'menuTree' => \Modules\Developer\Config\HelpGuides::menuTree($catalog, $state),
+                'analytics' => \Modules\Developer\Config\HelpGuides::analytics(),
+            ]),
         ]);
     }
 }

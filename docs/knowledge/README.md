@@ -6,6 +6,7 @@ Gunakan indeks ini untuk menemukan titik masuk kode yang sesuai dengan tugas. Mu
 | --- | --- |
 | Pengembangan backend | [Arsitektur](architecture.md), [Routing](routing.md) |
 | Redesain frontend | [Panduan desain](../design/README.md), [Komponen bersama](shared-components.md) |
+| Profil dan log pribadi | [Profile](modules/profile.md) |
 | Autentikasi dan izin | [Autentikasi](authentication.md), [HR](modules/hr.md) |
 | Perubahan database | [Database](database.md), migrasi modul terkait |
 | Integrasi API | [Integrasi](integrations.md), [REST API](modules/restapi.md) |

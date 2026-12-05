@@ -15,6 +15,7 @@ Inventaris berdasarkan direktori [app/Modules](../../app/Modules/). Nama pada me
 | [Nti](modules/nti.md) | Monitoring sensor lingkungan |
 | [Organization](modules/organization.md) | Master unit, persetujuan indikator, pengaturan input |
 | [Pe](modules/pe.md) | Survei SKM, PREM, PROM dan laporan |
+| [Profile](modules/profile.md) | Profil akun dan log aktivitas pribadi |
 | [Qi](modules/qi.md) | Indikator mutu, periode, Fishbone, PDSA, laporan |
 | [RestAPI](modules/restapi.md) | Collections, Environment, ClaimGuard |
 | [Risk](modules/risk.md) | Master, register, peta dan pemantauan risiko |

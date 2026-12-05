@@ -16,6 +16,7 @@
             $menu             = $routingData['menu'] ?? '';
             $menunavbar       = $routingData['menunavbar'] ?? '';
             $menuorganization = $routingData['menuorganization'] ?? '';
+            $menuprofile      = $routingData['menuprofile'] ?? '';
             $pageTitle        = $pageTitle ?? $routingData['pageTitle'] ?? 'Infinite';
             $activeMenu       = $routingData['activeMenu'] ?? [];
         ?>
@@ -40,6 +41,10 @@
                                 <?php
                                     if ($segment1 === 'organization' || $segment1 === 'hr') {
                                         include_once APPPATH . 'Views/template/headorganization.php';
+                                    }
+
+                                    if ($segment1 === 'profile') {
+                                        include_once APPPATH . 'Views/template/headprofile.php';
                                     }
 
                                     echo $contents;

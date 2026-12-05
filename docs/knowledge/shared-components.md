@@ -22,3 +22,14 @@ Badge status lintas modul memakai palet teal, kuning, dan merah di theme-palette
 Header modal standar memakai teal soft dari theme-palette.css. Referensi warna dan struktur tersedia pada docs/design/messages.md bagian Header modal.
 
 Daftar yang menampilkan avatar memakai `app_avatar_file()` atau `app_with_avatar_files()` untuk memilih foto yang tersedia di direktori avatar publik atau `blank.png`. Pemeriksaan berkas dilakukan sekali per ID dalam request. JavaScript memakai nama berkas dari respons melalui `appAvatarUrl()` dan memuat avatar tabel secara bertahap. `renderteam()` memakai peta foto yang disediakan server untuk anggota yang ditampilkan. [Helper PHP](../../app/Helpers/system_helper.php) · [Renderer bersama](../../public/assets/js/root/renderui.js)
+
+## Pusat bantuan dan FAQ
+
+`developer/faq` memakai katalog aktif `Modelrouting::allMenus()` untuk tree menu/submodul; label katalog dipertahankan. Dokumentasi dapat dibaca tanpa grant halaman tujuan, tetapi tautan Buka halaman dan Buka modul mengikuti `ModuleAccess`. Otorisasi server halaman tujuan tetap berlaku.
+
+- Controller: `app/Modules/Developer/Controllers/Faq.php`; hierarki, panduan, penjelasan analitik, dan metadata screenshot: `app/Modules/Developer/Config/HelpGuides.php`.
+- Tree terbuka saat awal; Buka semua/Tutup semua mengatur cabang. Pemilihan menu menampilkan panduan kelompok terkait dengan konteks menu dan tautan tujuan sesuai izin. Panduan kelompok bukan petunjuk khusus setiap submenu; menu tanpa panduan diberi informasi tersendiri.
+- Pencarian mencocokkan isi panduan dan nama submenu. Reset menghapus pencarian, pilihan, dan hash. Navbar artikel menautkan bagian dengan hash; scrollspy menandai bagian yang sedang dibaca. Hash bagian dapat dibuka langsung dan memulihkan artikel setelah filter.
+- Bagian analitik menjelaskan sumber, grain, filter, rumus, data kosong, dan contoh sintetis untuk QI, PE, CMI UR, Pending, CA, Risk, dan Farmasi. Penjelasan tidak mengganti aturan perhitungan aplikasi. Rujukan pemilik: QI `SummaryModel`/JS `indikatorunit`, PE `SkmReportModel`/`DashboardModel`, UR `CasemixindexModel`, Klaim `PendingAnalytics`, CA `DashboardModel`, Risk `RiskMatrix`, Farmasi `MasterobatModel`.
+- Screenshot kontrol aktual disimpan di `public/assets/media/help/`; hanya area kontrol yang tidak memuat identitas pasien/akun. Panah merah berupa overlay SVG pada view, dengan caption dan teks alternatif. Tambahkan metadata di `HelpGuides::visuals()` setelah memverifikasi gambar; jangan menggunakan screenshot yang memuat token, identitas, atau tabel pasien. Screenshot menunjukkan kontrol pada saat pengambilan, bukan jaminan isi data/periode deployment.
+- Layout tree sticky di desktop, tinggi dibatasi dan bertumpuk di layar kecil. Navbar artikel tetap terlihat saat menggulir. Stylesheet/JavaScript khusus halaman berada di `public/assets/css/developer/faq.css` dan `public/assets/js/developer/faq.js`.

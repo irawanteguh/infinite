@@ -4,6 +4,102 @@ namespace Modules\Developer\Config;
 
 final class HelpGuides
 {
+    /** Catalog hierarchy, including denied entries as documentation (never as launch links). */
+    public static function menuTree(array $catalog, array $state): array
+    {
+        $byId = [];
+        foreach ($catalog as $row) $byId[(string) $row['modules_id']] = $row;
+        $children = [];
+        foreach ($catalog as $row) {
+            $id = (string) $row['modules_id'];
+            $parent = (string) ($row['modules_header_id'] ?? '');
+            // Invalid ancestry must not hide a menu or recurse indefinitely.
+            $seen = [$id => true];
+            $cursor = $parent;
+            while (isset($byId[$cursor]) && !isset($seen[$cursor])) {
+                $seen[$cursor] = true;
+                $cursor = (string) ($byId[$cursor]['modules_header_id'] ?? '');
+            }
+            if (!isset($byId[$parent]) || isset($seen[$cursor])) $parent = '';
+            $children[$parent][] = $row;
+        }
+        $build = function (string $parent) use (&$build, $children, $state): array {
+            $nodes = [];
+            foreach ($children[$parent] ?? [] as $row) {
+                $row['canOpen'] = \App\Libraries\ModuleAccess::moduleAllowed($row, $state);
+                $row['children'] = $build((string) $row['modules_id']);
+                $nodes[] = $row;
+            }
+            return $nodes;
+        };
+        return $build('');
+    }
+
+    /** Explanations verified against the owning models; examples contain synthetic numbers. */
+    public static function analytics(): array
+    {
+        return [
+            'qi' => [
+                'Sumber dan pengambilan data' => 'Penilaian indikator unit berasal dari input numerator dan denominator PIC pada periode pelaporan organisasi. Pilih periode yang sama di Indikator Unit dan Summary. Master nonaktif dikecualikan dari operasional; akses tetap mengikuti group, organisasi, serta departemen/PIC yang berwenang.',
+                'Grain dan agregasi' => 'Satu pengukuran mengikuti frekuensi master: tanggal, bulan, triwulan, semester, atau tahun. Rekap harian menjumlahkan numerator dan denominator pada bulan yang sama. Summary menghitung rerata capaian record yang dinilai; jangan menggantinya dengan rasio jumlah numerator terhadap jumlah denominator karena hasilnya dapat berbeda.',
+                'Rumus capaian detail' => 'Jika numerator atau denominator kosong, status Belum diisi. Nilai capaian tersimpan dipakai bila tersedia. Jika belum tersimpan: N = 0 dan D = 0 menghasilkan 100%; D = 0 dan N ≠ 0 menghasilkan 0%; selain itu min(100, N ÷ D × 100). Contoh sintetis: 95 ÷ 100 × 100 = 95%. Tampilan dua desimal; evaluasi target memakai nilai sebelum pembulatan.',
+                'Evaluasi target' => 'Operator L berarti capaian ≤ target; H berarti capaian ≥ target, termasuk target nol. Contoh: 0,82% terhadap ≤ 0% belum tercapai. Operator kosong atau selain L/H diberi informasi dan tidak diasumsikan tercapai. Summary mengecualikannya dari denominator evaluasi target.',
+                'Kepatuhan waktu' => 'Tepat waktu ÷ (tepat waktu + terlambat) × 100%. Gunakan waktu submit pertama, bukan waktu edit. Harian memiliki toleransi H+1 di Asia/Jakarta; frekuensi lain mengikuti batas organisasi. Periode kosong yang sudah lewat tenggat dihitung terlambat. Timestamp lama yang tidak tersedia dan periode yang masih dibuka dikecualikan. Contoh sintetis: 8 tepat waktu dan 2 terlambat menghasilkan 80%.',
+                'Pemeriksaan hasil' => 'Samakan periode, frekuensi, departemen, status master, dan kelengkapan penilaian sebelum membandingkan. Bedakan capaian pengukuran, persentase indikator memenuhi target, dan kepatuhan waktu: ketiganya memakai denominator berbeda.',
+            ],
+            'pe' => [
+                'Sumber dan pengambilan data' => 'Data berasal dari jawaban formulir SKM, PREM, dan PROM yang tersimpan sebagai header pengisian dan detail jawaban. Laporan SKM memilih cohort menurut tanggal submit SKM; PREM terkait mengikuti tanggal dan jenis layanan SKM. Query dibatasi group/organisasi dan respons aktif. Pilih dashboard SKM atau PREM/PROM, lalu samakan periode dan instrumen sebelum membandingkan.',
+                'Laporan SKM dan PREM' => 'Pada laporan SKM, skor valid berada pada skala 1–4; PREM pada 1–5. Rerata setiap responden = jumlah skor jawaban valid ÷ jumlah jawaban valid responden. Rerata ringkasan dihitung dari rerata responden yang memiliki skor. Rerata pertanyaan/domain dihitung dari skor jawaban pada kelompok tersebut. Karena bobotnya berbeda, angka domain tidak selalu sama dengan rerata ringkasan.',
+                'Persentase dan kelengkapan' => 'Jawaban tinggi pada laporan adalah dua skor teratas: SKM 3–4, PREM 4–5. Persentase tinggi = jumlah jawaban tinggi ÷ jumlah jawaban valid × 100%. Kelengkapan PREM terkait = jumlah SKM unik dengan PREM terkait ÷ jumlah SKM cohort × 100%; cohort kosong menghasilkan null. Contoh sintetis: 30 SKM terkait dari 40 SKM = 75%.',
+                'Analisis perubahan PROM' => 'Hanya pasangan PRE–POST valid dengan nomor rekam medis, instrumen, layanan, dan urutan waktu yang sesuai masuk analisis perubahan. Perubahan domain = rerata (skor domain POST − skor domain PRE) pada pasangan valid. Periksa daftar eksklusi; jumlah pengisian bukan jumlah pasangan. Tren bulanan memakai respons pasangan valid dan mengikuti bulan pengisian masing-masing; bulan tanpa nilai tetap kosong.',
+                'Membaca grafik domain PREM' => 'Panjang progress bar = rerata skor domain ÷ 5 × 100%. Ini berbeda dari persentase jawaban positif. Contoh sintetis: rerata 4 menghasilkan panjang bar 80%, tanpa berarti 80% responden memberi jawaban positif.',
+            ],
+            'ur' => [
+                'Sumber dan pengambilan data' => 'Data episode berasal dari impor e-Klaim. Periksa ringkasan baris berhasil/gagal sesudah impor. Analisis CMI mengambil episode menurut kode rumah sakit dan discharge date pada tahun terpilih, lalu mencocokkan kode INA-CBG serta jenis layanan dengan master cost weight.',
+                'Rumus CMI INA-CBG bulanan' => 'CMI = Σ(jumlah episode kelompok × cost weight kelompok) ÷ Σ(jumlah episode kelompok yang cocok master). Bulan mengikuti tanggal pulang. Contoh sintetis: 10 episode berbobot 1 dan 5 episode berbobot 2 memberi (10 × 1 + 5 × 2) ÷ 15 = 1,3333. Jangan membagi dengan seluruh episode bila sebagian tidak cocok master.',
+                'Kelengkapan bobot dan interpretasi' => 'Bobot iDRG positif dihitung terpisah pada agregasi rawat inap; jangan menyamakan metrik ini dengan CMI INA-CBG. Periksa cakupan mapping, jenis layanan, tahun, dan episode sebelum menafsirkan perubahan. Temuan audit adalah bahan review petugas; bukan keputusan otomatis atas klaim.',
+            ],
+            'klaim' => [
+                'Sumber dan pengambilan data' => 'Analitik Pending menggunakan snapshot data pengajuan yang dimuat pada halaman sesuai filter. Status sumber dipertahankan; data tidak diasumsikan sudah dibayar atau selesai. Tinjau periode dan layanan yang dipilih sebelum membandingkan jumlah dan nominal.',
+                'Jumlah, nominal, dan perubahan' => 'Jumlah adalah banyak record pada kelompok status/bulan; nominal adalah penjumlahan pengajuan numerik yang tersedia. Nominal kosong tetap berbeda dari nol. Perubahan jumlah = jumlah bulan terbaru − jumlah bulan kalender sebelumnya. Persentase = selisih ÷ jumlah bulan sebelumnya × 100%; persentase null jika pembanding nol atau bulan pembanding tidak tersedia. Contoh sintetis: 12 dibanding 10 berarti +2 atau +20%.',
+            ],
+            'ca' => [
+                'Sumber dan pengambilan data' => 'Dashboard mengambil pengisian skrining aktif dalam group/organisasi, menggabungkannya dengan instrumen yang sama, dan memfilter screened_at dari awal tanggal mulai sampai sebelum hari setelah tanggal akhir. Instrumen dan domisili mengikuti filter; domisili tidak diketahui mencakup null/kosong.',
+                'Jumlah, rerata, dan klasifikasi' => 'Total = jumlah pengisian; dinilai = jumlah pengisian dengan total_score tidak null. Rerata per instrumen = jumlah total_score yang tersedia ÷ jumlah pengisian dengan skor. Kategori risiko mengikuti rentang pada konfigurasi instrumen; jangan memakai satu ambang untuk semua instrumen. Skor di luar rentang dapat tidak terklasifikasi. Contoh sintetis: skor 2, 4, dan null menghasilkan 3 pengisian, 2 dinilai, dan rerata 3.',
+            ],
+            'risk' => [
+                'Sumber dan pengambilan data' => 'Penilaian berasal dari register risiko dan monitoring sesuai tahun serta unit yang dipilih. Kemungkinan dan dampak masing-masing bernilai 1–5. Gunakan baseline register dan skor monitoring yang sesuai saat membaca tren.',
+                'Skor dan tren' => 'Skor diambil dari tabel matriks RiskMatrix, bukan perkalian langsung kemungkinan × dampak. Warna: skor ≤5 biru, 6–11 hijau, 12–15 kuning, 16–19 oranye, dan ≥20 merah. Skor ≥12 memerlukan tindakan pada implementasi. Tren Menurun bila skor monitoring lebih kecil dari baseline, Meningkat bila lebih besar, dan Tetap bila sama.',
+            ],
+            'farmasi' => [
+                'Sumber dan pengambilan data' => 'Master Obat membaca obat aktif dan agregat keluar stok aktif per obat. Tahun yang digunakan adalah tahun berjalan menurut database, bukan pilihan tahun browser.',
+                'Pemakaian bulanan dan tahunan' => 'Pemakaian bulan = jumlah kolom keluar stok bulan terkait per obat. Total tahun berjalan = jumlah pemakaian Januari–Desember. Query menampilkan agregat yang tidak tersedia sebagai nol, sehingga nol di halaman ini perlu dikonfirmasi terhadap pencatatan stok. Contoh sintetis: Januari 10 dan Februari 15, bulan lain nol, menghasilkan total 25.',
+            ],
+        ];
+    }
+
+    public static function visuals(string $id): array
+    {
+        $shots = [
+            'qi' => [['qi-period.jpg', 'Periksa periode sebelum membaca ringkasan', 'Panah menunjuk pemilih Periode di toolbar. Pilih periode pelaporan yang ingin ditinjau. Label periode pada banner membantu memastikan cakupan; Belum dinilai tidak berarti capaian nol.', 635, 280, 'M 52 30 L 24 10 M 24 10 L 34 12 M 24 10 L 27 20']],
+            'pe' => [['pe-filter.jpg', 'Terapkan cakupan analisis terlebih dahulu', 'Isi tanggal mulai dan akhir, lalu pilih jenis pelayanan serta instrumen. Panah menunjuk Terapkan untuk memuat analisis sesuai pilihan. Laporan PDF berada di bawah filter; pastikan periode laporan sama saat membandingkan hasil.', 635, 315, 'M 75 47 L 83 68 M 83 68 L 75 63 M 83 68 L 85 58']],
+            'farmasi' => [['farmasi-search.jpg', 'Cari obat sebelum membaca pemakaian', 'Panah menunjuk Cari obat pada Master Obat. Cari nama obat, kemudian baca pemakaian bulanan serta total tahun berjalan pada baris obat yang sama. Tahun mengikuti database; kolom harga dan jumlah pemakaian mempunyai arti berbeda.', 635, 140, 'M 65 25 L 30 75 M 30 75 L 35 60 M 30 75 L 46 71']],
+            'ur' => [['ur-year.jpg', 'Tahun analisis mengikuti tanggal pulang', 'Panah menunjuk Discharge Years pada toolbar. Pilih tahun, kemudian batasi bulan pulang serta jenis layanan pada Filter casemix. Impor E-Klaim menyediakan sumber episode; jangan menjalankan impor hanya untuk mengubah periode analisis.', 635, 475, 'M 52 18 L 33 6 M 33 6 L 37 14 M 33 6 L 43 7']],
+            'ca' => [['ca-filter.jpg', 'Samakan tahun, instrumen, dan domisili', 'Panah menunjuk filter Instrumen. Pilih instrumen yang ingin ditinjau dan batasi domisili bila diperlukan. Tahun skrining berada pada toolbar. Rentang skor risiko mengikuti instrumen, sehingga kategori antar-instrumen tidak dapat dianggap setara.', 635, 357, 'M 43 65 L 25 89 M 25 89 L 28 79 M 25 89 L 36 85']],
+            'klaim' => [['klaim-filter.jpg', 'Batasi snapshot klaim yang dibaca', 'Panah menunjuk Status klaim. Kombinasikan bulan pulang, pelayanan, dan status sumber; tahun mengikuti toolbar. Gunakan Reset filter untuk menghapus batasan pada kartu. Nilai pengajuan menggambarkan snapshot, bukan bukti pembayaran.', 635, 260, 'M 64 47 L 38 84 M 38 84 L 40 72 M 38 84 L 49 80']],
+            'risk' => [['risk-filter.jpg', 'Pilih tahun dan unit sebelum menampilkan register', 'Panah menunjuk Tampilkan. Pilih Tahun register dan Unit kerja, lalu tampilkan cakupan yang dibutuhkan. Tambah risiko digunakan untuk pencatatan baru; tidak diperlukan untuk sekadar membaca register. Skor mengikuti matriks aplikasi.', 635, 208, 'M 35 58 L 10 86 M 10 86 L 14 74 M 10 86 L 23 84']],
+            'satusehat' => [['satusehat-environment.jpg', 'Pilih Environment sebelum menjalankan aksi', 'Panah menunjuk Environment bersama di toolbar Location. Perbarui memuat daftar, Sync mengambil resource, dan Tambah Location membuka form. Periksa tujuan environment sebelum mengirim; screenshot ini belum memilih environment dan tidak menjalankan sinkronisasi.', 635, 170, 'M 46 60 L 32 15 M 32 15 L 31 28 M 32 15 L 40 24']],
+        ];
+        $result = [];
+        foreach ($shots[$id] ?? [] as $shot) {
+            [$file, $title, $caption, $width, $height, $arrow] = $shot;
+            $result[] = ['image' => 'assets/media/help/' . $file, 'title' => $title,
+                'caption' => $caption, 'alt' => $title . '. ' . $caption,
+                'width' => $width, 'height' => $height, 'arrow' => $arrow];
+        }
+        return $result;
+    }
+
     public static function modules(): array
     {
         return [
@@ -11,12 +107,12 @@ final class HelpGuides
             'id' => 'additional',
             'name' => 'Beranda dan referensi',
             'module' => 'Additional',
-            'description' => 'Aktivitas pribadi dan referensi MDC.',
+            'description' => 'Beranda akun, informasi organisasi, dan referensi MDC.',
             'route' => 'additional/welcomepage',
-            'steps' => ['Buka Welcome untuk melihat salam, tanggal, dan aktivitas akun.', 'Gunakan tanggal aktivitas yang tersedia untuk meninjau riwayat.', 'Buka Referensi MDC. Muat ulang halaman jika daftar gagal dimuat.'],
-            'filters' => 'Tanggal aktivitas pribadi.',
-            'question' => 'Mengapa aktivitas pengguna lain tidak terlihat?',
-            'answer' => 'Welcome menampilkan aktivitas akun yang sedang masuk.',
+            'steps' => ['Buka Welcome untuk melihat salam, tanggal, informasi organisasi, dan profil pengguna.', 'Untuk meninjau aktivitas pribadi, buka Profile → Logs lalu pilih View Timeline pada tanggal yang diinginkan.', 'Buka Referensi MDC. Muat ulang halaman jika daftar gagal dimuat.'],
+            'filters' => 'Welcome tidak memakai filter aktivitas; riwayat per tanggal tersedia di Profile → Logs.',
+            'question' => 'Di mana riwayat aktivitas pribadi sekarang?',
+            'answer' => 'Riwayat aktivitas dipindahkan ke Profile → Logs dengan tabel Aktivitas saya dan Timeline aktivitas yang sama. Welcome tidak lagi memuat log aktivitas.',
             'access' => 'Welcome tersedia setelah login. Referensi MDC mengikuti izin modul.',
         ],
         [
@@ -78,6 +174,18 @@ final class HelpGuides
             'question' => 'Mengapa pemakaian obat bernilai nol?',
             'answer' => 'Periksa pencatatan stok keluar aktif untuk tahun berjalan bersama pengelola farmasi.',
             'access' => 'Memerlukan login dan izin Master Obat.',
+        ],
+        [
+            'id' => 'profile',
+            'name' => 'Profil dan log aktivitas pribadi',
+            'module' => 'Profile',
+            'description' => 'Identitas akun, organisasi aktif, dan riwayat aktivitas pribadi dalam satu halaman.',
+            'route' => 'profile/logsprofile',
+            'steps' => ['Buka Profile → Logs. Header menampilkan identitas akun dan ringkasan aktivitas.', 'Tabel Aktivitas saya menampilkan aktivitas terakhir setiap tanggal dalam 30 hari terakhir, seperti tampilan sebelumnya pada Welcome.', 'Klik View Timeline pada tanggal yang ingin ditinjau. Timeline aktivitas di sebelah kanan menampilkan seluruh catatan hari tersebut; pada ponsel timeline berada di bawah tabel.', 'Klik Lihat detail pada catatan timeline untuk membaca rincian pencatatan. Status HTTP menjelaskan hasil permintaan, bukan persetujuan proses bisnis.'],
+            'filters' => 'Tanggal dipilih melalui View Timeline pada tabel Aktivitas saya. Tanggal terbaru dengan aktivitas dipilih saat pertama dibuka. Log dibatasi group, organisasi, dan akun login dengan retensi 30 hari.',
+            'question' => 'Mengapa aktivitas tidak lagi ada di Welcome?',
+            'answer' => 'Tabel Aktivitas saya dan Timeline aktivitas telah dipindahkan utuh ke Profile → Logs. Halaman ini hanya menampilkan akun login dalam organisasi aktif, berbeda dari Developer User Log yang mencakup organisasi. Jika log gagal dimuat, halaman menampilkan pesan gagal; bukan dianggap tidak ada aktivitas.',
+            'access' => 'Memerlukan login dan grant modul Profile Logs (profile/logsprofile). Pengelola mengatur grant melalui HR → Access. Header profil memuat tab dari katalog Profile yang dapat diakses akun.',
         ],
         [
             'id' => 'hr',

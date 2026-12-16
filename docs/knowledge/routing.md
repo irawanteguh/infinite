@@ -11,6 +11,7 @@
 | POST `/ur/importtxteklaim`, `/bahv/importtxtbahv` | [Ur](../../app/Controllers/Ur.php) dan [Bahv](../../app/Controllers/Bahv.php) tingkat aplikasi |
 | POST `/developer/backupdb/delete/{nama}` | `Backupdb::delete()` |
 | GET `/developer/faq` | [Faq::index()](../../app/Modules/Developer/Controllers/Faq.php), halaman bantuan untuk pengguna dengan sesi login |
+| GET `/educations/mrmik` | [Mrmik::index()](../../app/Modules/Educations/Controllers/Mrmik.php), materi edukasi publik tanpa sesi |
 | `/api/v1/claimguard/*` | Route eksplisit ke [Claimguard](../../app/Modules/RestAPI/Controllers/Claimguard.php) |
 | GET `/ur/analystslsimulation` | Redirect ke `ur/analystsl/simulation` |
 

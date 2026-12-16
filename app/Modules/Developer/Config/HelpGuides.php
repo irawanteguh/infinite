@@ -164,6 +164,18 @@ final class HelpGuides
             'access' => 'Memerlukan login dan grant Sync Quality Improvement (developer/syncqi). Seluruh endpoint mengikuti izin modul dan scope group/organisasi sesi; eksekusi memerlukan preview serta CSRF yang valid.',
         ],
         [
+            'id' => 'educations',
+            'name' => 'Edukasi MRMIK',
+            'module' => 'Educations',
+            'description' => 'Materi manajemen rekam medik dan informasi kesehatan untuk petugas rumah sakit.',
+            'route' => 'educations/mrmik',
+            'steps' => ['Buka alamat /educations/mrmik secara langsung atau gunakan tombol Buka modul dari FAQ.', 'Pilih kelompok pada Daftar isi, lalu baca poin dan acuan MRMIK pada kartu topik. Gunakan Ke daftar isi untuk berpindah ke kelompok lain.'],
+            'filters' => 'Daftar isi menautkan empat kelompok materi. Seluruh topik dapat dibaca tanpa memilih periode.',
+            'question' => 'Di mana acuan untuk setiap topik?',
+            'answer' => 'Acuan MRMIK, termasuk elemen penilaian bila tercantum dalam materi, tersedia di bagian bawah setiap kartu.',
+            'access' => 'Halaman publik yang dapat dibuka tanpa login atau izin modul.',
+        ],
+        [
             'id' => 'farmasi',
             'name' => 'Obat dan pemakaian',
             'module' => 'Farmasi',

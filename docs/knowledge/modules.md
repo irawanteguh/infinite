@@ -8,6 +8,7 @@ Inventaris berdasarkan direktori [app/Modules](../../app/Modules/). Nama pada me
 | [Auth](modules/auth.md) | Landing, login, penggantian password, logout |
 | [Ca](modules/ca.md) | Skrining kanker, master instrumen, dashboard |
 | [Developer](modules/developer.md) | Katalog modul, organisasi, maintenance, User Log, Testing Page |
+| [Educations](modules/educations.md) | Materi edukasi MRMIK |
 | [Farmasi](modules/farmasi.md) | Master obat, harga, agregasi pemakaian |
 | [Hr](modules/hr.md) | Master pengguna dan hak akses modul |
 | [Ics](modules/ics.md) | Master MDC, section, aturan coding |

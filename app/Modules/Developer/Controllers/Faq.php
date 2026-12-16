@@ -17,8 +17,9 @@ class Faq extends BaseController
         );
         foreach ($guides as &$guide) {
             [$package, $controller] = explode('/', $guide['route']);
-            $guide['canOpen'] = $guide['id'] !== 'auth'
-                && \App\Libraries\ModuleAccess::routeAllowed($package, $controller, $catalog, $state);
+            $guide['canOpen'] = $guide['route'] === 'educations/mrmik'
+                || ($guide['id'] !== 'auth'
+                    && \App\Libraries\ModuleAccess::routeAllowed($package, $controller, $catalog, $state));
         }
         unset($guide);
 

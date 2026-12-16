@@ -43,6 +43,7 @@ class Filters extends BaseConfig
                     '/',
                     'auth/*',
                     'api/*',
+                    'educations/mrmik',
                     'nti/nti',
                     'nti/nti/index',
                     'nti/nti/snapshot',
@@ -76,6 +77,7 @@ class Filters extends BaseConfig
 
         'after' => [
             'user-activity' => ['except' => [
+                'educations/mrmik',
                 'pe/skm',
                 'pe/skm/visit',
                 'pe/skm/submit',
@@ -90,7 +92,7 @@ class Filters extends BaseConfig
                 'pe/premgeneral/submit',
                 'pe/skm/submitprem',
             ]],
-            'toolbar' => ['except' => ['auth/signin', 'auth/changepassword', 'auth/auth/changepassword']],
+            'toolbar' => ['except' => ['auth/signin', 'auth/changepassword', 'auth/auth/changepassword', 'educations/mrmik']],
             // 'honeypot',
             // 'secureheaders',
         ],

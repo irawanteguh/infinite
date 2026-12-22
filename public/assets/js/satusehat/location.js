@@ -102,7 +102,8 @@
         page.setAttribute('aria-busy', 'true');
         const controls = [...page.querySelectorAll('button, input, select, textarea'), el('sync'), el('refresh'), el('new'), el('environment')].filter(Boolean);
         controls.forEach(node => node.disabled = true);
-        showDataLoading('Memproses Location', 'Mohon tunggu hingga proses selesai.');
+        if (action === refresh) showDataLoading('Memuat Location', 'Menyiapkan daftar Location SATUSEHAT.');
+        else showActionLoading('Memproses Location', 'Mohon tunggu hingga proses selesai.');
         message(form ? 'form-message' : 'message', '');
         try {
             await action();
@@ -112,7 +113,6 @@
             busy = false;
             controls.forEach(node => node.disabled = false);
             page.removeAttribute('aria-busy');
-            Swal.close();
         }
     }
     el('modal').addEventListener('hide.bs.modal', event => { if (busy) event.preventDefault(); });

@@ -3,7 +3,7 @@ namespace Modules\Pe\Libraries;
 
 class FeedbackAnalysis
 {
-    public static function summarize(array $comments): array
+    public static function summarize(array $comments, ?array $allowedWords = null): array
     {
         $stopwords = array_fill_keys(explode(' ', 'yang dan di ke dari untuk dengan pada dalam ini itu saya kami kita anda pasien rumah sakit rsud skm prem dummy mohon agar supaya lebih sangat sudah telah akan juga masih bisa dapat adalah ada tidak bukan belum jangan kurang tanpa ya pak bu terima kasih atas serta atau sebagai secara saat hari kali pelayanan petugas'), true);
         $positive = array_fill_keys(explode(' ', 'baik bagus ramah keramahan cepat bersih nyaman puas membantu profesional jelas mudah terjangkau sopan tanggap responsif memuaskan mantap'), true);
@@ -11,6 +11,7 @@ class FeedbackAnalysis
         $sentiments = ['positive' => 0, 'neutral' => 0, 'negative' => 0];
         $words = [];
         $total = 0;
+        $unclassified = 0;
         foreach ($comments as $comment) {
             $text = trim((string) $comment);
             if ($text === '' || !preg_match('/\p{L}/u', $text)) continue;
@@ -29,15 +30,19 @@ class FeedbackAnalysis
                     if ($weight > 0 && in_array('lebih', $previous, true) && array_intersect($tokens, ['mohon', 'harap', 'tolong', 'agar'])) $weight = 0;
                     $score += $weight;
                 }
-                if (mb_strlen($word, 'UTF-8') < 3 || isset($stopwords[$word])) continue;
+                if (mb_strlen($word, 'UTF-8') < 3 || isset($stopwords[$word])
+                    || ($allowedWords !== null && !isset($allowedWords[$word]))) continue;
                 $seen[$word] = true;
             }
+            if (!$seen) $unclassified++;
             foreach ($seen as $word => $_) $words[$word] = ($words[$word] ?? 0) + 1;
             $sentiments[$score > 0 ? 'positive' : ($score < 0 ? 'negative' : 'neutral')]++;
         }
         arsort($words);
         $cloud = [];
         foreach (array_slice($words, 0, 50, true) as $word => $count) $cloud[] = ['word' => $word, 'count' => $count, 'sentiment' => isset($negative[$word]) ? 'negative' : (isset($positive[$word]) ? 'positive' : 'neutral')];
-        return ['total' => $total, 'sentiments' => $sentiments, 'words' => $cloud];
+        $result = ['total' => $total, 'sentiments' => $sentiments, 'words' => $cloud];
+        if ($allowedWords !== null) $result['unclassified'] = $unclassified;
+        return $result;
     }
 }

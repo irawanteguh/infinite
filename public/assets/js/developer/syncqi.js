@@ -34,7 +34,6 @@
             throw new Error(response ? response.responseDesc : (error.message || 'Koneksi terputus. Buat preview ulang sebelum melanjutkan.'));
         }
     }
-    const loading = (title, message) => showDataLoading(title, message);
     const failed = error => { status(error.message); Swal.fire({icon: 'error', title: 'Proses dihentikan', text: error.message}); };
     const makeSelect = (name, rows) => {
         const select = $('<select>', {class: 'form-select form-select-sm form-select-solid', 'data-field': name, 'aria-label': name});
@@ -80,7 +79,7 @@
                 if (!selected) return;
                 if (!frequencySelect.val()) { frequencyStatus.text('Pilih frekuensi laporan.'); return; }
                 setBusy(true); invalidate();
-                loading('Memperbarui frekuensi laporan', 'Menyimpan perubahan pada master indikator tujuan.');
+                showActionLoading('Memperbarui frekuensi laporan', 'Menyimpan perubahan pada master indikator tujuan.');
                 try {
                     const result = await request('updatefrequency', {indicator: selected.id, frequency: frequencySelect.val(), expected: selected.frequency_id || ''});
                     Object.assign(selected, result);
@@ -138,7 +137,7 @@
     $('#syncqi-form').on('submit', async function (event) {
         event.preventDefault();
         if (busy) return;
-        invalidate(); setBusy(true); loading('Menyiapkan indikator IMUT', 'Membaca data unit dan periode terpilih.');
+        invalidate(); setBusy(true); showDataLoading('Menyiapkan indikator IMUT', 'Membaca data unit dan periode terpilih.');
         try {
             const result = await request('candidates', context());
             candidates = result.indicators;
@@ -158,7 +157,7 @@
             ['target','value','type','frequency','unit','direction'].forEach(key => { row[key] = card.find('[data-field="' + key + '"]').val() || ''; });
             mapping.push(row);
         });
-        setBusy(true); loading('Menyiapkan preview sinkronisasi', 'Membandingkan sumber dengan data Infinite. Belum ada data yang disimpan.');
+        setBusy(true); showDataLoading('Menyiapkan preview sinkronisasi', 'Membandingkan sumber dengan data Infinite. Belum ada data yang disimpan.');
         try {
             plan = await request('preview', {...context(), mapping: JSON.stringify(mapping), replace: $('#syncqi-replace').prop('checked') ? '1' : '0', reactivate: $('#syncqi-reactivate').prop('checked') ? '1' : '0'});
             const totals = {insert: 0, update: 0, same: 0, conflict: 0};
@@ -229,7 +228,7 @@
         } finally { invalidate(); setBusy(false); }
     });
     (async function () {
-        setBusy(true); loading('Menyiapkan sinkronisasi QI', 'Memuat unit, periode, dan master tujuan.');
+        setBusy(true); showDataLoading('Menyiapkan sinkronisasi QI', 'Memuat unit, periode, dan master tujuan.');
         try {
             options = await request('options');
             fill($('#syncqi-source_unit'), options.sourceUnits);

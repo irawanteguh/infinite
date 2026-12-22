@@ -26,6 +26,7 @@
     const byId = (id) => document.getElementById(id);
     const sections = Array.from(form.querySelectorAll('[data-section]'));
     const fields = Array.from(form.querySelectorAll('.prem-question'));
+    const feedbackFields = Array.from(form.querySelectorAll('textarea[data-review-label]'));
     const steps = Array.from(document.querySelectorAll('.prem-step'));
     const labels = ['Sangat tidak setuju', 'Tidak setuju', 'Ragu-ragu', 'Setuju', 'Sangat setuju'];
     let step = 0;
@@ -48,10 +49,10 @@
             const selected = field.querySelector('input:checked');
             if (selected) answers[field.dataset.questionId] = selected.value;
         });
-        const suggestions = document.getElementById('prem-suggestions');
+        const feedback = Object.fromEntries(feedbackFields.map(field => [field.name, field.value]));
         try {
             window.sessionStorage.setItem(draftKey, JSON.stringify({
-                revision: revision, answers: answers, suggestions: suggestions ? suggestions.value : '', step: step,
+                revision: revision, answers: answers, feedback: feedback, step: step,
             }));
         } catch (_) {}
     }
@@ -66,8 +67,10 @@
                 const selected = Array.from(field.querySelectorAll('input[type="radio"]')).find((input) => input.value === value);
                 if (selected) selected.checked = true;
             });
-            const suggestions = document.getElementById('prem-suggestions');
-            if (suggestions && typeof draft.suggestions === 'string') suggestions.value = draft.suggestions.slice(0, 4000);
+            feedbackFields.forEach(field => {
+                const value = draft.feedback?.[field.name] ?? (field.name === 'suggestions' ? draft.suggestions : null);
+                if (typeof value === 'string') field.value = value.slice(0, field.maxLength);
+            });
             let restoredStep = Number.isInteger(draft.step) ? Math.max(0, Math.min(draft.step, sections.length)) : 0;
             if (restoredStep === sections.length && !fields.every((field) => field.querySelector('input:checked'))) restoredStep = 0;
             return restoredStep;
@@ -123,10 +126,10 @@
             first.scrollIntoView({block: 'center', behavior: 'auto'});
             return false;
         }
-        const suggestions = byId('prem-suggestions');
-        if (suggestions && !suggestions.checkValidity()) {
+        const invalidFeedback = feedbackFields.find(field => !field.checkValidity());
+        if (invalidFeedback) {
             showStep(sections.length - 1, false);
-            suggestions.reportValidity();
+            invalidFeedback.reportValidity();
             return false;
         }
         return true;
@@ -138,6 +141,7 @@
         const visitEdit = '<a href="' + escape(form.dataset.visitUrl) + '" class="prem-edit-section">' + (respondent ? 'Ubah data responden' : 'Ubah data kunjungan') + '</a>';
         const profileRows = [
             ['Jenis pelayanan', form.dataset.serviceLabel],
+            ...(form.dataset.wardFloor ? [['Lantai pelayanan', 'Lantai ' + form.dataset.wardFloor]] : []),
             ['Nomor rekam medis', form.dataset.medicalRecord],
             ...Object.entries(respondent || {}),
         ];
@@ -152,8 +156,10 @@
             const value = Number(answered(field).value);
             return '<div class="prem-review-item"><p>' + escape(field.querySelector('.prem-question-number').textContent) + '. ' + escape(field.querySelector('.prem-question-text').textContent) + '</p><span class="prem-review-value">' + value + ' — ' + escape(answered(field).closest('label').querySelector('.prem-choice-label').textContent) + '</span></div>';
         }).join('') + '</div>').join('');
-        const suggestions = byId('prem-suggestions');
-        if (suggestions) byId('prem-review-answers').innerHTML += '<div class="prem-review-domain"><h3>Saran dan Masukan</h3><p class="prem-suggestion-review">' + escape(suggestions.value.trim() || 'Tidak ada saran dan masukan.') + '</p></div>';
+        if (feedbackFields.length) byId('prem-review-answers').innerHTML += feedbackFields.map(field =>
+            '<div class="prem-review-domain"><h3>' + escape(field.dataset.reviewLabel) + '</h3><p class="prem-suggestion-review">' +
+            escape(field.value.trim() || 'Tidak diisi.') + '</p></div>'
+        ).join('');
     }
 
     function showStep(index, focus = true) {
@@ -273,7 +279,7 @@
     });
     window.addEventListener('beforeunload', (event) => {
         saveDraft();
-        if (!submitted && !editingRespondent && (fields.some(answered) || (byId('prem-suggestions') && byId('prem-suggestions').value.trim()))) { event.preventDefault(); event.returnValue = ''; }
+        if (!submitted && !editingRespondent && (fields.some(answered) || feedbackFields.some(field => field.value.trim()))) { event.preventDefault(); event.returnValue = ''; }
     }, {signal: lifecycle.signal});
     // Mark the server-rendered CSRF field so regenerated tokens can be used on retries.
     form.querySelector('input[type="hidden"]').setAttribute('data-prem-csrf', '');

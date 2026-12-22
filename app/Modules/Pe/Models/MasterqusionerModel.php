@@ -3,6 +3,7 @@
 namespace Modules\Pe\Models;
 
 use CodeIgniter\Model;
+use Modules\Pe\Config\GeneralQuestionnaires;
 
 class MasterqusionerModel extends Model
 {
@@ -22,9 +23,15 @@ class MasterqusionerModel extends Model
         return $this->db->table(self::INSTRUMENTS)->where('group_id', $group)->where('org_id', $org);
     }
 
+    private function skmLinksReady(): bool
+    {
+        return !array_diff(GeneralQuestionnaires::PREM_LINKS, $this->db->getFieldNames(self::INSTRUMENTS));
+    }
+
     public function masters($group, $org): array
     {
         return [
+            'skm_links_ready' => $this->skmLinksReady(),
             'instruments' => $this->scoped($group, $org)->orderBy('type')->orderBy('name')->get()->getResultArray(),
             'domains' => $this->db->table(self::DOMAINS)->where('group_id', $group)->where('org_id', $org)->orderBy('name')->get()->getResultArray(),
             'questions' => $this->db->table(self::QUESTIONS . ' q')->select('q.question_id, q.instrument_id, q.domain_id, d.name AS domain, q.question, q.sort_order, q.active, q.answer_options')
@@ -52,6 +59,13 @@ class MasterqusionerModel extends Model
         }
         $id = $data['instrument_id'];
         unset($data['instrument_id']);
+        $linkFields = array_flip(GeneralQuestionnaires::PREM_LINKS);
+        if (array_intersect_key($data, $linkFields) && !$this->skmLinksReady()) {
+            if ($data['type'] === 'PREM') {
+                throw new \InvalidArgumentException('Pengaturan tautan SKM belum tersedia. Hubungi administrator untuk menerapkan migrasi, lalu muat ulang halaman.');
+            }
+            $data = array_diff_key($data, $linkFields);
+        }
         if ($id !== '') {
             $existing = $this->instrument($id, $group, $org);
             if ($existing['type'] !== $data['type']) {
@@ -64,6 +78,13 @@ class MasterqusionerModel extends Model
         }
         if ($this->scoped($group, $org)->where('code', $data['code'])->where('instrument_id !=', $id)->countAllResults()) {
             throw new \InvalidArgumentException('Kode instrumen sudah digunakan.');
+        }
+        foreach (GeneralQuestionnaires::PREM_LINKS as $service => $field) {
+            if (($data[$field] ?? null) === '1'
+                && $this->scoped($group, $org)->where('instrument_id !=', $id)->where($field, '1')->countAllResults()) {
+                $label = GeneralQuestionnaires::SERVICES[$service]['name'];
+                throw new \InvalidArgumentException($label . ' sudah ditautkan ke PREM lain. Lepaskan tautan pada instrumen tersebut terlebih dahulu.');
+            }
         }
         $data['updated_at'] = date('Y-m-d H:i:s');
         if ($id !== '') {

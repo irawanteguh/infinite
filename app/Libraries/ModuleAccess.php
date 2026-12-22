@@ -35,6 +35,9 @@ class ModuleAccess
         $controller = strtolower($controller);
         if (self::isWelcome($package, $controller)) return true;
         if ($package === 'hr' && $controller === 'access') return !empty($state['manager']);
+        if ($package . '/' . $controller === 'klaim/intelligence') {
+            return (bool) \Modules\Klaim\Services\ClaimWorkspace::reports(self::navigation($modules, $state));
+        }
         // Existing shared upload handlers are exposed by the toolbars of these packages.
         $sharedPackage = ['ur/importtxteklaim' => 'ur', 'bahv/importtxtbahv' => 'klaim'][$package . '/' . $controller] ?? null;
         foreach ($modules as $module) {

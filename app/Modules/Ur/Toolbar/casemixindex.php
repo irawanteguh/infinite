@@ -1,2 +1,2 @@
-<?php include APPPATH . 'Modules/Ur/Toolbar/_common.php'; ?>
+<!-- <?php include APPPATH . 'Modules/Ur/Toolbar/_common.php'; ?> -->
 <div class="module-toolbar-actions"><button id="cm-refresh" type="button" class="btn btn-sm btn-light-primary ur-button"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Perbarui</button><button id="cm-print" type="button" class="btn btn-sm btn-light-primary ur-button"><i class="bi bi-printer" aria-hidden="true"></i> Cetak ringkasan</button></div>

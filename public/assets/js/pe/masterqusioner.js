@@ -10,6 +10,7 @@
     }
     const instrumentFilter = $('pe-instrument-filter');
     let instruments = [];
+    let skmLinksReady = false;
     let questions = [];
     let domains = [];
     let csrfHash = root.dataset.csrfHash;
@@ -63,6 +64,7 @@
     async function refresh(selected) {
         const result = await request('data');
         instruments = result.responseResult.instruments;
+        skmLinksReady = result.responseResult.skm_links_ready === true;
         questions = result.responseResult.questions;
         domains = result.responseResult.domains;
         instrumentFilter.replaceChildren();
@@ -122,15 +124,20 @@
         modal('pe-question-modal').show();
     }
 
-    function syncPromServices() {
-        const enabled = $('pe-instrument-type').value === 'PROM';
+    function syncInstrumentServices() {
+        const type = $('pe-instrument-type').value;
+        const enabled = type === 'PROM';
         $('pe-prom-services').classList.toggle('d-none', !enabled);
         const boxes = [...document.querySelectorAll('#pe-prom-services input')];
         boxes.forEach(box => { box.disabled = !enabled; });
         boxes[0].setCustomValidity(enabled && !boxes.some(box => box.checked) ? 'Pilih minimal satu layanan.' : '');
+        const skmServices = $('pe-prem-skm-services');
+        skmServices.disabled = type !== 'PREM' || !skmLinksReady;
+        skmServices.classList.toggle('d-none', type !== 'PREM');
+        $('pe-prem-skm-unavailable').classList.toggle('d-none', type !== 'PREM' || skmLinksReady);
     }
-    jQuery($('pe-instrument-type')).on('change', syncPromServices);
-    $('pe-prom-services').addEventListener('change', syncPromServices);
+    jQuery($('pe-instrument-type')).on('change', syncInstrumentServices);
+    $('pe-prom-services').addEventListener('change', syncInstrumentServices);
 
     function openInstrument(row) {
         const form = $('pe-instrument-form');
@@ -149,7 +156,10 @@
         form.querySelectorAll('#pe-prom-services input').forEach(box => {
             box.checked = !!row && (row.prom_services || 'IGD,RJ,RI').split(',').includes(box.value);
         });
-        syncPromServices();
+        form.querySelectorAll('#pe-prem-skm-services input').forEach(box => {
+            box.checked = skmLinksReady ? String(row?.[box.dataset.linkField]) === '1' : row?.code === 'PREM_RS';
+        });
+        syncInstrumentServices();
         $('pe-instrument-title').textContent = row ? 'Edit instrumen' : 'Tambah instrumen';
         modal('pe-instrument-modal').show();
     }

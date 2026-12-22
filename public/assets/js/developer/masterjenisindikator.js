@@ -51,15 +51,8 @@ function datamasterjenisindikator() {
         url       : url+"developer/masterjenisindikator/datamasterjenisindikator",
         type      : "POST",
         dataType  : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat jenis indikator', 'Menyiapkan daftar jenis indikator.', xhr);
 
             $("#resultdatamasterjenisindikator").empty();
         },
@@ -153,9 +146,6 @@ function datamasterjenisindikator() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }

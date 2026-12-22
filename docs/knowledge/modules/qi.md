@@ -26,9 +26,9 @@ Model memakai grup default. Tabel utama `dt01_qi_indikator_ms`, `dt01_qi_indikat
 
 [Views](../../../app/Modules/Qi/Views/), [aset QI](../../../public/assets/js/qi/), dan direktori pendukung `Modal`, `Toolbar`, `Team`, `Progress` memuat form serta tampilan laporan. Target aktif, isi periode dan kecocokan hasil PDF dengan data deployment belum diverifikasi.
 
-Master Indikator memakai banner Betawi dan kartu tabel bersama, pencarian, serta toolbar Tambah indikator/Perbarui. Pengambilan data, penyimpanan, dan perubahan status memakai showDataLoading di beforeSend. Form mencegah submit berulang dan tabel ditandai manual untuk inisialisasi DataTables. File UI terkait berada di view, Modal, Toolbar, CSS, dan JS masterindikator.
+Master Indikator memakai banner Betawi dan kartu tabel bersama, pencarian, serta toolbar Tambah indikator/Perbarui. Pengambilan data memakai `showDataLoading()` di `beforeSend`. Penyimpanan dan perubahan status memakai `showActionLoading()`. Form mencegah submit berulang dan tabel ditandai manual untuk inisialisasi DataTables. File UI terkait berada di view, Modal, Toolbar, CSS, dan JS masterindikator.
 
-Summary memakai banner modul bersama dan kartu tabel untuk rincian. Pemuatan periode memakai showDataLoading sebelum AJAX, dengan hasil dan pesan gagal ditampilkan setelah modal pemuatan selesai.
+Summary memakai banner modul bersama dan kartu tabel untuk rincian. Pemuatan periode memakai showDataLoading sebelum AJAX, dengan hasil dan pesan gagal ditampilkan setelah overlay pencarian tertutup.
 
 Kartu Summary mengikuti kartu total teal muda dan rincian putih pada Testing Page. Tren memakai garis Jan–Des. Dimensi mutu ditampilkan sebagai batang horizontal. Peringkat menampilkan enam departemen dengan ketercapaian tertinggi, dengan seluruh departemen tetap tersedia pada tabel detail. Warna batang memakai teal tanpa klasifikasi ambang tambahan.
 
@@ -66,7 +66,7 @@ Tab bulan penilaian mengikuti tab garis bawah teal pada REST API Collection mela
 
 Grafik penilaian unit mengikuti grafik garis Testing Page dan Summary, dengan tinggi 320 px, Poppins, garis teal lurus, marker, grid putus-putus, dan tooltip persentase. Grafik mengikuti periode frekuensi master. Harian menampilkan tanggal pada tab bulan terpilih, Bulanan menampilkan 12 bulan, Triwulanan 4 periode, Semester 2 periode, dan Tahunan 1 periode. Periode tanpa penilaian memakai null. Instance grafik dihancurkan sebelum dirender ulang.
 
-Pemuatan data, pengajuan, perubahan PIC, penghapusan, dan penyimpanan penilaian Indikator Unit memakai showDataLoading pada beforeSend sesuai referensi modal progres bersama. Data dimuat ulang setelah penilaian berhasil disimpan. Pesan gagal tetap ditampilkan tanpa pemuatan ulang otomatis.
+Indikator Unit memakai `showDataLoading()` untuk membaca data dan daftar PIC. Pengajuan, perubahan PIC, penghapusan, dan penyimpanan penilaian memakai `showActionLoading()`. Data dimuat ulang setelah penilaian berhasil disimpan. Pesan gagal tetap ditampilkan tanpa pemuatan ulang otomatis.
 
 Definisi pada tabel Indikator Unit ditampilkan dalam details tertutup secara default. Pilih “Definisi indikator” pada baris terkait untuk membuka atau menutup isi definisi. Kontrol hanya muncul jika definisi tersedia.
 

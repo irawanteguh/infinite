@@ -12,10 +12,10 @@ class Modelur extends Model{
                 "
                     select a.sep
                     from dt01_bpjs_ur_dt a
-                    where a.sep='".$nomorsep."'
+                    where a.sep = ?
                 ";
 
-        $recordset = $this->db->query($query);
+        $recordset = $this->db->query($query, [$nomorsep]);
         return $recordset->getResult();
     }
 

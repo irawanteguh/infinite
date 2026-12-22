@@ -86,6 +86,7 @@
                                                 data-module-controller="<?= esc((string) $module['def_controller'], 'attr') ?>"
                                                 data-module-status="<?= esc((string) $module['status'], 'attr') ?>"
                                                 data-module-version="<?= esc((string) $module['version'], 'attr') ?>"
+                                                data-module-header="<?= esc((string) $module['modules_header_id'], 'attr') ?>"
                                                 data-module-revision="<?= esc(\Modules\Developer\Models\MastermodulesModel::editRevision($module), 'attr') ?>">
                                                 <i class="bi bi-pencil me-4" aria-hidden="true"></i>Edit
                                             </button>
@@ -118,7 +119,7 @@
 
     <div class="modal fade" id="mastermodules-edit" tabindex="-1" aria-hidden="true" aria-labelledby="mastermodules-edit-title"
         data-add-url="<?= esc(site_url('developer/mastermodules/addchild'), 'attr') ?>">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <form class="modal-content" method="post" action="<?= esc(site_url('developer/mastermodules/update'), 'attr') ?>">
                 <div class="modal-header">
                     <div>
@@ -152,6 +153,30 @@
                     </div>
                     <div class="form-text" id="mastermodules-route-hint">Isi Def Controller untuk membuat tautan navigasi. Package wajib diisi jika Def Controller diisi.</div>
                     <fieldset class="mt-4" data-module-edit-fields>
+                        <div class="mb-4">
+                            <label class="form-label" for="mastermodules-edit-header">Modules Header</label>
+                            <select class="form-select form-select-solid" id="mastermodules-edit-header" name="modules_header_id" aria-describedby="mastermodules-header-hint">
+                                <option value="">Tanpa induk (modul utama)</option>
+                                <?php foreach ($modulesById as $candidate): ?>
+                                    <?php
+                                    $path = [];
+                                    $ancestor = (string) $candidate['modules_id'];
+                                    while (isset($modulesById[$ancestor]) && !isset($path[$ancestor])) {
+                                        $path[$ancestor] = $modulesById[$ancestor]['modules_name'];
+                                        $ancestor = (string) $modulesById[$ancestor]['modules_header_id'];
+                                    }
+                                    ?>
+                                    <option value="<?= esc($candidate['modules_id'], 'attr') ?>" data-header="<?= esc((string) $candidate['modules_header_id'], 'attr') ?>">
+                                        <?= esc(implode(' → ', array_reverse($path))) ?>
+                                        <?php if ($candidate['def_controller']): ?>
+                                            (<?= esc($candidate['package'] . '/' . $candidate['def_controller']) ?>)
+                                        <?php endif ?>
+                                    </option>
+                                <?php endforeach ?>
+                                <option data-missing-header hidden disabled>Induk saat ini tidak tersedia</option>
+                            </select>
+                            <div class="form-text" id="mastermodules-header-hint">Jika induk berubah, modul beserta submodulnya pindah ke akhir grup tujuan.</div>
+                        </div>
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
                                 <label class="form-label" for="mastermodules-edit-status">Kode status</label>

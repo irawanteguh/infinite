@@ -1,2 +1,2 @@
-<?php include APPPATH . 'Modules/Ur/Toolbar/_common.php'; ?>
+<!-- <?php include APPPATH . 'Modules/Ur/Toolbar/_common.php'; ?> -->
 

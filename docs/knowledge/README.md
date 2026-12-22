@@ -1,6 +1,6 @@
 # Knowledge Base Infinite
 
-Gunakan indeks ini untuk menemukan titik masuk kode yang sesuai dengan tugas. Mulai dari satu dokumen dan ikuti tautan ke file pemilik perilaku. Catatan ini merangkum hasil pemeriksaan repositori pada 27 November 2026. Konfigurasi deployment, isi katalog modul, kondisi skema aktif, dan hasil layanan eksternal memerlukan verifikasi tersendiri.
+Gunakan indeks ini untuk menemukan titik masuk kode yang sesuai dengan tugas. Mulai dari satu dokumen dan ikuti tautan ke file pemilik perilaku. Catatan ini merangkum hasil pemeriksaan repositori pada 27 November 2026 dengan pembaruan bertahap. [Indeks proyek](../README.md) dan [audit Phase 01](../audit/spatial-foundation.md) menjelaskan batas pemeriksaan terbaru. Konfigurasi deployment, isi katalog modul, kondisi skema aktif, dan hasil layanan eksternal memerlukan verifikasi tersendiri.
 
 | Tugas | Mulai dari |
 | --- | --- |
@@ -13,7 +13,7 @@ Gunakan indeks ini untuk menemukan titik masuk kode yang sesuai dengan tugas. Mu
 | Pengembangan dashboard | [Aturan bisnis](business-rules.md), [Panduan grafik](../design/charts.md) |
 | Analisis data | [Database](database.md), [Aturan bisnis](business-rules.md) |
 | Indikator mutu | [QI](modules/qi.md), [Organization](modules/organization.md) |
-| Klaim BPJS | [Klaim](modules/klaim.md), [UR](modules/ur.md) |
+| Klaim BPJS | [Claim Intelligence](../audit/phase-02.md) · [Klaim](modules/klaim.md), [UR](modules/ur.md) |
 | SATUSEHAT | [SATUSEHAT](modules/satusehat.md), [Integrasi](integrations.md) |
 | Pengembangan modul | [Katalog modul](modules.md) |
 | Debugging dan validasi | [Pengembangan](development.md), [Routing](routing.md) |

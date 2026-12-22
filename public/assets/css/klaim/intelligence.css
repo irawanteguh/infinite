@@ -1,0 +1,145 @@
+#claim-studio {
+    --ci-teal: var(--infinite-teal, #087e82);
+    color: var(--sp-ink);
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+#claim-studio [hidden] { display: none !important; }
+#claim-studio .ci-banner { padding: 30px 32px; display: flex; }
+#claim-studio .ci-banner h1 { font-size: 32px !important; line-height: 1.3 !important; }
+#claim-studio .ci-banner p { font-size: 16px !important; }
+#claim-studio .ci-tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 18px; }
+#claim-studio .ci-tabs .nav-link { display: inline-flex; align-items: center; padding: 12px 2px; }
+#claim-studio .ci-tabs i { color: inherit; }
+#claim-studio .ci-tabs .nav-link.active { color: var(--ci-teal); border-bottom: 2px solid currentColor; }
+#claim-studio #ci-filters > div:not(.app-filter-options) { flex: 1 1 146px; max-width: 260px; }
+#claim-studio #ci-message:not(:empty), #claim-studio .ci-note {
+    display: flex; align-items: baseline; gap: 9px; padding: 13px 16px;
+    background: var(--sp-soft); border-radius: 12px; color: var(--sp-ink); line-height: 1.7;
+}
+#ci-message:not(:empty), #ci-controls { margin-bottom: 18px; }
+#ci-output[aria-busy="true"] {
+    min-height: 144px; border-radius: 16px;
+    background: linear-gradient(100deg,var(--sp-soft),var(--sp-paper) 50%,var(--sp-soft));
+}
+#claim-studio :is(.ci-panel,.ci-stat) {
+    background: var(--sp-paper);
+    border: 1px solid var(--sp-line);
+    box-shadow: var(--sp-elevation);
+    border-radius: var(--sp-radius-card);
+    min-width: 0; padding: 20px;
+}
+#claim-studio :is(.ci-panel,.ci-table) :is(h2,h3,dt,p,dd) { margin: 0; color: var(--sp-ink); }
+#claim-studio .ci-panel h2 { font-size: 18px; font-weight: 600; line-height: 1.4; }
+#claim-studio .ci-panel p, #claim-studio small {
+    font-size: 12px; color: var(--sp-muted); line-height: 1.65; margin-top: 5px;
+}
+#claim-studio .ci-panel header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+}
+#claim-studio :is(.ci-selectors,.ci-reports,.ci-stats,.ci-profiles,.ci-bento), #ci-output {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 16px;
+}
+#claim-studio .ci-selectors { grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 12px; }
+#claim-studio .ci-selectors label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+#claim-studio .ci-selectors select { border: 1px solid var(--sp-line); background-color: #f6faf9; min-height: 40px; }
+#claim-studio .ci-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#claim-studio .ci-actions:empty { display: none; }
+#ci-chips, #claim-studio .ci-pager { margin-top: 14px; }
+#claim-studio .ci-actions button { max-width: 100%; overflow-wrap: anywhere; }
+#claim-studio .ci-reports { grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); }
+#claim-studio .ci-reports > div { background: #f6faf9; border-radius: 14px; padding: 18px; }
+#claim-studio .ci-reports h3 { font-size: 16px; margin-bottom: 12px; }
+#claim-studio .ci-reports a { display: flex; gap: 8px; justify-content: space-between; font-size: 13px; padding: 10px 0; color: var(--ci-teal); }
+#claim-studio .ci-reports a:hover { text-decoration: underline; }
+#claim-studio .ci-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#claim-studio .ci-stat { display: flex; flex-direction: column; padding: 16px; }
+#claim-studio .ci-stat > div { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--sp-muted); font-size: 13px; }
+#claim-studio .ci-stat i {
+    display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+    color: var(--ci-teal); background: var(--sp-soft); border-radius: 10px; font-size: 16px;
+}
+#claim-studio .ci-stat strong { color: var(--sp-ink); font-size: clamp(20px,1.6vw,28px); margin-top: 12px; font-weight: 650; overflow-wrap: anywhere; }
+#claim-studio .ci-stat .ci-compare { font-size: 11px; margin-top: auto; padding-top: 12px; justify-content: space-between; }
+#claim-studio .ci-stat:first-child { background: linear-gradient(118deg,var(--sp-deep),var(--sp-night)); color: white; }
+#claim-studio .ci-stat:first-child :is(div,strong,small) { color: white; }
+#claim-studio .ci-stat:first-child i { background: #ffffff18; color: var(--sp-mint); }
+#claim-studio .ci-spark { width: 42%; fill: currentColor; color: var(--ci-teal); }
+#claim-studio .ci-stat:first-child .ci-spark { color: var(--sp-mint); }
+#claim-studio .ci-bento { grid-template-columns: minmax(0,1.9fr) minmax(275px,1fr); }
+#claim-studio .ci-profiles { grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+#claim-studio .ci-facts { margin: 0; }
+#claim-studio .ci-facts > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--sp-line); }
+#claim-studio .ci-facts dt { font-weight: 400; font-size: 13px; }
+#claim-studio .ci-facts dd { font-weight: 600; font-size: 13px; }
+#claim-studio summary { color: var(--ci-teal); cursor: pointer; }
+#claim-studio button:is(.ci-cell,.ci-bar), #claim-studio .ci-matrix button {
+    border: 0; background: transparent; color: var(--sp-ink); font: inherit; border-radius: 8px;
+}
+#claim-studio .ci-bars { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,315px),1fr)); gap: 4px 24px; }
+#claim-studio button.ci-bar {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px;
+    text-align: left; padding: 10px; line-height: 1.6; font-weight: 600; font-size: 12px;
+}
+#claim-studio .ci-bar b { font-weight: 600; }
+#claim-studio .ci-bar span { overflow-wrap: anywhere; }
+#claim-studio .ci-bar:hover { background: #f6faf9; }
+#claim-studio .ci-track { grid-column: 1/-1; position: relative; background: #edf6f3; height: 8px; border-radius: 6px; }
+#claim-studio .ci-track i { position: absolute; height: 100%; background: var(--ci-teal); border-radius: inherit; }
+#claim-studio .ci-minus { color: #a63c45; }
+#claim-studio .ci-minus + .ci-track i { background: #a63c45; }
+#claim-studio .ci-diverge::before { content: ''; position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--sp-muted); left: 50%; }
+#claim-studio .ci-matrix-wrap, #claim-studio .ci-table .app-datatable-scroll { overflow-x: auto; }
+#claim-studio .ci-matrix { display: grid; gap: 5px; margin-top: 12px; font-size: 12px; }
+#claim-studio .ci-matrix > * { text-align: center; padding: 10px; overflow-wrap: anywhere; }
+#claim-studio .ci-matrix button:hover { outline: 2px solid var(--ci-teal); }
+#claim-studio .ci-cell { color: var(--ci-teal) !important; text-decoration: underline; text-underline-offset: 3px; }
+#claim-studio .ci-table { min-width: 0; }
+#claim-studio .ci-table :is(th,td) { white-space: nowrap; vertical-align: middle; }
+#claim-studio #ci-plot:fullscreen { padding: 28px; border: 0; border-radius: 0; overflow-y: auto; }
+#claim-studio .ci-space { color: white; background: radial-gradient(ellipse at 50% 60%,#205862,var(--sp-deep)); border-radius: 16px; padding: 16px; }
+#claim-studio .ci-space svg { display: block; max-height: 60vh; width: 100%; touch-action: pan-y; }
+#claim-studio .ci-space text { fill: var(--sp-ice); font-size: 14px; }
+#claim-studio .ci-space .ci-grid { stroke: var(--sp-mint); opacity: .3; }
+#claim-studio .ci-space .ci-guide { stroke: var(--sp-mint); opacity: .35; stroke-dasharray: 2 5; }
+#claim-studio .ci-space .ci-stem { stroke: var(--sp-mint); stroke-width: 4; }
+#claim-studio .ci-space g { fill: #ebd083; cursor: pointer; }
+#claim-studio .ci-space .ci-low { fill: #ff9b9b; }
+#claim-studio .ci-space g:is(:focus,:hover) circle { stroke: white; stroke-width: 4; }
+#claim-studio .ci-orbit, #claim-studio .ci-orbit label { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; color: white; }
+#claim-studio .ci-orbit { justify-content: space-between; }
+#claim-studio .ci-orbit input { accent-color: var(--sp-mint); max-width: 100%; }
+#claim-studio .ci-space output { display: block; text-align: center; color: white; background: #ffffff10; border-radius: 10px; padding: 10px; overflow-wrap: anywhere; }
+@media(max-width:1200px) {
+    #claim-studio .ci-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:850px) {
+    #claim-studio .ci-bento { grid-template-columns: minmax(0,1fr); }
+    #claim-studio .ci-banner { padding: 22px 18px; }
+    #claim-studio .ci-tabs { gap: 0 14px; }
+    #claim-studio .ci-panel { padding: 14px; }
+    #claim-studio .ci-stats { gap: 10px; }
+    #claim-studio #ci-filters > div:not(.app-filter-options) { max-width: none; }
+}
+@media(max-width:767px) {
+    #claim-studio .ci-banner h1 { font-size: 26px !important; }
+    #claim-studio .ci-banner p { font-size: 14px !important; }
+}
+@media(max-width:540px) {
+    #claim-studio .ci-stats { grid-template-columns: minmax(0,1fr); }
+    #claim-studio .ci-space { padding: 10px; }
+    #claim-studio .ci-space svg { min-height: 210px; }
+}
+
+#ci-figure .ci-svg-scroll { max-width: 100%; overflow-x: auto; padding: 12px 0; }
+#ci-figure :is(.ci-bubbles,.ci-network) { display: block; max-width: 950px; min-width: 555px; width: 100%; margin: auto; }
+#ci-figure :is(.ci-bubbles,.ci-network) text { font-size: 14px; fill: var(--sp-ink); }
+#ci-figure .ci-bubbles path { fill: none; stroke: var(--sp-line); stroke-dasharray: 5 5; }
+#ci-figure .ci-bubbles circle { fill-opacity: .69; stroke: white; stroke-width: 1.5px; cursor: pointer; }
+#ci-figure .ci-bubbles circle:is(:focus,:hover) { stroke: var(--sp-ink); stroke-width: 3px; fill-opacity: .9; }
+#ci-figure .ci-network path { fill: none; stroke: var(--ci-teal); stroke-opacity: .55; cursor: pointer; }
+#ci-figure .ci-network g:is(:focus,:hover) path { stroke-opacity: 1; }
+#ci-figure .ci-network circle { fill: var(--sp-gold); stroke: var(--sp-paper); stroke-width: 2px; }
+#ci-figure .ci-network .ci-dim { opacity: .13; }
+#ci-figure > output { display: block; min-height: 42px; background: var(--sp-soft); color: var(--sp-ink); padding: 12px; text-align: center; border-radius: 10px; overflow-wrap: anywhere; }

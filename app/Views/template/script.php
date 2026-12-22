@@ -1,3 +1,20 @@
+<?php if ($isPublicAuth): ?>
+    <?php if ($isAuthLogin): ?>
+        <script src="<?= base_url('assets/routingsystem/global/plugins.bundle.js') ?>"></script>
+        <script src="<?= base_url('assets/js/auth/sign.js?v=' . filemtime(FCPATH . 'assets/js/auth/sign.js')) ?>"></script>
+    <?php endif; ?>
+    <?php if (is_file(FCPATH . 'assets/js/auth/spatial-scene.js')): ?>
+        <script defer src="<?= base_url('assets/js/auth/spatial-scene.js?v=' . filemtime(FCPATH . 'assets/js/auth/spatial-scene.js')) ?>"></script>
+    <?php endif; ?>
+<?php return; endif; ?>
+<dialog id="data-loading" closedby="none" aria-labelledby="data-loading-title" aria-describedby="data-loading-description"
+        data-renderer="<?= esc(base_url('assets/js/auth/spatial-scene.js?v=' . filemtime(FCPATH . 'assets/js/auth/spatial-scene.js')), 'attr') ?>">
+    <?= view('Modules\Auth\Views\spatial_scene', ['scene' => 'loading']) ?>
+    <div class="data-loading-status" role="status" aria-live="polite" aria-atomic="true">
+        <strong id="data-loading-title"></strong>
+        <p id="data-loading-description"></p>
+    </div>
+</dialog>
 <script>const logoutUrl = "<?= site_url('auth/logout'); ?>";</script>
 <script src="<?= base_url('assets/routingsystem/global/plugins.bundle.js') ?>"></script>
 <script src="<?= base_url('assets/routingsystem/custom/datatables/datatables.bundle.js') ?>"></script>
@@ -15,15 +32,6 @@
     $segment2 = $segments[1] ?? '';
     $segment3 = $segments[2] ?? '';
 
-    $isAuthLogin = ($segment1 === 'auth' && in_array($segment2, ['login', 'sign'], true));
-
-    if ($isAuthLogin) {
-        $jsFile = FCPATH . 'assets/js/auth/sign.js';
-        if (file_exists($jsFile)) {
-            echo '<script type="text/javascript" src="' . base_url('assets/js/auth/sign.js?v=' . time()) . '"></script>' . PHP_EOL;
-        }
-    }
-
     $jspathroot = FCPATH . 'assets/js/root/';
     if (is_dir($jspathroot)) {
         $jsFiles = glob($jspathroot . '*.js');
@@ -38,7 +46,7 @@
             $segment2 = 'analystslsimulation';
         }
         $jsPage = ($segment1 === 'pe' && in_array($segment2, ['prom', 'skm', 'premgeneral'], true)) ? 'prem' : $segment2;
-        if ($segment1 === 'pe' && $segment2 === 'dashboardpremprom') $jsPage = 'dashboard';
+        if ($segment1 === 'pe' && in_array($segment2, ['dashboardpremprom', 'dashboardprom'], true)) $jsPage = 'dashboard';
         if ($segment1 === 'qi' && $segment2 === 'summarydept') {
             $jsPage = 'summary';
         }
@@ -77,6 +85,10 @@
         }
         if ($segment1 === 'klaim' && in_array($segment2, ['pending','slitlamp','berulang'], true)) {
             echo '<script src="' . base_url('assets/js/klaim/line-chart.js?v=' . time()) . '"></script>' . PHP_EOL;
+        }
+        if ($segment1 === 'klaim' && $segment2 === 'intelligence') {
+            $chartPath = 'assets/js/klaim/intelligence-charts.js';
+            echo '<script src="' . base_url($chartPath . '?v=' . filemtime(FCPATH . $chartPath)) . '"></script>' . PHP_EOL;
         }
         $jspath = FCPATH . 'assets/js/' . $segment1 . '/' . $jsPage . '.js';
         if (file_exists($jspath)) {

@@ -1,8 +1,10 @@
 # PE — survei SKM, PREM, dan PROM
 
+Di Master Kuesioner, buka **Edit instrumen** untuk PREM dan centang layanan pada **Gabungkan dengan SKM**. Migrasi [tautan PREM dan SKM](../../../app/Modules/Pe/Database/2026-12-21-000001_AddPremSkmServices.php), yang juga dijalankan oleh `php spark pe:setup`, menetapkan SKM IGD, RJ, dan RI ke `PREM_RS` yang sudah ada pada setiap organisasi. Setiap layanan hanya dapat dimiliki satu instrumen per group dan organisasi. Untuk memindahkan tautan, lepaskan dari instrumen lama lalu centang pada instrumen tujuan. Pengisian untuk layanan tanpa tautan selesai setelah SKM. Respons lama tetap memakai instrumen PREM yang tersimpan pada respons tersebut.
+
 Instrumen PROM menyimpan pilihan layanan IGD, Rawat Jalan, dan Rawat Inap pada kolom `prom_services`. Form tambah/edit mewajibkan minimal satu layanan. Halaman kunjungan menampilkan semua layanan dan menonaktifkan layanan di luar konfigurasi dengan latar merah soft serta teks dan garis tepi merah. Satu layanan otomatis terpilih. Instrumen lama dengan konfigurasi null mendukung ketiga layanan sampai disunting.
 
-Pada PROM, nomor rekam medis wajib diisi pada tahap Data Kunjungan Pasien untuk pengukuran T0 dan T1. Nomor disimpan sebagai teks agar angka nol di depan tetap dipertahankan.
+Pada PROM, nomor rekam medis dan pilihan lantai 3–11 wajib diisi pada tahap Data Kunjungan Pasien untuk semua instrumen, layanan, serta pengukuran T0 dan T1. Nomor disimpan sebagai teks agar angka nol di depan tetap dipertahankan. [Migrasi lantai PROM](../../../app/Modules/Pe/Database/2026-12-21-000004_AddPromWardFloor.php) menambahkan `ward_floor` tanpa mengisi lantai pada respons lama.
 
 - [Skm](../../../app/Modules/Pe/Controllers/Skm.php), [Prem](../../../app/Modules/Pe/Controllers/Prem.php), [Premgeneral](../../../app/Modules/Pe/Controllers/Premgeneral.php), dan [Prom](../../../app/Modules/Pe/Controllers/Prom.php) menyediakan form dan submit publik sesuai [Filters](../../../app/Config/Filters.php). `Skm::submitprem()` mendukung kelanjutan PREM dari SKM.
 - [Masterqusioner](../../../app/Modules/Pe/Controllers/Masterqusioner.php) mengelola instrumen, domain, dan pertanyaan. Sumber konfigurasi ada di [Config](../../../app/Modules/Pe/Config/).
@@ -11,19 +13,29 @@ Pada PROM, nomor rekam medis wajib diisi pada tahap Data Kunjungan Pasien untuk 
 
 Model memakai koneksi CI4. Tabel `dt01_pe_instrument_ms`, `dt01_pe_question_ms`, dan `dt01_pe_domain_ms` menjadi master. SKM/PREM/PROM masing-masing memakai pasangan `dt01_pe_*_response_hd` dan `dt01_pe_*_response_dt`. [Migrasi PE](../../../app/Modules/Pe/Database/) mendokumentasikan normalisasi dan status aktif. Query laporan memakai scope group/org dan respons aktif sesuai modelnya.
 
+Perintah [`pe:purge-responses`](../../../app/Commands/PurgePeResponses.php) menampilkan jumlah transaksi SKM, PREM, dan PROM untuk satu group dan organisasi. Jalankan `php spark pe:purge-responses <group_id> <org_id>` untuk pratinjau. Setelah target diperiksa dan cadangan diverifikasi, tambahkan `--execute` untuk menghapus permanen semua respons aktif dan nonaktif pada cakupan itu, termasuk detail jawabannya. Perintah memakai database default aplikasi. Detail dihapus sebelum header, dengan header PREM dihapus sebelum SKM. Master instrumen, pertanyaan, dan domain tidak termasuk dalam cakupan.
+
 Kolom No. HP opsional tersedia pada tahap Data Responden SKM. Nilainya disimpan sebagai teks di header respons SKM, dengan `NULL` untuk isian kosong. Kolom ditambahkan melalui [migrasi No. HP SKM](../../../app/Modules/Pe/Database/2026-12-02-000001_AddSkmRespondentPhone.php) yang juga dijalankan oleh `php spark pe:setup`.
+
+Pada tahap Data Responden SKM Rawat Inap, responden wajib memilih lantai 3–11 selain kelas perawatan. [Migrasi lantai SKM](../../../app/Modules/Pe/Database/2026-12-21-000002_AddSkmWardFloor.php) menambahkan kolom `ward_floor` pada header SKM. Respons lama serta respons IGD dan Rawat Jalan dapat memiliki nilai `NULL`.
+
+Bagian **Lantai pelayanan Rawat Inap** pada dashboard SKM dan PREM menampilkan rerata skor per lantai dari tertinggi ke terendah dan jumlah respons. Setiap respons yang dinilai berbobot sama. SKM memakai skala 1–4 dan PREM skala 1–5. PREM mengambil lantai dari respons SKM aktif yang terhubung melalui `skm_response_id` dalam group dan organisasi yang sama. Respons tanpa lantai tercatat dihitung terpisah.
+
+**Kelengkapan PROM per lantai** menampilkan batang horizontal yang diurutkan berdasarkan jumlah pasangan lengkap. Rincian PRE, POST, dan pengisian tanpa pasangan dihitung pada lantai masing-masing tahap. Pasangan lengkap mengikuti pencocokan PROM yang sudah ada dan dihitung satu kali pada lantai PRE. Jumlah pasangan yang memiliki lantai PRE dan POST berbeda ditampilkan terpisah. Gunakan kolom Lantai dan Tahap pada tabel eksklusi untuk menelusuri pengisian yang belum berpasangan.
+
+Setiap formulir PREM, termasuk lanjutan SKM, menampilkan **Yang paling membuat puas** dan **Yang perlu kami perbaiki** sebagai pertanyaan opsional bawaan. [Migrasi masukan PREM](../../../app/Modules/Pe/Database/2026-12-21-000003_AddPremFeedback.php) menyimpan keduanya di kolom terpisah. Dashboard PREM menampilkan dua word cloud sesuai periode dan layanan. Word cloud menampilkan istilah pelayanan yang dikenali, dengan pengulangan kata dalam satu jawaban dihitung sekali. Jawaban tanpa istilah yang dikenali dihitung sebagai Istilah lain; label itu merupakan kategori, bukan kutipan jawaban.
 
 `SkmReportModel::report()` membentuk cohort dari tanggal submit SKM. PREM terkait mengikuti tanggal dan jenis layanan SKM. Tingkat kelengkapan adalah jumlah SKM unik yang memiliki PREM terkait dibagi jumlah SKM dalam cohort, dengan hasil null bila cohort kosong. Ringkasan skor memproses SKM skala 4 dan PREM skala 5 melalui `summarize()`.
 
 UI dan PDF ada di [Views](../../../app/Modules/Pe/Views/), dengan [aset PE](../../../public/assets/js/pe/). Penerapan migrasi dan instrumen aktif tiap tenant serta submit publik aktual belum diverifikasi.
 
-Penilaian per domain pada dashboard memiliki tab PREM dan PROM serta pilihan instrumen untuk menyaring tabel domain PROM.
+Penilaian per domain tersedia di dashboard PREM dan PROM masing-masing.
 
 Dashboard dan laporan tahunan menampilkan eksklusi perubahan PROM per instrumen, tahap, dan alasan. Hanya pasangan PRE–POST sesuai nomor rekam medis, instrumen, layanan, dan urutan waktu masuk analisis perubahan.
 
-Tab domain PROM memilih instrumen pertama secara otomatis. Kolom Perubahan menampilkan rerata selisih skor domain POST–PRE pada pasangan valid yang sama dengan analisis perubahan PROM.
+Tabel domain PROM mencakup semua instrumen dalam layanan dan periode yang dipilih. Kolom Perubahan menampilkan rerata selisih skor domain POST–PRE pada pasangan valid yang sama dengan analisis perubahan PROM.
 
-Dashboard PREM/PROM tersedia di pe/dashboardpremprom dengan filter, analisis berpasangan, eksklusi, dan laporan tahunan. pe/dashboard menampilkan SKM dan analisis masukan gabungan SKM/PREM. Kedua halaman mengikuti izin Dashboard PE yang sama.
+Dashboard PREM tersedia di `pe/dashboardpremprom` dengan pilihan Semua pelayanan, IGD, Rawat Jalan (RJ), dan Rawat Inap (RI). Ringkasan menampilkan jumlah respons dan rerata skor per layanan dari semua instrumen. Pilihan layanan memakai jenis pelayanan yang tersimpan pada respons dan mempertahankan periode. Skala dan cara agregasi mengikuti analitik PREM sebelumnya. Dashboard PROM di `pe/dashboardprom` memakai pilihan layanan yang sama. Ringkasannya menampilkan jumlah respons, jumlah pasangan valid, dan rerata perubahan PRE–POST per layanan. Rincian memuat tren, analisis PRE–POST, domain, dan eksklusi. Laporan tahunan PE tetap memakai URL dan cakupan gabungan sebelumnya. `pe/dashboard` menampilkan SKM dan analisis masukan gabungan SKM/PREM. Ketiga dashboard memakai grant Dashboard PE yang sama.
 
 Penilaian domain PREM ditampilkan sebagai kartu progress bar di kiri distribusi PREM. Panjang bar adalah rerata skor domain dibagi 5. Tabel domain berikutnya khusus PROM.
 
@@ -33,9 +45,7 @@ Tabel eksklusi dashboard menampilkan setiap pengisian dengan MR, nilai PRE atau 
 
 Tren nilai bulanan PROM global dan per instrumen hanya menghitung respons yang terpilih sebagai pasangan valid. PRE dan POST mengikuti bulan pengisian masing-masing. Bulan tanpa nilai menggunakan null; statistik jumlah pengisian tetap mencakup eksklusi.
 
-Kartu ringkasan nilai PREM/PROM di sebelah perubahan kondisi menampilkan rerata PRE dan POST pasangan PROM valid sesuai filter aktif.
-
-Select instrumen domain PROM berada pada kartu filter tersendiri di atas kartu penilaian domain PROM.
+Kartu ringkasan nilai PROM di sebelah perubahan kondisi menampilkan rerata PRE dan POST pasangan PROM valid sesuai filter aktif.
 
 ### Formulir publik tanpa session
 

@@ -55,14 +55,14 @@ class AuditmedikModel extends Model{
                             DATE_FORMAT(a.discharge_date, '%d.%m.%Y') AS discharge_date
                         FROM dt01_bpjs_ur_dt a
                         WHERE a.ptd = '1'
-                        and   a.kode_rs='".$koders."'
-                        and   year(a.discharge_date) = ".$periode."
+                        and   a.kode_rs = ?
+                        and   year(a.discharge_date) = ?
                         ORDER BY a.admission_date asc
                     )x
                     where x.case_notes is not null
                 ";
 
-        $recordset = $this->db->query($query);
+        $recordset = $this->db->query($query, [$koders, $periode]);
         return $recordset->getResult();
     }
     

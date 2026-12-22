@@ -48,6 +48,14 @@ class SetupPeMasters extends BaseCommand
         (new \Modules\Pe\Database\AddResponseActive())->up();
         require_once APPPATH . 'Modules/Pe/Database/2026-12-02-000001_AddSkmRespondentPhone.php';
         (new \Modules\Pe\Database\AddSkmRespondentPhone())->up();
+        require_once APPPATH . 'Modules/Pe/Database/2026-12-21-000001_AddPremSkmServices.php';
+        (new \Modules\Pe\Database\AddPremSkmServices())->up();
+        require_once APPPATH . 'Modules/Pe/Database/2026-12-21-000002_AddSkmWardFloor.php';
+        (new \Modules\Pe\Database\AddSkmWardFloor())->up();
+        require_once APPPATH . 'Modules/Pe/Database/2026-12-21-000003_AddPremFeedback.php';
+        (new \Modules\Pe\Database\AddPremFeedback())->up();
+        require_once APPPATH . 'Modules/Pe/Database/2026-12-21-000004_AddPromWardFloor.php';
+        (new \Modules\Pe\Database\AddPromWardFloor())->up();
         CLI::write('Master PE dan tabel jawaban PREM/PROM siap digunakan.', 'green');
     }
 }

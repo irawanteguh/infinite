@@ -18,8 +18,11 @@
         try {
             const payload = await $.ajax({
                 url: base + action, method, data, dataType: 'json', timeout: 930000,
-                beforeSend: () => {
-                    if (loading) showDataLoading(...loading);
+                beforeSend: xhr => {
+                    if (loading) {
+                        const showLoading = action === 'listbackup' ? showDataLoading : showActionLoading;
+                        showLoading(...loading, xhr);
+                    }
                 }
             });
             updateToken(payload);

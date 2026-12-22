@@ -3,6 +3,7 @@
 namespace Modules\Pe\Models;
 
 use Modules\Pe\Config\GeneralQuestionnaires;
+use Modules\Pe\Config\InpatientRespondent;
 
 class SkmModel extends PremModel
 {
@@ -11,9 +12,24 @@ class SkmModel extends PremModel
     protected $skmTransactions = true;
     protected $instrumentType = 'SKM';
 
+    public function linkedPrem(string $service, string $group, string $org): ?array
+    {
+        $field = GeneralQuestionnaires::PREM_LINKS[$service] ?? null;
+        if ($field === null) {
+            throw new \InvalidArgumentException('Jenis pelayanan SKM tidak valid.');
+        }
+        $query = $this->db->table('dt01_pe_instrument_ms')->where('group_id', $group)->where('org_id', $org)
+            ->where('type', 'PREM');
+        if (!$this->db->fieldExists($field, 'dt01_pe_instrument_ms')) {
+            return $query->where('code', 'PREM_RS')->where('active', '1')->get()->getRowArray();
+        }
+        return $query->where($field, '1')->get()->getRowArray();
+    }
+
     public function responsesReady(): bool
     {
-        return parent::responsesReady() && $this->db->fieldExists('respondent_phone', $this->responseHeader);
+        return parent::responsesReady() && $this->db->fieldExists('respondent_phone', $this->responseHeader)
+            && $this->db->fieldExists('ward_floor', $this->responseHeader);
     }
 
     public function validateRespondentPhone($phone): ?string
@@ -31,6 +47,7 @@ class SkmModel extends PremModel
     {
         return parent::responseMetadata($context) + [
             'respondent_phone' => $this->validateRespondentPhone($context['respondent_phone'] ?? null),
+            'ward_floor' => InpatientRespondent::validateFloor($context['ward_floor'] ?? null, $context['service_type'] ?? ''),
         ];
     }
 

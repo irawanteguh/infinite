@@ -129,14 +129,14 @@ class AuditkodingModel extends CaseRuleModel{
                             DATE_FORMAT(a.admission_date, '%d.%m.%Y') AS admission_date,
                             DATE_FORMAT(a.discharge_date, '%d.%m.%Y') AS discharge_date
                         FROM dt01_bpjs_ur_dt a
-                        where a.kode_rs='".$koders."'
-                        and   year(a.discharge_date) = ".$periode."
+                        where a.kode_rs = ?
+                        and   year(a.discharge_date) = ?
                         ORDER BY a.admission_date ASC
                     ) x
                     WHERE x.case_notes IS NOT NULL;
                 ";
 
-        $recordset = $this->db->query($query);
+        $recordset = $this->db->query($query, [$koders, $periode]);
         return $recordset->getResult();
     }
 

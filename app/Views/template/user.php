@@ -1,63 +1,25 @@
 <?php $userAvatar = base_url('assets/media/avatars/' . app_avatar_file(session()->get('userid'))); ?>
-<div class="d-flex align-items-center ms-1 ms-lg-3" id="kt_header_user_menu_toggle">
-    <div class="cursor-pointer symbol symbol-30px symbol-md-40px" data-kt-menu-trigger="click" data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end">
-        <img src="<?= esc($userAvatar, 'attr') ?>" alt="User">
-    </div>
-    <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg menu-state-primary fw-bold py-4 fs-6 w-350px" data-kt-menu="true">
-        <div class="menu-item px-3">
-            <div class="menu-content d-flex align-items-center px-3">
-                <div class="symbol symbol-50px me-5">
-                    <img src="<?= esc($userAvatar, 'attr') ?>" alt="User">
-                </div>
-                <div class="d-flex flex-column">
-                    <div class="fw-bolder d-flex align-items-center fs-5"><?= esc((string) session('name')) ?>
-                    <span class="badge badge-light-success fw-bolder fs-8 px-2 py-1 ms-2">Pro</span></div>
-                    <a href="#" class="fw-bold text-muted text-hover-primary fs-7">RSUD Pasar Minggu</a>
-                </div>
+<div class="dropdown d-flex align-items-center ms-2" id="kt_header_user_menu_toggle">
+    <button class="shell-account" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun">
+        <img src="<?= esc($userAvatar, 'attr') ?>" width="36" height="36" alt="">
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shell-panel p-3">
+        <div class="shell-identity">
+            <img src="<?= esc($userAvatar, 'attr') ?>" width="42" height="42" alt="">
+            <div>
+                <strong><?= esc((string) session('name')) ?></strong>
+                <small><?= esc((string) session('orgname')) ?></small>
             </div>
         </div>
-        <div class="separator my-2"></div>
-        <div class="menu-item px-5" data-kt-menu-trigger="hover" data-kt-menu-placement="left-start">
-            <div class="menu-sub menu-sub-dropdown w-175px py-4">
-                <div class="menu-item px-3">
-                    <a href="../../demo1/dist/account/referrals.html" class="menu-link px-5">Referrals</a>
-                </div>
-                <div class="menu-item px-3">
-                    <a href="../../demo1/dist/account/billing.html" class="menu-link px-5">Billing</a>
-                </div>
-                <div class="menu-item px-3">
-                    <a href="../../demo1/dist/account/statements.html" class="menu-link px-5">Payments</a>
-                </div>
-                <div class="menu-item px-3">
-                    <a href="../../demo1/dist/account/statements.html" class="menu-link d-flex flex-stack px-5">Statements
-                    <i class="fas fa-exclamation-circle ms-2 fs-7" data-bs-toggle="tooltip" title="View your statements"></i></a>
-                </div>
-                <div class="separator my-2"></div>
-                <div class="menu-item px-3">
-                    <div class="menu-content px-3">
-                        <label class="form-check form-switch form-check-custom form-check-solid">
-                            <input class="form-check-input w-30px h-20px" type="checkbox" value="1" checked="checked" name="notifications" />
-                            <span class="form-check-label text-muted fs-7">Notifications</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="menu-item px-5">
-            <a class="menu-link px-5" href="#" data-bs-toggle="modal" data-bs-target="#modal_change_password">Ganti Password</a>
-        </div>
-        <div class="menu-item px-5">
-            <a class="menu-link px-5" href="#" data-bs-toggle="modal" data-bs-target="#modal_logout">Sign Out</a>
-        </div>
-        <div class="separator my-2"></div>
-        <div class="menu-item px-5">
-            <div class="menu-content px-5">
-                <label class="form-check form-switch form-check-custom form-check-solid pulse pulse-success" for="kt_user_menu_dark_mode_toggle">
-                    <input class="form-check-input w-30px h-20px" type="checkbox" value="1" name="mode" id="kt_user_menu_dark_mode_toggle" data-kt-url="../../demo1/dist/index.html" />
-                    <span class="pulse-ring ms-n1"></span>
-                    <span class="form-check-label text-gray-600 fs-7">Dark Mode</span>
-                </label>
-            </div>
-        </div>
+        <?php if ($menuprofile !== ''): ?>
+            <nav aria-label="Profil saya"><ul class="nav flex-column"><?= $menuprofile ?></ul></nav>
+        <?php endif; ?>
+        <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modal_change_password">
+            <i class="bi bi-key" aria-hidden="true"></i>Ganti Password
+        </button>
+        <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modal_logout">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>Keluar
+        </button>
     </div>
 </div>

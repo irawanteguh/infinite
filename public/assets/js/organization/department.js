@@ -255,7 +255,7 @@ $(document).on("submit", "#formeditmasterdepartment", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            showDataLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
+            showActionLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {
@@ -301,7 +301,7 @@ $(document).on("submit", "#formaddmasterdepartment", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            showDataLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
+            showActionLoading('Menyimpan departemen', 'Memproses data departemen dan kepala departemen.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {

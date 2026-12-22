@@ -2,7 +2,7 @@
 
 [Indeks](README.md)
 
-Gunakan SweetAlert dengan kelas **report-progress-popup**. Susun tahap di dalam **report-progress** dengan **report-progress-step** dan **report-progress-icon** pada tiap baris.
+Untuk impor dan pembuatan laporan bertahap, gunakan SweetAlert dengan kelas **report-progress-popup**. Susun tahap di dalam **report-progress** dengan **report-progress-step** dan **report-progress-icon** pada tiap baris.
 
 | Tahap | Tampilan |
 | --- | --- |
@@ -16,18 +16,12 @@ Di Testing Page, buka **Status dan modal**, lalu klik **Buat laporan contoh** at
 
 ## Pemuatan dashboard
 
-Untuk modul berbasis jQuery AJAX, panggil `showDataLoading()` tepat sebelum memulai permintaan. Helper bersama menampilkan SweetAlert dan menutupnya setelah permintaan selesai. Hindari pesan pemuatan periode tambahan di dalam halaman.
+Untuk pencarian dan pembacaan data, gunakan `showDataLoading(judul, deskripsi, xhr)` di `beforeSend` jQuery. Contoh pada [Dashboard UR](../../public/assets/js/ur/dashboard.js) menampilkan **Menyiapkan dashboard UR** dan **Memuat ringkasan dan grafik E-Klaim.** Judul menjelaskan proses yang sedang berjalan. Hindari identitas dan isi data dalam label.
 
-Gunakan pola dashboard UR untuk permintaan yang menunggu satu respons server. Modal memakai sudut membulat, judul teal, deskripsi singkat, dan progress bar bergerak. Tampilkan keterangan status di bawah bar tanpa daftar tahap.
+[Overlay pencarian](../../public/assets/css/root/data-loading.css) memakai lapisan transparan dengan blur ringan agar halaman tetap terlihat. Cahaya mint dan biru lembut mengelilingi animasi, dengan sorotan putih di belakang label. [Komponen landing page](../../app/Modules/Auth/Views/spatial_scene.php) menampilkan animasi 3D, orbit dan partikel tanpa tombol jeda, kartu, SweetAlert atau progress bar saat pencarian. Ilustrasi SVG tersedia ketika WebGL tidak aktif. Hormati pengaturan pengurangan gerak.
 
-- Judul **Menyiapkan dashboard UR**.
-- Deskripsi **Memuat ringkasan dan grafik E-Klaim.**
-- Status **Sedang memproses data…**
-- Gunakan kelas `report-progress-popup`, `report-progress`, dan `progress report-progress-meter` dari CSS bersama.
-- Warna bar menggunakan `--app-status-teal-text` dan latarnya `--app-status-teal-bg`.
-- Selama menunggu respons, bar bergerak tanpa persentase. Tutup modal ketika permintaan selesai atau gagal, lalu tampilkan hasil pada halaman.
-- Nonaktifkan penutupan melalui klik luar dan Escape selama permintaan berlangsung. Hormati `prefers-reduced-motion` dengan menghentikan animasi bar.
+[Helper pemuatan](../../public/assets/js/root/loadingmessage.js) juga mendukung panggilan tepat sebelum `$.ajax()` pada modul lama. Overlay tetap terbuka saat ada pencarian aktif. Setelah semua permintaan berhasil, gagal, atau dibatalkan, halaman dapat digunakan kembali. Klik latar dan Escape tidak membatalkan pencarian. Untuk penyimpanan dan perubahan data, gunakan `showActionLoading()` agar progres tindakan tetap terpisah.
 
-[Implementasi dashboard UR](../../public/assets/js/ur/dashboard.js) · [Gaya modal dashboard UR](../../public/assets/css/ur/dashboard.css)
+Untuk menguji tanpa data rumah sakit, buka **Developer → Testing Page → Status dan modal → Simulasi pencarian**. Simulasi lokal berlangsung lima detik. Proses pencarian di modul mengikuti durasi permintaan sebenarnya.
 
-[CSS bersama](../../public/assets/css/root/report-progress.css) · [Demo Testing Page](../../public/assets/js/developer/testingpage.js) · [Impor UR](../../public/assets/js/root/ur.js) · [Laporan indikator mutu](../../public/assets/js/qi/summaryreport.js)
+[CSS progres](../../public/assets/css/root/report-progress.css) · [Demo Testing Page](../../public/assets/js/developer/testingpage.js) · [Impor UR](../../public/assets/js/root/ur.js) · [Laporan indikator mutu](../../public/assets/js/qi/summaryreport.js)

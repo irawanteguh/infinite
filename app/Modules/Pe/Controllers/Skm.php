@@ -78,7 +78,7 @@ class Skm extends Prem
         db_connect()->table('dt01_pe_skm_response_hd')->where('response_id', $source['response_id'])
             ->where('active', '1')
             ->where('group_id', $context['group_id'])->where('org_id', $context['org_id'])
-            ->update($updates + ['respondent_phone' => $context['respondent_phone']]);
+            ->update($updates + ['respondent_phone' => $context['respondent_phone'], 'ward_floor' => $context['ward_floor']]);
         db_connect()->table('dt01_pe_prem_response_hd')->where('skm_response_id', $source['response_id'])
             ->where('active', '1')
             ->where('group_id', $context['group_id'])->where('org_id', $context['org_id'])->update($updates);
@@ -116,16 +116,26 @@ class Skm extends Prem
             || ($sourceTokens[$sourceToken]['org_id'] ?? '') !== $tenant['org_id']) {
             throw new \InvalidArgumentException('Tautan lanjutan tidak sesuai dengan respons SKM.');
         }
+        $completed = db_connect()->table('dt01_pe_prem_response_hd')->where('skm_response_id', $id)
+            ->where('active', '1')
+            ->where('group_id', $tenant['group_id'])->where('org_id', $tenant['org_id'])->countAllResults() > 0;
+        if ($completed) return view('Modules\Pe\Views\v_skm_complete', ['tenant' => $tenant, 'premCompleted' => true]);
+
+        $instrument = (new SkmModel())->linkedPrem($source['service_type'], $tenant['group_id'], $tenant['org_id']);
+        if (!$instrument) return view('Modules\Pe\Views\v_skm_complete', ['tenant' => $tenant, 'premCompleted' => false]);
+
         $prem = new \Modules\Pe\Models\PremModel();
-        $instrument = db_connect()->table('dt01_pe_instrument_ms')->where('group_id', $tenant['group_id'])->where('org_id', $tenant['org_id'])
-            ->where('code', 'PREM_RS')->where('type', 'PREM')->where('active', '1')->get()->getRowArray();
-        $questions = $instrument ? $prem->questions($instrument['instrument_id']) : [];
-        if (!$instrument || !$prem->responsesReady() || !$questions) throw new \InvalidArgumentException('PREM rumah sakit belum tersedia.');
+        $questions = $prem->questions($instrument['instrument_id']);
+        if ((string) $instrument['active'] !== '1' || !$prem->responsesReady() || !$questions) {
+            throw new \InvalidArgumentException('Instrumen PREM lanjutan belum tersedia.');
+        }
         $premTokens = [];
         $nextToken = $sourceTokens[$sourceToken]['prem_continuation_token'] ?? null;
         if (is_string($nextToken) && preg_match('/^[a-f0-9]{64}$/', $nextToken)) {
             $saved = cache()->get('prem_form_tokens_' . $nextToken);
-            if (is_array($saved)) $premTokens[$nextToken] = $saved;
+            if (is_array($saved) && ($saved['instrument_id'] ?? '') === $instrument['instrument_id']) {
+                $premTokens[$nextToken] = $saved;
+            }
         }
         if (!is_string($nextToken) || !isset($premTokens[$nextToken])) {
             $nextToken = bin2hex(random_bytes(32));
@@ -146,10 +156,6 @@ class Skm extends Prem
             if (array_key_exists($field, $source)) $premTokens[$nextToken][$field] = $source[$field];
         }
         $this->saveFormTokens($premTokens, 'prem_form_tokens');
-        $completed = db_connect()->table('dt01_pe_prem_response_hd')->where('skm_response_id', $id)
-            ->where('active', '1')
-            ->where('group_id', $tenant['group_id'])->where('org_id', $tenant['org_id'])->get()->getRowArray();
-        if ($completed) return view('Modules\Pe\Views\v_skm_complete', ['tenant' => $tenant]);
         return view('Modules\Pe\Views\v_prem', [
             'surveyType' => 'PREM', 'surveyPath' => 'pe/skm', 'phase' => null,
             'instrument' => $instrument, 'questions' => $questions, 'error' => '', 'tenant' => $tenant,

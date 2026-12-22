@@ -160,6 +160,9 @@ class PremModel extends Model
             if (!is_string($suggestions) || mb_strlen($suggestions) > 4000) throw new \InvalidArgumentException('Saran dan masukan maksimal 4000 karakter.');
             $survey = ['score_scale' => (int) reset($scales), 'suggestions' => trim($suggestions) ?: null];
         }
+        if ($this->instrumentType === 'PREM') {
+            $survey += \Modules\Pe\Config\PremFeedback::validate($context);
+        }
         if ($linkedSkm) $survey['skm_response_id'] = $context['skm_response_id'];
         $responseId = $this->db->query('SELECT UUID() AS id')->getRow()->id;
         $this->db->transBegin();

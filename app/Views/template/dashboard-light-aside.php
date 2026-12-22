@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
     <head>
         <?php include_once APPPATH . 'Views/template/head.php'; ?>
     </head>
 
-    <body id="kt_body" class="header-fixed header-tablet-and-mobile-fixed toolbar-enabled toolbar-fixed aside-enabled aside-fixed" style="--kt-toolbar-height:55px;--kt-toolbar-height-tablet-and-mobile:55px">
+    <body id="kt_body" class="infinite-shell header-fixed header-tablet-and-mobile-fixed toolbar-enabled toolbar-fixed aside-enabled aside-fixed" style="--kt-toolbar-height:55px;--kt-toolbar-height-tablet-and-mobile:55px">
 
         <?php
             $uri = service('uri');
@@ -21,6 +21,7 @@
             $activeMenu       = $routingData['activeMenu'] ?? [];
         ?>
 
+        <a href="#kt_content_container" class="shell-skip">Lewati navigasi</a>
         <div class="d-flex flex-column flex-root">
             <div class="page d-flex flex-row flex-column-fluid">
                 <div id="kt_aside" class="aside aside-light aside-hoverable" data-kt-drawer="true" data-kt-drawer-name="aside" data-kt-drawer-activate="{default: true, lg: false}" data-kt-drawer-overlay="true" data-kt-drawer-width="{default:'200px', '300px': '250px'}" data-kt-drawer-direction="start" data-kt-drawer-toggle="#kt_aside_mobile_toggle">
@@ -37,7 +38,7 @@
                             </div>
                         </div>
                         <div class="post d-flex flex-column-fluid" id="kt_post">
-                            <div id="kt_content_container" class="container-fluid fs-8">
+                            <div id="kt_content_container" tabindex="-1" class="container-fluid fs-8">
                                 <?php
                                     if ($segment1 === 'organization' || $segment1 === 'hr') {
                                         include_once APPPATH . 'Views/template/headorganization.php';
@@ -74,6 +75,7 @@
                 }
             }
 
+            include_once APPPATH . 'Views/template/launcher.php';
             include_once APPPATH . 'Modules/Auth/Modal/sessiontimeout.php';
 
             $dirmodal = APPPATH . 'Views/modal/';

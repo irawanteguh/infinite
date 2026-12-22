@@ -4,6 +4,30 @@ namespace Modules\Pe\Config;
 
 class InpatientRespondent
 {
+    public const MIN_FLOOR = 3;
+    public const MAX_FLOOR = 11;
+
+    public static function validateFloor($value, string $service): ?int
+    {
+        return $service === 'RI' ? self::requireFloor($value) : null;
+    }
+
+    public static function floorNumber($value): ?int
+    {
+        if ((!is_string($value) && !is_int($value))
+            || !in_array((string) $value, array_map('strval', range(self::MIN_FLOOR, self::MAX_FLOOR)), true)) {
+            return null;
+        }
+        return (int) $value;
+    }
+
+    public static function requireFloor($value): int
+    {
+        $floor = self::floorNumber($value);
+        if ($floor === null) throw new \InvalidArgumentException('Pilih lantai pelayanan antara 3 dan 11.');
+        return $floor;
+    }
+
     public const CLINICS = [
         'Poli Spesialis Anak',
         'Poli Sub Spesialis - Hematologi Onkologi Anak',
@@ -100,6 +124,9 @@ class InpatientRespondent
             $result[$definition['label']] = $definition['choices'][$input[$field] ?? ''] ?? '';
         }
         if (($input['occupation'] ?? '') === 'LAINNYA') $result['Pekerjaan'] .= ': ' . ($input['occupation_other'] ?? '');
+        if (($input['service_type'] ?? '') === 'RI' && isset($input['ward_floor'])) {
+            $result['Lantai'] = 'Lantai ' . $input['ward_floor'];
+        }
         return $result;
     }
 }

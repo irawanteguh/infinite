@@ -24,7 +24,7 @@
         if (typeof ApexCharts === 'undefined') { el.innerHTML = '<p class="ur-empty">Grafik tidak tersedia. Ringkasan tetap dapat dibaca pada tabel.</p>'; return; }
         charts[id] = new ApexCharts(el, {
             chart:{type:currency?'line':'bar',height:285,fontFamily:'inherit',toolbar:{show:false},animations:{enabled:false},stacked:!currency},
-            series:series,colors:currency?['#93aab3','#087e82','#75b5a6']:['#087e82','#93b6c3'],
+            series:series,colors:currency?['#A63C45','#087e82','#75b5a6']:['#087e82','#93b6c3'],
             stroke:{width:currency?[2,3,3]:0,curve:'straight',dashArray:currency?[4,0,0]:0},
             plotOptions:{bar:{columnWidth:'45%',borderRadius:3}},dataLabels:{enabled:false},
             grid:{borderColor:'#edf2f4',strokeDashArray:3,padding:{left:8,right:12}},xaxis:{categories:labels,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{colors:'#7b8a9e',fontSize:'11px'}}},
@@ -47,7 +47,11 @@
             return totalRS > 0 ? sum(subset, 'total_tarif') / totalRS * 100 : null;
         };
         const series = services.map(service => ({name:service.name,data:periods.map(month => ratio(data.filter(row => String(row.ptd) === service.code && number(row.periode) === month)))}));
-        const values = series.flatMap(item => item.data);
+        const values = series.flatMap(item => item.data).filter(value => value !== null && Number.isFinite(value));
+        const low = Math.min(100, ...values), high = Math.max(100, ...values);
+        const padding = Math.max(5, (high - low) * 0.12);
+        const axisMin = Math.max(0, Math.floor((low - padding) / 5) * 5);
+        const axisMax = Math.ceil((high + padding) / 5) * 5;
         $('#ur-crr-summary').text(services.map(service => service.name + ': ' + format(ratio(data.filter(row => String(row.ptd) === service.code)))).join(' · '));
         el.setAttribute('aria-label', 'CRR bulanan per layanan. ' + series.map(item => item.name + '. ' + periods.map((month, i) => fullMonths[month - 1] + ': ' + format(item.data[i])).join('; ')).join('. '));
         if (typeof ApexCharts === 'undefined') { el.innerHTML = '<p class="ur-empty">Grafik tidak tersedia. Rasio cakupan dapat dibaca pada tabel bulanan.</p>'; return; }
@@ -57,8 +61,8 @@
             stroke:{width:3,curve:'straight'},markers:{size:4,hover:{size:6}},dataLabels:{enabled:false},
             grid:{borderColor:'#edf2f4',strokeDashArray:3,padding:{left:8,right:18}},
             xaxis:{categories:periods.map(month=>fullMonths[month-1]),axisBorder:{show:false},axisTicks:{show:false},labels:{rotate:-35,hideOverlappingLabels:true,style:{colors:'#7b8a9e',fontSize:'11px'}}},
-            yaxis:{min:0,max:Math.max(110, ...values.filter(value=>value!==null).map(value=>Math.ceil(value/10)*10+10)),labels:{formatter:format,style:{colors:'#7b8a9e',fontSize:'11px'}}},
-            annotations:{yaxis:[{y:100,borderColor:'#f1aeb5',strokeDashArray:5,label:{text:'Acuan 100%',style:{background:'#fcebed',color:'#b65c67',fontSize:'11px'}}}]},
+            yaxis:{min:axisMin,max:axisMax,labels:{formatter:format,style:{colors:'#7b8a9e',fontSize:'11px'}}},
+            annotations:{yaxis:[{y:100,borderColor:'#A63C45',borderWidth:3,strokeDashArray:5,label:{text:'Acuan 100%',borderWidth:2,style:{background:'#fcebed',color:'#A63C45',fontSize:'11px',fontWeight:600}}}]},
             tooltip:{shared:true,intersect:false,y:{formatter:format}},legend:{show:true,position:'top',horizontalAlign:'left',fontSize:'12px'},
             noData:{text:'Belum ada rasio yang dapat dihitung'},
             responsive:[{breakpoint:600,options:{chart:{height:280},xaxis:{labels:{rotate:-45}}}}]
@@ -114,26 +118,17 @@
         const costTotal=costs.reduce((total,c)=>total+c.value,0);
         $('#ur-components').html(costs.length?costs.slice(0,6).map(c=>'<div class="ur-meter-row"><div class="ur-meter-label"><span>'+c.name+'</span><strong>'+money(c.value)+'</strong></div><div class="ur-meter"><span style="width:'+(c.value/costTotal*100)+'%"></span></div><div class="text-muted mt-1" style="font-size:10px">'+percent(c.value,costTotal)+' dari jumlah komponen tercatat</div></div>').join(''):'<p class="ur-empty">Komponen tarif belum tersedia.</p>');
     }
-    window.dataraweklaim = function () {
+    window.dataraweklaim = function (refresh = false) {
         if(request) request.abort();
         rows=[]; $('#ur-content').prop('hidden',true); $('#ur-coverage').text('Memuat cakupan data…'); $('#ur-status').prop('hidden',true);
         $('#ur-executive').attr('aria-busy','true'); $('#ur-refresh').prop('disabled',true);
-        Swal.fire({
-            title: 'Menyiapkan dashboard UR',
-            html: '<div class="report-progress" role="status" aria-live="polite">' +
-                '<p class="ur-loading-description">Memuat ringkasan dan grafik E-Klaim.</p>' +
-                '<div class="progress report-progress-meter ur-loading-meter" aria-label="Data dashboard sedang dimuat">' +
-                '<div class="progress-bar"></div></div>' +
-                '<p class="ur-loading-caption">Sedang memproses data…</p></div>',
-            customClass: {popup: 'report-progress-popup ur-loading-popup'},
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            showConfirmButton: false
-        });
-        request=$.ajax({url:url+'ur/dashboard/dataraweklaim',type:'POST',dataType:'json',data:{selectperiode:$('#selectperiode').val()}})
+        request=$.ajax({
+            beforeSend: xhr => showDataLoading('Menyiapkan dashboard UR', 'Memuat ringkasan dan grafik E-Klaim.', xhr),
+            url:url+'ur/dashboard/dataraweklaim',type:'POST',dataType:'json',data:{selectperiode:$('#selectperiode').val(),refresh:refresh===true?'1':'0'}
+        })
             .done(function(response){rows=Array.isArray(response.responseResult)?response.responseResult:[];render();})
             .fail(function(xhr,state){if(state!=='abort'){status(xhr.responseJSON?.responseDesc || 'Data gagal dimuat. Klik Perbarui untuk mencoba kembali.');$('#ur-coverage').text('Data belum tersedia');}})
-            .always(function(){ Swal.close(); $('#ur-executive').attr('aria-busy','false');$('#ur-refresh').prop('disabled',false); });
+            .always(function(){ $('#ur-executive').attr('aria-busy','false');$('#ur-refresh').prop('disabled',false); });
     };
     $(function () {
         $('#selectperiode,#ur-month,#ur-service').each(function () {
@@ -147,7 +142,7 @@
     });
     $('#selectperiode').on('change',window.dataraweklaim);
     $('#ur-month,#ur-service').on('change',render);
-    $('#ur-refresh').on('click',window.dataraweklaim);
+    $('#ur-refresh').on('click',function(){window.dataraweklaim(true);});
     $('#ur-print').on('click',function(){window.print();});
     window.dataraweklaim();
 })();

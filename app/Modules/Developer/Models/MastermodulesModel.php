@@ -50,7 +50,7 @@ class MastermodulesModel extends Modelrouting
 
     public static function editRevision(array $module): string
     {
-        return hash('sha256', serialize([$module['modules_name'], $module['icon'], $module['package'], $module['def_controller'], $module['status'], $module['version']]));
+        return hash('sha256', serialize([$module['modules_name'], $module['icon'], $module['package'], $module['def_controller'], $module['status'], $module['version'], $module['modules_header_id']]));
     }
 
     public static function defaultChildPackage(array $header, array $children): string
@@ -74,12 +74,33 @@ class MastermodulesModel extends Modelrouting
     public function updateDetails(string $id, array $details, string $revision): void
     {
         $this->mutateCatalog(function (array $catalog) use ($id, $details, $revision): void {
-            $current = array_column($catalog, null, 'modules_id')[$id] ?? null;
+            $byId = array_column($catalog, null, 'modules_id');
+            $current = $byId[$id] ?? null;
             if (!$current || !hash_equals(self::editRevision($current), $revision)) {
                 throw new \DomainException('Data modul sudah berubah. Buka kembali formulir Edit.');
             }
 
+            $header = $details['modules_header_id'] ?? (string) $current['modules_header_id'];
+            unset($details['modules_header_id']);
             $data = $this->validatedDetails($catalog, $details, $current);
+            if ($header !== (string) $current['modules_header_id']) {
+                $visited = [$id => true];
+                for ($ancestor = $header; $ancestor !== ''; $ancestor = (string) $byId[$ancestor]['modules_header_id']) {
+                    if (!isset($byId[$ancestor]) || isset($visited[$ancestor])) {
+                        throw new \DomainException('Pilih Modules Header dengan jalur induk yang valid dan tidak melingkar.');
+                    }
+                    $visited[$ancestor] = true;
+                }
+
+                $lastPosition = 0;
+                foreach ($catalog as $module) {
+                    if ((string) $module['modules_header_id'] === $header) {
+                        $lastPosition = max($lastPosition, (int) $module['urut']);
+                    }
+                }
+                $data['modules_header_id'] = $header === '' ? null : $header;
+                $data['urut'] = $lastPosition + 1;
+            }
             if (!$this->db->table('dt01_gen_modules_ms')->where('modules_id', $id)->update($data)) {
                 throw new \RuntimeException('Could not update module details.');
             }

@@ -45,7 +45,7 @@ Ikon SweetAlert untuk konfirmasi (`question`) dan informasi (`info`) memakai tea
 - Gunakan `role="status"` untuk hasil berhasil dan informasi yang diperbarui. Gunakan `role="alert"` untuk kegagalan yang perlu segera diketahui. Ikon dekoratif memakai `aria-hidden="true"`.
 - Pesan gagal menyebut tindakan berikutnya yang dapat dilakukan pengguna. Tampilkan rincian teknis pada log server.
 - Pesan data kosong menjelaskan cakupan data dan langkah berikutnya jika tersedia.
-- Untuk proses yang sedang berjalan, ikuti [Modal progres](report-progress.md). Untuk pesan cakupan filter, gunakan `app-filter-scope` sesuai [Kartu filter](filter-card.md).
+- Gunakan [overlay layar penuh](report-progress.md#pemuatan-dashboard) untuk pencarian data dan [modal progres](report-progress.md) untuk laporan atau impor bertahap. Untuk pesan cakupan filter, gunakan `app-filter-scope` sesuai [Kartu filter](filter-card.md).
 
 ## Contoh teks
 

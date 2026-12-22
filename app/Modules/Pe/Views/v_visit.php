@@ -1,6 +1,7 @@
 <?php
 $isProm = $surveyType === 'PROM';
-$requiresRespondentData = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '') !== null;
+$fixedService = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '');
+$requiresRespondentData = $fixedService !== null;
 $path = $surveyPath ?? ($isProm ? 'pe/prom' : 'pe/prem');
 $phase = $context['measurement_phase'] ?? null;
 $tenant = $tenant ?? ['group_id' => '', 'org_id' => ''];
@@ -29,12 +30,23 @@ $visitAction = site_url($path . '/visit') . '?' . http_build_query($tenant);
                         </div>
                     </fieldset>
                     <?php endif; ?>
+                    <?php if ($isProm): ?>
+                        <div class="mb-7">
+                            <label for="prom-ward-floor" class="form-label required">Lantai pelayanan</label>
+                            <select id="prom-ward-floor" name="ward_floor" class="form-select form-select-solid" data-control="select2" required>
+                                <option value="">Pilih lantai</option>
+                                <?php foreach (range(\Modules\Pe\Config\InpatientRespondent::MIN_FLOOR, \Modules\Pe\Config\InpatientRespondent::MAX_FLOOR) as $floor): ?>
+                                    <option value="<?= $floor ?>"<?= (string) ($context['ward_floor'] ?? '') === (string) $floor ? ' selected' : '' ?>>Lantai <?= $floor ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="mb-7">
                         <label for="prem-medical-record" class="form-label<?= $isProm ? ' required' : '' ?>"><?= $requiresRespondentData ? 'Medical Record' : 'Nomor medical record (rekam medis)' ?><?= $isProm ? '' : ' (optional)' ?></label>
                         <input id="prem-medical-record" name="medical_record_number" type="text" class="form-control form-control-solid" maxlength="50" pattern="[A-Za-z0-9][A-Za-z0-9.\/\-]{0,49}" autocomplete="off" placeholder="Masukkan nomor rekam medis" value="<?= esc($context['medical_record_number'] ?? '', 'attr') ?>"<?= $isProm ? ' required' : '' ?>>
                         <div class="form-text"><?= $isProm ? 'Gunakan nomor rekam medis pasien, termasuk angka nol di depan.' : 'Opsional. Jika diisi, gunakan nomor rekam medis pasien, termasuk angka nol di depan.' ?></div>
                     </div>
-                    <?php if ($requiresRespondentData): ?><?= view('Modules\Pe\Views\v_inpatient_respondent', ['context' => $context, 'showRespondentPhone' => $surveyType === 'SKM']) ?><?php endif; ?>
+                    <?php if ($requiresRespondentData): ?><?= view('Modules\Pe\Views\v_inpatient_respondent', ['context' => $context, 'fixedService' => $fixedService, 'showRespondentPhone' => $surveyType === 'SKM']) ?><?php endif; ?>
                     <div class="prem-form-footer"><a href="<?= esc($publicUrl, 'attr') ?>" class="btn btn-light">Kembali</a><button type="submit" class="btn prem-btn-primary">Lanjut ke kuesioner <i class="bi bi-arrow-right ms-2"></i></button></div>
                 </form>
             <?php else: ?><a href="<?= esc($publicUrl, 'attr') ?>" class="btn prem-btn-primary">Buka ulang kuesioner</a><?php endif; ?>

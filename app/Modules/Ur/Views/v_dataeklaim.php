@@ -1,11 +1,8 @@
 <div class="prem-page ur-dashboard ek-page">
-    <section class="ur-hero app-page-heading">
-        <div><h1>Data E-Klaim</h1><p>Telusuri data pasien, layanan, dan tarif klaim berdasarkan periode pulang.</p></div>
-    </section>
     <section class="prem-card ur-filterbar app-filter-card" aria-labelledby="ek-filter-title">
         <div class="ur-filter-heading app-filter-heading"><span class="prem-eyebrow">CAKUPAN DATA</span><h2 id="ek-filter-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter E-Klaim</h2><p>Pilih periode pulang dan jenis layanan untuk menyesuaikan ringkasan dan daftar klaim.</p></div>
         <div class="ur-filters app-filter-fields">
-<div class="ur-filter"><label for="ek-month">Bulan pulang</label><select id="ek-month" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true"><option value="">Semua bulan</option><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></div>
+            <div class="ur-filter"><label for="ek-month">Bulan pulang</label><select id="ek-month" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true"><option value="">Semua bulan</option><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></div>
             <div class="ur-filter"><label for="ek-service">Jenis layanan</label><select id="ek-service" name="service" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true"><option value="">Semua layanan</option><option value="1">Rawat inap</option><option value="2">Rawat jalan</option></select></div>
         </div>
         <div class="ek-filter-info"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Ringkasan dan tabel mengikuti periode serta layanan terpilih. Data berdasarkan tanggal pulang pasien.</div>

@@ -15,15 +15,8 @@ function rawdata(){
         data     : {selectperiode:selectperiode},
         type     : "POST",
         dataType : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : 'Processing',
-                html             : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Menyiapkan audit medik', 'Memuat episode pada periode terpilih.', xhr);
 
             $("#resultdataraweklaim").empty();
         },
@@ -77,9 +70,6 @@ function rawdata(){
             $("#resultdataraweklaim").html(tableResult);
 
             initDataTable("#dataraweklaim_table","#searchtable",10);
-        },
-        complete: function () {
-            Swal.close();
         },
         error: function () {
             Swal.fire({

@@ -1,135 +1,121 @@
-/* Isolated Infinite login presentation. */
 #infinite-login {
-    --app-font-control: 12px;
-    --app-font-button: 12px;
-    --login-ink: #234a54;
-    --login-muted: #526d75;
-    --login-teal: var(--app-status-teal-text, #087e82);
-    --login-soft: var(--app-status-teal-bg, #eaf6f4);
-    --login-border: #dce9e5;
-    --login-motion-fast: 180ms;
-    --login-motion-normal: 250ms;
-    --login-motion-entrance: 600ms;
-    --login-motion-ease: cubic-bezier(.22, 1, .36, 1);
     display: grid;
-    grid-template-columns: 70fr 30fr;
-    width: 100%;
-    min-width: 0;
+    grid-template-columns: minmax(0, 1.35fr) minmax(455px, 1fr);
     min-height: 100vh;
     min-height: 100dvh;
-    background: #fff;
-    color: var(--login-ink);
-    font-family: Poppins, sans-serif;
-    font-size: 14px;
-    line-height: 1.7;
-    transition: opacity .22s ease, transform .22s ease;
+    background: var(--sp-paper);
+    color: var(--sp-ink);
+    font: 14px/1.65 Poppins, sans-serif;
 }
-#infinite-login *, #infinite-login *::before, #infinite-login *::after { box-sizing: border-box; }
-#infinite-login.is-leaving { opacity: 0; transform: translateY(6px); }
-#infinite-login a { text-decoration: none; }
-#infinite-login :is(a, button, input):focus-visible { outline: 3px solid #65b6a7; outline-offset: 4px; }
 #infinite-login :is(h1, h2, p) { margin: 0; }
-#infinite-login .login-main { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 302px); grid-template-rows: auto 1fr auto; justify-content: center; gap: clamp(14px, 2.9vh, 23px); min-width: 0; padding: 24px clamp(16px, 1.5vw, 24px); }
-#infinite-login .login-main-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-#infinite-login .login-wordmark { display: inline-flex; flex-direction: column; color: var(--login-ink); font-size: 16px; font-weight: 700; letter-spacing: .035em; line-height: 1.3; }
-#infinite-login .login-wordmark span { color: var(--login-muted); font-size: 11px; font-weight: 400; letter-spacing: .015em; margin-top: 3px; }
-#infinite-login .login-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 11px; color: var(--login-muted); }
-#infinite-login .login-back:hover { color: var(--login-teal); text-decoration: underline; text-underline-offset: 4px; }
-#infinite-login .login-card { align-self: center; }
-#infinite-login .login-heading { margin-bottom: 22px; }
-#infinite-login .login-heading h1 { color: var(--login-ink); font-size: clamp(20px, 1.73vw, 23.4px) !important; font-weight: 600; line-height: 1.25; letter-spacing: -.035em; text-wrap: balance; }
-#infinite-login .login-heading > p { color: var(--login-muted); font-size: 12px !important; line-height: 1.5 !important; margin-top: 9px; }
-#infinite-login .login-field { margin-bottom: 20px; }
-#infinite-login .login-field .form-label { display: block; margin-bottom: 12px; color: var(--login-ink); font-weight: 500; }
-#infinite-login .login-field .form-control { height: 34px; background: #fff; color: var(--login-ink); border: 1px solid #cdded9; border-radius: 7px; padding-inline: var(--app-input-padding-x, 10px); transition: border-color var(--login-motion-fast), box-shadow var(--login-motion-fast); }
-#infinite-login .login-field .form-control::placeholder { color: #6c858d; }
-#infinite-login .login-field .form-control:hover { border-color: #9abeb5; }
-#infinite-login .login-field .form-control:focus { border-color: var(--login-teal); box-shadow: 0 0 0 3px #087e8214; }
-#infinite-login .login-input { position: relative; }
-#infinite-login #login-password { padding-right: 46px; }
-#infinite-login .login-password-toggle { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: var(--login-muted); transition: color var(--login-motion-fast), background var(--login-motion-fast); }
-#infinite-login .login-password-toggle i { font-size: 18px; color: inherit; }
-#infinite-login .login-password-toggle:hover { color: var(--login-teal); background: var(--login-soft); }
-#infinite-login #kt_sign_in_submit { height: 34px; border-radius: 7px; background: var(--login-teal); border-color: var(--login-teal); color: #fff; font-weight: 600; transition: background var(--login-motion-normal), box-shadow var(--login-motion-normal); }
-#infinite-login #kt_sign_in_submit:hover { background: #066b6e; border-color: #066b6e; }
-#infinite-login #kt_sign_in_submit:active { box-shadow: inset 0 2px 4px #102c3726; }
-#infinite-login #kt_sign_in_submit:disabled { cursor: wait; opacity: .65; }
-#infinite-login .login-access-note { display: flex; gap: 7px; align-items: start; margin-top: 16px; color: var(--login-muted); font-size: 12px; }
-#infinite-login .login-access-note i { color: var(--login-teal); font-size: 14px; }
-#infinite-login .login-footer { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding-top: 11px; border-top: 1px solid var(--login-border); color: var(--login-muted); font-size: 12px; }
-#infinite-login .login-footer > div { display: flex; flex-direction: column; }
-#infinite-login .login-footer a { color: var(--login-teal); font-weight: 500; }
-#infinite-login .login-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
-#infinite-login .login-footer small { font-size: 11px; }
-#infinite-login .login-story { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 55px clamp(35px, 4vw, 72px); color: #fff; animation: login-showcase-enter var(--login-motion-entrance) var(--login-motion-ease) both; }
-#infinite-login .login-story::before { inset-inline-start: 20%; opacity: .16; background-size: 130px 130px; }
-#infinite-login .login-story::after { opacity: .12; }
-#infinite-login .login-story-content { width: 100%; max-width: 697.4px; margin-inline: auto; }
-#infinite-login .login-eyebrow { display: block; color: #9ce0d6; text-transform: uppercase; font-size: 13.2px; font-weight: 600; letter-spacing: .1em; margin-bottom: 18px; }
-#infinite-login .login-story h2 { font-size: clamp(26.4px, 2.44vw, 38.2px) !important; line-height: 1.25 !important; font-weight: 600; letter-spacing: -.04em; color: #fff; }
-#infinite-login .login-story h2 em { color: #8ed6cd; font-style: normal; }
-#infinite-login .login-story-description { margin-top: 18px; font-size: 14.3px !important; line-height: 1.75 !important; color: #cee6e8; max-width: 47ch; }
-#infinite-login .login-story-footer { color: #bad6d7; font-size: 13px; letter-spacing: .025em; width: 100%; max-width: 634px; margin: 28px auto 0; border-top: 1px solid #ffffff21; padding-top: 16px; }
-#infinite-login .login-ecosystem { position: relative; width: 100%; max-width: 592.9px; height: clamp(244px, 27.83vh, 305px); margin-top: 24px; }
-#infinite-login .login-ecosystem svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#infinite-login .login-ecosystem svg path { stroke: #8ed6cd; stroke-opacity: .25; stroke-width: 1.5; transition: stroke-opacity .25s, stroke-width .25s; }
-#infinite-login .login-ecosystem svg path.is-active { stroke-opacity: .9; stroke-width: 2; stroke-dasharray: 6 8; animation: login-data-flow 4s linear infinite; }
-#infinite-login .login-ecosystem svg path.is-emphasized { stroke-opacity: 1; stroke-width: 3; }
-#infinite-login .login-ecosystem-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; justify-content: center; align-items: center; width: 122px; height: 122px; border-radius: 50%; background: #bba967; border: 1px solid #bba967; animation: login-node-halo 4s ease-in-out infinite; }
-#infinite-login .login-ecosystem-center strong { color: #234a54; font-size: 18px; letter-spacing: .02em; }
-#infinite-login .login-ecosystem-center span { color: #52634e; font-size: 11px; line-height: 1.3; text-align: center; margin: 4px 6px 0; }
-#infinite-login .login-domain { position: absolute; display: inline-flex; align-items: center; gap: 6px; width: 31%; min-height: 40px; padding: 8px 10px; border: 1px solid #8ed6cd40; border-radius: 7px; background: #173d43; color: #d7eeea; font-size: 12px; line-height: 1.4; transition: border-color .25s, background .25s; }
-#infinite-login .login-domain > span { min-width: 0; overflow-wrap: anywhere; }
-#infinite-login .login-domain.is-active { border-color: #8ed6cd; background: #21585a; }
-#infinite-login .login-domain:hover { border-color: #b9eee4; box-shadow: inset 0 0 0 1px #8ed6cd; font-weight: 600; }
-#infinite-login .login-domain i { color: #8ed6cd; font-size: 20px; }
-#infinite-login .login-domain-0 { left: 0; top: 20px; }
-#infinite-login .login-domain-1 { left: 0; top: 50%; transform: translateY(-50%); }
-#infinite-login .login-domain-2 { left: 0; bottom: 20px; }
-#infinite-login .login-domain-3 { right: 0; top: 20px; }
-#infinite-login .login-domain-4 { right: 0; top: 50%; transform: translateY(-50%); }
-#infinite-login .login-domain-5 { right: 0; bottom: 20px; }
-#infinite-login.login-motion-paused *, #infinite-login.login-motion-paused *::before, #infinite-login.login-motion-paused *::after { animation-play-state: paused!important; }
-#infinite-login .login-ecosystem-paused :is(path, .login-ecosystem-center) { animation-play-state: paused; }
-@keyframes login-showcase-enter { from { opacity: .8; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes login-data-flow { to { stroke-dashoffset: -84; } }
-@keyframes login-node-halo { 50% { box-shadow: 0 0 0 14px #8ed6cd0a; } }
-@media (max-width: 1199px) {
-    #infinite-login { grid-template-columns: 58fr 42fr; }
-    #infinite-login .login-main { padding-inline: 30px; }
-    #infinite-login .login-story { padding: 40px; }
-    #infinite-login .login-domain { padding: 7px; gap: 5px; }
-    #infinite-login .login-ecosystem-center { width: 105px; height: 105px; }
-    #infinite-login .login-ecosystem-center strong { font-size: 15px; }
+#infinite-login :is(a, button, input):focus-visible { outline: 2px solid var(--sp-teal); outline-offset: 4px; }
+#infinite-login .login-main {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: minmax(0, 390px);
+    grid-template-rows: auto 1fr auto;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(24px, 6vh, 90px);
+    padding: clamp(22px, 4vh, 56px) 36px;
+    min-width: 0;
 }
+.login-main-header, .login-footer, .login-footer > div, .login-back, .login-access-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.login-main-header, .login-footer { justify-content: space-between; flex-wrap: wrap; }
+.login-wordmark img { display: block; max-width: 100%; height: auto; }
+.login-back { min-height: 44px; color: var(--sp-muted); font-size: 13px; }
+.login-back i, .login-input i, .login-access-note i { color: inherit; }
+#infinite-login a:hover { color: var(--infinite-teal-hover); text-decoration: underline; }
+.login-heading { margin-bottom: 30px; }
+#infinite-login .login-heading h1 {
+    font-size: clamp(32px, 3vw, 45px);
+    line-height: 1.15;
+    font-weight: 600;
+    color: var(--sp-deep);
+    letter-spacing: -.045em;
+}
+#infinite-login .login-heading p { color: var(--sp-muted); margin-top: 12px; font-size: 15px; }
+.login-field { margin-bottom: 22px; }
+#infinite-login .form-label { color: var(--sp-ink); margin-bottom: 8px; font-weight: 600; }
+#infinite-login .form-control {
+    height: 50px;
+    color: var(--sp-deep);
+    border: 1px solid var(--sp-line);
+    padding-inline: 15px;
+    border-radius: 12px;
+    transition: box-shadow var(--sp-fast), border-color var(--sp-fast);
+}
+#infinite-login .form-control::placeholder { color: var(--sp-muted); }
+#infinite-login .form-control:focus { border-color: var(--sp-teal); box-shadow: 0 0 0 4px var(--sp-soft); outline-offset: 0; }
+#infinite-login .form-control[aria-invalid="true"] { border-color: var(--app-status-red-text); }
+.login-input { position: relative; }
+#infinite-login #login-password { padding-right: 50px; }
+.login-password-toggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset: 2px 2px 2px auto;
+    width: 46px;
+    border: none;
+    border-radius: var(--sp-radius-control);
+    background: transparent;
+    color: var(--sp-muted);
+}
+.login-password-toggle i { font-size: 19px; }
+.login-password-toggle:hover { background: var(--sp-soft); }
+#infinite-login #kt_sign_in_submit {
+    height: 50px;
+    border-radius: 12px;
+    font-weight: 600;
+    --app-font-button: 15px;
+    box-shadow: 0 8px 18px rgb(8 126 130 / 17%);
+}
+.login-card .indicator-label i { margin-left: 10px; }
+#infinite-login .login-access-note { margin-top: 20px; font-size: 12px; color: var(--sp-muted); justify-content: center; }
+.login-access-note i { color: var(--sp-teal); font-size: 16px; }
+.login-footer { padding-top: 20px; border-top: 1px solid var(--sp-line); font-size: 12px; color: var(--sp-muted); }
+.login-footer > div { flex-wrap: wrap; gap: 4px 7px; }
+.login-footer a { color: var(--infinite-teal-hover); font-weight: 600; }
+.login-footer small { font-size: 11px; }
+.login-story {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    padding: 34px 4%;
+    margin: 16px 0 16px 16px;
+    border-radius: 28px;
+    background:
+        radial-gradient(ellipse at 55% 45%, rgb(8 126 130 / 58%), transparent 61%),
+        radial-gradient(circle, rgb(142 214 205 / 12%) 1px, transparent 1.1px) center / 22px 22px,
+        linear-gradient(145deg, var(--sp-night), var(--sp-deep) 75%);
+    color: var(--sp-ice);
+    text-align: center;
+}
+.login-story-content { width: min(100%, 80vh, 880px); justify-items: center; }
+.login-eyebrow { color: var(--sp-mint); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .23em; }
+.login-story .spatial-scene { color: var(--sp-mint); margin: clamp(14px, 3vh, 50px) auto; }
+.login-story .scene-motion { color: var(--sp-ice); border-color: rgb(206 230 232 / 35%); background: var(--sp-night); }
+#infinite-login .scene-motion:focus-visible { outline-color: var(--sp-mint); }
+#infinite-login .login-story h2 { font-size: clamp(24px, 2.3vw, 38px); font-weight: 600; color: white; letter-spacing: -.035em; }
+.login-story h2 em { color: var(--sp-mint); font-style: normal; }
+#infinite-login .login-story-description { max-width: 48ch; font-size: 15px; line-height: 1.7; margin: 14px auto 0; }
 @media (max-width: 991px) {
-    #infinite-login { grid-template-columns: 52fr 48fr; }
-    #infinite-login .login-wordmark span { display: none; }
-    #infinite-login .login-story { padding: 30px; }
-    #infinite-login .login-story h2 { font-size: 26.4px !important; }
-    #infinite-login .login-ecosystem { height: 244px; }
-    #infinite-login .login-domain { padding: 8px 6px; min-height: 36px; }
-    #infinite-login .login-domain i { display: none; }
-    #infinite-login .login-ecosystem-center { width: 83px; height: 83px; }
-    #infinite-login .login-ecosystem-center strong { font-size: 15px; }
-    #infinite-login .login-ecosystem-center span { display: none; }
+    #infinite-login { grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr); }
+    #infinite-login .login-main { padding-inline: 26px; }
+    .login-eyebrow { font-size: 10px; }
 }
 @media (max-width: 767px) {
     #infinite-login { grid-template-columns: 1fr; }
-    #infinite-login .login-main { grid-column: 1; padding-inline: 20px; }
-    #infinite-login { --app-font-control: 14px; --app-font-button: 13px; }
-    #infinite-login .login-field .form-control { height: 46px; }
-    #infinite-login #kt_sign_in_submit { height: 44px; }
+    #infinite-login .login-main { grid-area: 1 / 1; padding: 24px; gap: 42px; }
     #infinite-login .login-story { display: none; }
-}
-@media (min-width: 768px) and (max-height: 780px) {
-    #infinite-login .login-story { padding-block: 35px; }
-    #infinite-login .login-story h2 { font-size: clamp(26.4px, 2.27vw, 32.7px) !important; }
-    #infinite-login .login-ecosystem { height: 218px; margin-top: 20px; }
-    #infinite-login .login-domain-0, #infinite-login .login-domain-3 { top: 12px; }
-    #infinite-login .login-domain-2, #infinite-login .login-domain-5 { bottom: 12px; }
-    #infinite-login .login-story-footer { margin-top: 20px; padding-top: 16px; }
+    #infinite-login .login-main { --app-font-control: 16px; }
+    .login-wordmark img { width: 140px; }
+    .login-footer { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #infinite-login, #infinite-login *, #infinite-login *::before, #infinite-login *::after { animation: none!important; transition: none!important; }
+    #infinite-login .form-control { transition: none; }
 }

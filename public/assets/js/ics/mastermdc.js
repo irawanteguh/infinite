@@ -212,15 +212,8 @@ function datamastermdc(){
         url      : url + "ics/mastermdc/datamastermdc",
         type     : "POST",
         dataType : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : 'Processing',
-                html             : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat referensi MDC', 'Menyiapkan daftar kategori MDC.', xhr);
 
             $("#resultdatamastermdc").empty();
         },
@@ -321,9 +314,6 @@ function datamastermdc(){
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 };
@@ -333,15 +323,8 @@ function datamastersection(){
         url      : url + "ics/mastermdc/datamastersection",
         type     : "POST",
         dataType : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : 'Processing',
-                html             : 'Please wait while the system displays the requested data.',
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat bagian MDC', 'Menyiapkan daftar bagian dan aturan koding.', xhr);
 
             $("#resultdatasection").empty();
         },
@@ -709,9 +692,6 @@ function datamastersection(){
             window.codingRulesData = codingRulesData;
 
             $("#resultdatasection").html(tableResult);
-        },
-        complete: function () {
-            Swal.close();
         },
         error: function () {
             Swal.fire({

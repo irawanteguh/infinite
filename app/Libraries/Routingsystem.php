@@ -152,6 +152,7 @@ class Routingsystem
         return [
             'menu'             => $this->buildSidebar(),
             'menunavbar'       => $this->buildNavbar(),
+            'launcher'         => $this->launcherItems(),
             'menuorganization' => $this->buildOrganization(),
             'menuprofile'      => $this->buildProfile(),
             'pageTitle'        => $this->escape($this->pageTitle),
@@ -211,6 +212,28 @@ class Routingsystem
         return $html;
     }
 
+
+    /** Use only the navigation rows already filtered by Modelrouting::menu(). */
+    protected function launcherItems(): array
+    {
+        $items = [];
+        $byId = array_column($this->resultmenu, null, 'modules_id');
+        foreach ($this->resultmenu as $row) {
+            if (!ModuleAccess::hasRoute($row)) {
+                continue;
+            }
+            $url = $this->menuUrl($row);
+            $parent = $byId[$row['modules_header_id'] ?? ''] ?? [];
+            $items[$url] = [
+                'url' => $url,
+                'name' => $row['modules_name'],
+                'group' => $parent['modules_name'] ?? $row['package'],
+                'icon' => trim((string) ($row['icon'] ?? '')) ?: 'bi bi-grid',
+                'active' => $this->menuActive($row),
+            ];
+        }
+        return array_values($items);
+    }
 
     protected function buildProfile(): string
     {

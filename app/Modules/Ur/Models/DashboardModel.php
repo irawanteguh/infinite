@@ -27,7 +27,17 @@ class DashboardModel extends Model{
         }, range((int) date('Y'), 2014));
     }
 
-    function dataraweklaim($koders,$periode){
+    function dataraweklaim($koders,$periode, ?array $scope = null, bool $refresh = false){
+        $cacheKey = null;
+        if ($scope !== null) {
+            $cacheKey = 'ur_dashboard_' . \Modules\Klaim\Services\ClaimAnalytics::cacheKey(
+                $scope, (string)$koders, '', [], ['year'=>(string)$periode]
+            );
+            if (!$refresh) {
+                $cached = service('cache')->get($cacheKey);
+                if (is_array($cached)) return $cached;
+            }
+        }
         $query = "
                     SELECT
                         LPAD(MONTH(a.discharge_date), 2, '0') AS periode,
@@ -72,16 +82,20 @@ class DashboardModel extends Model{
                         MONTH(a.discharge_date),
                         a.ptd,
                         a.sl
-                    ORDER BY
-                        MONTH(a.discharge_date),
-                        a.ptd,
-                        a.sl;
+                    ORDER BY NULL;
                 ";
 
         $recordset = $this->db->query($query, [
             $koders, sprintf('%04d-01-01', $periode), sprintf('%04d-01-01', $periode + 1)
         ]);
-        return $recordset->getResult();
+        $rows = $recordset->getResult();
+        usort($rows, static function ($a, $b) {
+            return ((int)$a->periode <=> (int)$b->periode)
+                ?: ((int)$a->ptd <=> (int)$b->ptd)
+                ?: strcmp((string)$a->sl, (string)$b->sl);
+        });
+        if ($cacheKey !== null) service('cache')->save($cacheKey, $rows, 120);
+        return $rows;
     }
     
 }

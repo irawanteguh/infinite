@@ -87,6 +87,13 @@ class Mastermodules extends BaseController
             throw new \DomainException('Nama modul wajib diisi.');
         }
         if ($editing) {
+            $header = $request->getPost('modules_header_id');
+            if ($header !== null) {
+                if (!is_string($header) || strlen($header) > 36) {
+                    throw new \DomainException('Modules Header tidak valid.');
+                }
+                $data['modules_header_id'] = $header;
+            }
             if ($data['status'] === '') {
                 throw new \DomainException('Kode status wajib diisi.');
             }

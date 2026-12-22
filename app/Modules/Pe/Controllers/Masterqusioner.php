@@ -3,6 +3,7 @@
 namespace Modules\Pe\Controllers;
 
 use App\Controllers\BaseController;
+use Modules\Pe\Config\GeneralQuestionnaires;
 use Modules\Pe\Models\MasterqusionerModel;
 
 class Masterqusioner extends BaseController
@@ -39,6 +40,20 @@ class Masterqusioner extends BaseController
                 throw new \InvalidArgumentException('Pilih minimal satu jenis layanan PROM.');
             }
             $data['prom_services'] = $data['type'] === 'PROM' ? implode(',', array_unique($services)) : null;
+            $skmServices = request()->getPost('skm_services') ?? [];
+            if (!is_array($skmServices) || count($skmServices) > count(GeneralQuestionnaires::PREM_LINKS)) {
+                throw new \InvalidArgumentException('Pilihan layanan SKM tidak valid.');
+            }
+            foreach ($skmServices as $service) {
+                if ($data['type'] !== 'PREM' || !is_string($service) || !isset(GeneralQuestionnaires::PREM_LINKS[$service])) {
+                    throw new \InvalidArgumentException('Pilihan layanan SKM tidak valid.');
+                }
+            }
+            if ($data['type'] !== 'PREM' || $skmServices || request()->getPost('edit_skm_services') === '1') {
+                foreach (GeneralQuestionnaires::PREM_LINKS as $service => $field) {
+                    $data[$field] = in_array($service, $skmServices, true) ? '1' : null;
+                }
+            }
             $model->saveInstrument($group, $org, $data, (string) session()->get('userid'));
             return ['responseDesc' => 'Instrumen berhasil disimpan.'];
         }, true);

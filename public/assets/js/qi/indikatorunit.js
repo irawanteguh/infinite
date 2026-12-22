@@ -94,7 +94,7 @@ $(document).on("submit", "#form_edit_indikator_pic", function (e) {
     const $button = $("#btn_update_indikator_pic").prop("disabled", true);
     $.ajax({
         url: url + "qi/indikatorunit/updatepic",
-        beforeSend: function () { showDataLoading("Memperbarui PIC", "Menyimpan penanggung jawab indikator."); },
+        beforeSend: function () { showActionLoading("Memperbarui PIC", "Menyimpan penanggung jawab indikator."); },
         method: "POST",
         dataType: "JSON",
         data: $(this).serialize(),
@@ -483,7 +483,7 @@ function deleteIndikator(el) {
         if (result.isConfirmed) {
             $.ajax({
                 url     : url + "qi/indikatorunit/deleteindikator",
-                beforeSend: function () { showDataLoading("Menghapus indikator", "Memproses penghapusan indikator unit."); },
+                beforeSend: function () { showActionLoading("Menghapus indikator", "Memproses penghapusan indikator unit."); },
                 type    : "POST",
                 data    : {transaksiid: transaksiid},
                 dataType: "JSON",
@@ -776,7 +776,7 @@ $(document).on("submit", "#formaddindikatorunit", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            showDataLoading('Menyimpan pengajuan', 'Menyimpan indikator unit dan penanggung jawab.');
+            showActionLoading('Menyimpan pengajuan', 'Menyimpan indikator unit dan penanggung jawab.');
         },
 		success: function (response) {
             if (response.responseCode !== "00") {
@@ -822,7 +822,7 @@ $(document).on("submit", "#formeditindikatorunit", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            showDataLoading('Memperbarui pengajuan', 'Menyimpan perubahan indikator unit.');
+            showActionLoading('Memperbarui pengajuan', 'Menyimpan perubahan indikator unit.');
         },
         success: function (response) {
             if (response.responseCode !== "00") {
@@ -919,7 +919,7 @@ $(document).on("submit", "#forminputnilaiindikator", function (e) {
         processData: false,
         contentType: false,
         beforeSend : function () {
-            showDataLoading('Menyimpan penilaian', 'Menyimpan nilai dan dokumen pendukung periode terpilih.');
+            showActionLoading('Menyimpan penilaian', 'Menyimpan nilai dan dokumen pendukung periode terpilih.');
         },
         success: function (response) {
 

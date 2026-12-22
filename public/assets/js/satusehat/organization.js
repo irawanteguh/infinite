@@ -99,7 +99,8 @@
         page.setAttribute('aria-busy', 'true');
         const controls = [...page.querySelectorAll('button, input, select'), el('sync'), el('refresh'), el('new'), el('environment')].filter(Boolean);
         controls.forEach(node => node.disabled = true);
-        showDataLoading('Memproses Organization', 'Mohon tunggu hingga proses selesai.');
+        if (action === refresh) showDataLoading('Memuat Organization', 'Menyiapkan daftar Organization SATUSEHAT.');
+        else showActionLoading('Memproses Organization', 'Mohon tunggu hingga proses selesai.');
         message(form ? 'form-message' : 'message', '');
         try {
             await action();
@@ -109,7 +110,6 @@
             busy = false;
             controls.forEach(node => node.disabled = false);
             page.removeAttribute('aria-busy');
-            Swal.close();
         }
     }
     el('modal').addEventListener('hide.bs.modal', event => { if (busy) event.preventDefault(); });

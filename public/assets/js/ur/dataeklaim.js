@@ -90,6 +90,7 @@
     const text = value => esc(value || '—');
     const codes = value => value ? esc(value).split(';').join(', ') : '—';
     let request = null, generation = 0, tableApi = null, refreshSummary = true;
+    let pageCache = null;
     const status = (message, error = false) => $('#ek-status').text(message).toggleClass('is-error', error);
 
     function summary(value) {
@@ -122,28 +123,27 @@
         const period = $('#selectperiode').val();
         const selectedService = $('#ek-service').val() || '';
         const serviceLabel = selectedService === '1' ? 'Rawat inap' : selectedService === '2' ? 'Rawat jalan' : 'Semua layanan';
+        const key = JSON.stringify([period, selectedService, $('#ek-month').val() || '', data.search, data.order, data.length]);
+        const start = Number(data.start), length = Number(data.length);
+        if (!refreshSummary && pageCache && pageCache.key === key &&
+            Date.now() - pageCache.time < 120000 && start >= pageCache.start &&
+            start + length <= pageCache.end) {
+            const response = {...pageCache.response, draw:data.draw,
+                data:pageCache.response.data.slice(start - pageCache.start, start - pageCache.start + length)};
+            summary(response.summary);
+            callback(response);
+            return;
+        }
+        const batchStart = Math.floor(start / 100) * 100;
         const fresh = refreshSummary;
         refreshSummary = false;
         $('#ek-refresh').prop('disabled', true);
         $(selector).attr('aria-busy', 'true');
         status('');
         request = $.ajax({
-            beforeSend: function () {
-                Swal.fire({
-                    title: 'Menyiapkan Data E-Klaim',
-                    html: '<div class="report-progress" role="status" aria-live="polite">' +
-                        '<p class="ur-loading-description">Memuat rincian data E-Klaim.</p>' +
-                        '<div class="progress report-progress-meter ur-loading-meter" aria-label="Data E-Klaim sedang dimuat">' +
-                        '<div class="progress-bar"></div></div>' +
-                        '<p class="ur-loading-caption">Sedang memproses data…</p></div>',
-                    customClass: {popup: 'report-progress-popup ur-loading-popup'},
-                    allowOutsideClick: false,
-                    allowEscapeKey: false,
-                    showConfirmButton: false
-                });
-            },
+            beforeSend: xhr => { if (fresh) showDataLoading('Menyiapkan Data E-Klaim', 'Memuat rincian data E-Klaim.', xhr); },
             url:url + 'ur/dataeklaim/dataraweklaim', type:'POST', dataType:'json', timeout:45000,
-            data:Object.assign({}, data, {selectperiode:period, service:selectedService, month:$('#ek-month').val() || '', refreshSummary:fresh ? '1' : '0'}),
+            data:Object.assign({}, data, {start:batchStart, length:100, selectperiode:period, service:selectedService, month:$('#ek-month').val() || '', refreshSummary:fresh ? '1' : '0'}),
             success:function(response) {
                 if (current !== generation) return;
                 if (!response || response.responseCode !== '00' || !Array.isArray(response.data)) {
@@ -151,7 +151,8 @@
                 }
                 summary(response.summary);
                 status('');
-                callback(response);
+                pageCache = {key, start:batchStart, end:batchStart + 100, time:Date.now(), response};
+                callback({...response, draw:data.draw, data:response.data.slice(start - batchStart, start - batchStart + length)});
             },
             error:function(xhr, state) {
                 if (state === 'abort' || current !== generation) return;
@@ -160,7 +161,6 @@
             },
             complete:function() {
                 if (current !== generation) return;
-                Swal.close();
                 $(selector).attr('aria-busy', 'false');
                 $('#ek-refresh').prop('disabled', false);
                 request = null;

@@ -107,8 +107,10 @@ class Prem extends Controller
             throw new \InvalidArgumentException('Tautan pengisian tidak valid. Silakan buka ulang tautan kuesioner.');
         }
         $context = $tokens[$token];
+        $collectsFloor = $this->surveyType === 'PROM' || ($this->surveyType === 'SKM' && ($context['fixed_service_type'] ?? '') === 'RI');
+        $needsFloor = $collectsFloor && !isset($context['ward_floor']);
         if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
-            || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
+            || $needsFloor || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
             return $this->visitPage($instrument, $token, $context);
         }
         return view('template/dashboard-light-blank', [
@@ -155,6 +157,10 @@ class Prem extends Controller
             $visit = $model->validateVisit($context['fixed_service_type'] ?? request()->getPost('service_type'), request()->getPost('medical_record_number'));
             if ($this->surveyType === 'SKM') {
                 $visit['respondent_phone'] = $model->validateRespondentPhone(request()->getPost('respondent_phone'));
+                $visit['ward_floor'] = \Modules\Pe\Config\InpatientRespondent::validateFloor(request()->getPost('ward_floor'), $visit['service_type']);
+            }
+            if ($this->surveyType === 'PROM') {
+                $visit['ward_floor'] = \Modules\Pe\Config\InpatientRespondent::requireFloor(request()->getPost('ward_floor'));
             }
             if (($instrument['type'] ?? '') === 'PROM' && !in_array($visit['service_type'], explode(',', $instrument['prom_services'] ?? 'IGD,RJ,RI'), true)) {
                 throw new \InvalidArgumentException('Jenis layanan tidak tersedia untuk instrumen PROM ini.');
@@ -191,6 +197,9 @@ class Prem extends Controller
         }
         if ($this->surveyType === 'SKM' && is_string($phone = request()->getPost('respondent_phone'))) {
             $context['respondent_phone'] = $phone;
+        }
+        if (in_array($this->surveyType, ['SKM', 'PROM'], true) && is_string($floor = request()->getPost('ward_floor'))) {
+            $context['ward_floor'] = $floor;
         }
         if ($instrument && is_string($token)) return $this->visitPage($instrument, $token, $context, $error);
         return view('template/dashboard-light-blank', ['contents' => view('Modules\Pe\Views\v_visit', [
@@ -233,6 +242,11 @@ class Prem extends Controller
             $visit = $model->validateVisit($tokens[$token]['service_type'] ?? null, $tokens[$token]['medical_record_number'] ?? null);
             $context = (is_array($tokens[$token]) ? $tokens[$token] : []) + $visit;
             $context['suggestions'] = request()->getPost('suggestions') ?? '';
+            if ($this->surveyType === 'PREM') {
+                foreach (\Modules\Pe\Config\PremFeedback::FIELDS as $field => $label) {
+                    $context[$field] = request()->getPost($field);
+                }
+            }
             $responseId = $model->storeResponse($instrument, $questions, $answers, $key, $context);
             return $this->success($responseId);
         } catch (\InvalidArgumentException $e) {

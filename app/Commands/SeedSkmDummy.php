@@ -46,6 +46,7 @@ class SeedSkmDummy extends BaseCommand
                         'respondent_age' => 1 + $this->number($seed . '/age', 85),
                         'occupation_other' => 'Pekerjaan dummy lainnya',
                         'clinic' => $service === 'RJ' ? InpatientRespondent::CLINICS[$i % count(InpatientRespondent::CLINICS)] : null,
+                        'ward_floor' => $service === 'RI' ? InpatientRespondent::MIN_FLOOR + $this->number($seed . '/floor', InpatientRespondent::MAX_FLOOR - InpatientRespondent::MIN_FLOOR + 1) : null,
                         'suggestions' => [null, 'DUMMY: Pertahankan keramahan petugas.', 'DUMMY: Mohon waktu tunggu dipersingkat.', 'DUMMY: Informasi alur pelayanan agar lebih jelas.'][$this->number($seed . '/suggestion', 4)],
                     ];
                     foreach (InpatientRespondent::OPTIONS as $field => $definition) {

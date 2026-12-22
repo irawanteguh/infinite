@@ -53,43 +53,6 @@ body #ur-monthly-table thead th{font-weight:700!important;padding:12px;white-spa
         min-height: 260px;
     }
 }
-.report-progress-popup .ur-loading-meter > .progress-bar {
-    width: 35%;
-    animation: ur-dashboard-loading 1.4s ease-in-out infinite;
-}
-@keyframes ur-dashboard-loading {
-    from { transform: translateX(-110%); }
-    to { transform: translateX(390%); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .report-progress-popup .ur-loading-meter > .progress-bar {
-        width: 100%;
-        animation: none;
-    }
-}
-.ur-loading-popup.swal2-popup {
-    border-radius: 20px;
-    border: 1px solid var(--app-table-header-bg);
-    box-shadow: 0 24px 70px rgb(18 56 63 / 18%);
-}
-.ur-loading-popup .swal2-title {
-    color: var(--app-status-teal-text);
-    font-size: 22px;
-    padding-top: 0;
-}
-.ur-loading-popup .report-progress {
-    margin-top: 0;
-}
-.ur-loading-description {
-    color: var(--app-table-header-text);
-    font-size: 14px;
-    line-height: 1.6;
-    text-align: center;
-    margin: 0 0 24px;
-}
-.ur-loading-caption {
-    color: var(--app-status-teal-text);
-    font-size: 12px;
-    text-align: center;
-    margin: 12px 0 0;
-}
+
+body #kt_content .ur-dashboard .ur-filterbar > .ur-filter-note{display:block;margin:0;padding:0 20px 18px;max-width:none}
+@media(max-width:575px){body #kt_content .ur-dashboard .ur-filterbar > .ur-filter-note{padding:0 16px 16px}}

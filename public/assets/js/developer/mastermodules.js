@@ -122,6 +122,10 @@ if (mastermodulesEditModal) {
     const parent = mastermodulesEditModal.querySelector('[data-module-parent]');
     const submit = form.querySelector('[type="submit"]');
     const editFields = form.querySelector('[data-module-edit-fields]');
+    const header = form.elements.modules_header_id;
+    const missingHeader = header.querySelector('[data-missing-header]');
+    const headerOptions = Array.from(header.querySelectorAll('[data-header]'));
+    const parents = new Map(headerOptions.map(option => [option.value, option.dataset.header]));
     mastermodulesEditModal.addEventListener('show.bs.modal', event => {
         const trigger = event.relatedTarget;
         if (!trigger?.dataset.moduleId) {
@@ -141,6 +145,22 @@ if (mastermodulesEditModal) {
         form.elements.def_controller.value = addingChild ? '' : trigger.dataset.moduleController;
         editFields.hidden = addingChild;
         editFields.disabled = addingChild;
+        if (!addingChild) {
+            const currentHeader = trigger.dataset.moduleHeader;
+            for (const option of headerOptions) {
+                const visited = new Set([trigger.dataset.moduleId]);
+                let ancestor = option.value;
+                while (ancestor && parents.has(ancestor) && !visited.has(ancestor)) {
+                    visited.add(ancestor);
+                    ancestor = parents.get(ancestor);
+                }
+                option.hidden = option.disabled = Boolean(ancestor) && option.value !== currentHeader;
+            }
+            const hasMissingHeader = currentHeader !== '' && !parents.has(currentHeader);
+            missingHeader.hidden = missingHeader.disabled = !hasMissingHeader;
+            missingHeader.value = hasMissingHeader ? currentHeader : '';
+            header.value = currentHeader;
+        }
         form.elements.status.value = addingChild ? '' : trigger.dataset.moduleStatus;
         form.elements.version.value = addingChild ? '' : trigger.dataset.moduleVersion;
         form.elements.revision.value = addingChild ? '' : trigger.dataset.moduleRevision;

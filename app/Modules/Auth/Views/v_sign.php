@@ -1,12 +1,14 @@
 <div id="infinite-login" class="login-page">
     <main class="login-main">
         <header class="login-main-header">
-        <a class="login-wordmark" href="<?= base_url() ?>" aria-label="INFINITE beranda">INFINITE<span>Healthcare enterprise platform</span></a>
-        <a href="<?= base_url() ?>" class="login-back">Kembali ke beranda</a>
+            <a class="login-wordmark" href="<?= esc(base_url(), 'attr') ?>" aria-label="Beranda RSUD Pasar Minggu">
+                <img src="<?= esc(base_url('assets/media/logos/rsudpasarminggu.png'), 'attr') ?>" width="182" height="40" alt="RSUD Pasar Minggu">
+            </a>
+            <a href="<?= base_url() ?>" class="login-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Beranda</a>
         </header>
         <div class="login-card">
             <div class="login-heading">
-                <h1>Selamat datang kembali.</h1>
+                <h1>Selamat datang<br>kembali.</h1>
                 <p>Masuk untuk melanjutkan pekerjaan Anda.</p>
             </div>
             <form class="form w-100" novalidate="novalidate" id="kt_sign_in_form" action="<?= site_url('auth/signin') ?>" method="post" aria-busy="false">
@@ -23,7 +25,7 @@
                     </div>
                 </div>
                 <button type="submit" id="kt_sign_in_submit" class="btn btn-primary w-100">
-                    <span class="indicator-label">Masuk ke workspace</span>
+                    <span class="indicator-label">Masuk ke workspace <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                     <span class="indicator-progress" role="status">Memproses… <span class="spinner-border spinner-border-sm align-middle ms-2" aria-hidden="true"></span></span>
                 </button>
                 <p class="login-access-note"><i class="bi bi-shield-lock" aria-hidden="true"></i>Akses modul mengikuti akun dan organisasi Anda.</p>
@@ -35,30 +37,12 @@
         </footer>
     </main>
 
-    <aside class="login-story app-geometric-banner" aria-labelledby="login-story-title">
+    <aside class="login-story" aria-labelledby="login-story-title">
         <div class="login-story-content">
-            <p class="login-eyebrow">Connected healthcare workspace</p>
-            <h2 id="login-story-title">Satu platform. <br><em>Perspektif terhubung.</em></h2>
-            <p class="login-story-description">Kelola mutu, pahami data pelayanan, dan jalankan integrasi melalui ruang kerja digital rumah sakit Anda.</p>
-            <div class="login-ecosystem" aria-label="Kelompok kapabilitas Infinite dalam satu platform.">
-                <svg viewBox="0 0 560 320" preserveAspectRatio="none" aria-hidden="true">
-                    <?php foreach (['M85 50H190Q280 50 280 160', 'M85 160H280', 'M85 270H190Q280 270 280 160', 'M475 50H370Q280 50 280 160', 'M475 160H280', 'M475 270H370Q280 270 280 160'] as $index => $path): ?>
-                        <path data-login-connection="<?= $index ?>" d="<?= $path ?>" fill="none"/>
-                    <?php endforeach ?>
-                </svg>
-                <div class="login-ecosystem-center"><strong>INFINITE</strong><span>Healthcare platform</span></div>
-                <?php foreach ([
-                    ['bi-clipboard2-pulse', 'Mutu & perbaikan'],
-                    ['bi-chat-heart', 'Pengalaman pasien'],
-                    ['bi-graph-up', 'Analitik & klaim'],
-                    ['bi-intersect', 'Interoperabilitas'],
-                    ['bi-braces', 'API & integrasi'],
-                    ['bi-shield-check', 'Risiko & tata kelola'],
-                ] as $index => [$icon, $label]): ?>
-                    <span class="login-domain login-domain-<?= $index ?>" data-login-node="<?= $index ?>"><i class="bi <?= $icon ?>" aria-hidden="true"></i><span><?= esc($label) ?></span></span>
-                <?php endforeach ?>
-            </div>
+            <p class="login-eyebrow">Infinite Intelligence Core</p>
+            <?= view('Modules\Auth\Views\spatial_scene', ['scene' => 'core']) ?>
+            <h2 id="login-story-title">Satu ruang kerja <em>terhubung.</em></h2>
+            <p class="login-story-description">Mutu layanan, pengalaman pasien, klaim, dan integrasi data rumah sakit dalam satu platform.</p>
         </div>
-        <p class="login-story-footer">Modern Integrated Healthcare Enterprise Platform</p>
     </aside>
 </div>

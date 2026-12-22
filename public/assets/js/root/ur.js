@@ -809,8 +809,10 @@ function prosesImportTxtEklaim(data) {
                             const pathSegments  = window.location.pathname.split("/").filter(Boolean);
                             const secondSegment = pathSegments[2];
 
-                            if (secondSegment === "dashboard") {
-                                dataraweklaim();
+                            if (document.getElementById("claim-studio")) {
+                                window.dispatchEvent(new Event("claim:imported"));
+                            } else if (secondSegment === "dashboard") {
+                                dataraweklaim(true);
                             } else if (secondSegment === "dataeklaim") {
                                 dataraweklaim();
                             } else if (secondSegment === "casemixindex") {

@@ -4,6 +4,8 @@ namespace Modules\Pe\Config;
 
 class GeneralQuestionnaires
 {
+    public const PREM_LINKS = ['IGD' => 'prem_skm_igd', 'RJ' => 'prem_skm_rj', 'RI' => 'prem_skm_ri'];
+
     public const SERVICES = [
         'IGD' => ['code' => 'PREM_GENERAL_IGD', 'name' => 'SKM IGD', 'icon' => 'bi-heart-pulse', 'description' => 'Pengalaman saat menerima pelayanan kegawatdaruratan.'],
         'RJ' => ['code' => 'PREM_GENERAL_RJ', 'name' => 'SKM Rawat Jalan', 'icon' => 'bi-hospital', 'description' => 'Pengalaman selama kunjungan dan pemeriksaan rawat jalan.'],

@@ -6,4 +6,4 @@ Acuan tab adalah [REST API Collection](http://localhost/infinite/restapi/collect
 
 Sertakan role tablist, tab, dan tabpanel, hubungan aria-controls/aria-labelledby, serta aria-selected sesuai pilihan. Tab bulan penilaian harian memakai panel tabel bersama yang diperbarui saat bulan dipilih. Navigasi keyboard memakai panah kiri/kanan, Home, dan End. Pada layar sempit, tab bulan membungkus mengikuti ruang tersedia.
 
-[Sumber view Collection](../../app/Modules/Restapi/Views/v_collection.php) menjadi referensi markup.
+[Sumber view Collection](../../app/Modules/RestAPI/Views/v_collection.php) menjadi referensi markup.

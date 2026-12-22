@@ -51,7 +51,12 @@
                 data: data === undefined ? undefined : JSON.stringify(data),
                 contentType: 'application/json', dataType: 'json', timeout: 110000,
                 headers: {'X-CSRF-TOKEN': page.dataset.csrf},
-                beforeSend: () => { if (loadingTitle) showDataLoading(loadingTitle, 'Mohon tunggu hingga proses selesai.'); }
+                beforeSend: xhr => {
+                    if (!loadingTitle) return;
+                    const read = ['data', 'detail', 'episodes', 'patientepisodes', 'search'].includes(endpoint.split('?')[0]);
+                    const showLoading = read ? showDataLoading : showActionLoading;
+                    showLoading(loadingTitle, 'Mohon tunggu hingga proses selesai.', xhr);
+                }
             }).done(payload => {
                 if (payload.csrfHash) page.dataset.csrf = payload.csrfHash;
                 resolve(payload.data);

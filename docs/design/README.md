@@ -1,5 +1,7 @@
 # Panduan desain Infinite
 
+[Infinite Spatial UI](spatial-ui.md) menghubungkan token warna, layout, animasi, launcher dan scene 3D dengan komponen berikut.
+
 [Developer → Testing Page](http://localhost/infinite/developer/testingpage) adalah acuan visual komponen. Halaman ini memakai data dummy lokal agar tampilan dan interaksi bisa ditinjau tanpa model data modul.
 
 Sebelum membuat atau mengubah tampilan, buka halaman tersebut dan periksa contoh komponen yang relevan beserta interaksinya. Cocokkan susunan kartu, judul dan deskripsi, palet, spacing, tabel, grafik, form, modal, serta status pemuatan dan beforeSend. Periksa perilaku desktop dan ponsel sesuai ruang lingkup perubahan.
@@ -14,7 +16,7 @@ Telusuri view, CSS, dan JavaScript demo melalui tautan di bawah untuk menemukan 
 | [Kartu filter](filter-card.md) | Select2, pemilih tanggal, filter status mengacu PE Master Kuesioner, dan pesan cakupan |
 | [Kartu tabel](table-card.md) | Header, pencarian, pagination, dan dropdown Actions |
 | [Grafik dan word cloud](charts.md) | Batang bertumpuk, garis, garis acuan, donut, peringkat, dan word cloud |
-| [Modal progres](report-progress.md) | Tahap pembuatan laporan, progres impor, dan ringkasan hasil |
+| [Pemuatan dan progres](report-progress.md) | Pencarian layar penuh, tahap pembuatan laporan, progres impor, dan ringkasan hasil |
 | [Pesan dan status](messages.md) | Message informasi, berhasil, gagal, data kosong, dan memuat |
 | [Pemeriksaan perubahan](review-checklist.md) | Layout, interaksi, dan cakupan data |
 

@@ -2,11 +2,18 @@
 
 namespace Modules\Pe\Models;
 
+use Modules\Pe\Config\InpatientRespondent;
+
 class PromModel extends PremModel
 {
     protected $instrumentType = 'PROM';
     protected $responseHeader = 'dt01_pe_prom_response_hd';
     protected $responseDetail = 'dt01_pe_prom_response_dt';
+
+    public function responsesReady(): bool
+    {
+        return parent::responsesReady() && $this->db->fieldExists('ward_floor', $this->responseHeader);
+    }
 
     public function availableInstruments($group = null, $org = null): array
     {
@@ -34,6 +41,9 @@ class PromModel extends PremModel
         if (!in_array($phase, ['T0', 'T1'], true)) {
             throw new \InvalidArgumentException('Pilih tahap pengukuran T0 atau T1.');
         }
-        return parent::responseMetadata($context) + ['measurement_phase' => $phase];
+        return parent::responseMetadata($context) + [
+            'measurement_phase' => $phase,
+            'ward_floor' => InpatientRespondent::requireFloor($context['ward_floor'] ?? null),
+        ];
     }
 }

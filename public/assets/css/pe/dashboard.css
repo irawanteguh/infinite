@@ -192,7 +192,8 @@ body #kt_content .pe-dashboard .pe-date-control .form-control{padding-left:40px;
 .pe-score-summary>div {display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:#68838a;font-size:12px}
 .pe-score-summary strong {color:#234a54;font-size:18px;font-variant-numeric:tabular-nums}
 .pe-score-summary small {font-size:11px;font-weight:400;color:#81969b}
-@media(min-width:1400px){.pe-kpis-summary{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:992px){.pe-kpis-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:768px){.pe-filter[data-auto-filter]{grid-template-columns:1fr 1fr auto}}
 
 
 /* Progress labels follow the chart reference; descriptions retain regular weight. */

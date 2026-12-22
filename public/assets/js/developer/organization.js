@@ -174,15 +174,8 @@ function masterorganization() {
         url       : url+"developer/organization/masterorganization",
         type      : "POST",
         dataType  : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat organisasi', 'Menyiapkan daftar organisasi.', xhr);
 
             $("#resultmasterorganization").empty();
         },
@@ -307,9 +300,6 @@ function masterorganization() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }

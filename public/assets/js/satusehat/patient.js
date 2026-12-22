@@ -15,8 +15,7 @@
         return new Promise((resolve, reject) => $.ajax({
             url: page.dataset.url + '/' + endpoint, method: data ? 'POST' : 'GET', data: data ? JSON.stringify(data) : undefined,
             contentType: 'application/json', dataType: 'json', timeout: 220000, headers: {'X-CSRF-TOKEN': page.dataset.csrf},
-            beforeSend: () => { if (loadingTitle) showDataLoading(loadingTitle, 'Mohon tunggu hingga proses selesai.'); },
-            complete: () => { if (loadingTitle) Swal.close(); }
+            beforeSend: xhr => { if (loadingTitle) showDataLoading(loadingTitle, 'Mohon tunggu hingga proses selesai.', xhr); }
         }).done(result => { if (result.csrfHash) page.dataset.csrf = result.csrfHash; resolve(result.data); })
             .fail(xhr => { if (xhr.responseJSON?.csrfHash) page.dataset.csrf = xhr.responseJSON.csrfHash;
                 const error = new Error(xhr.responseJSON?.error || xhr.responseJSON?.responseDesc || (xhr.status === 503 ? 'Koneksi database atau pemeriksaan akses gagal. Klik Perbarui untuk mencoba kembali.' : '') || 'Hasil belum dapat dibaca. Perbarui daftar dan periksa log bridging sebelum mengulangi.');
@@ -94,11 +93,13 @@
         el('refresh').disabled = true; el('new').disabled = true; el('environment').disabled = true;
         el('form').querySelectorAll('button, input, select').forEach(node => node.disabled = true);
         el('modal').addEventListener('hide.bs.modal', preventHide);
-        if (loadingModal) showDataLoading(title, 'Mohon tunggu hingga proses selesai.');
+        if (loadingModal) {
+            const showLoading = action === refresh ? showDataLoading : showActionLoading;
+            showLoading(title, 'Mohon tunggu hingga proses selesai.');
+        }
         try { await action(); }
         catch (error) { message(form ? 'form-message' : 'message', error.message, true); }
         finally {
-            if (loadingModal) Swal.close();
             busy = false; page.removeAttribute('aria-busy');
             el('refresh').disabled = false; el('new').disabled = false; el('environment').disabled = false;
             el('form').querySelectorAll('button, input, select').forEach(node => node.disabled = false);

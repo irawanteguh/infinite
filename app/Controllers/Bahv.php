@@ -108,6 +108,8 @@ class Bahv extends BaseController{
             }
         }
 
+        if ($success > 0) \Modules\Klaim\Services\ClaimAnalytics::invalidate();
+
         return $this->response->setJSON([
             "responseCode"   => "00",
             "responMsg"    => "Import BAHV berhasil diproses.",

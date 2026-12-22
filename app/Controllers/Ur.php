@@ -192,6 +192,8 @@ class Ur extends BaseController{
             }
         }
 
+        if ($success > 0) \Modules\Klaim\Services\ClaimAnalytics::invalidate();
+
         echo json_encode([
             "responseCode"   => "00",
             "responMsg"    => "Import E-Klaim berhasil diproses.",

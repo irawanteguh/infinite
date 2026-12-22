@@ -1,5 +1,7 @@
 # Klaim — analisis snapshot dan episode
 
+[Claim Intelligence](../../audit/phase-02.md) tersedia di `klaim/intelligence` sesuai izin sumber. Menu aplikasi mengikuti hierarki dan urutan `dt01_gen_modules_ms`. Laporan & impor mengelompokkan tautan di dalam halaman analitik. Lihat inventaris, metrik, dan batas rekonsiliasi sebelum membandingkan sumber.
+
 | Halaman | Sumber |
 | --- | --- |
 | `klaim/pending` | [Pending](../../../app/Modules/Klaim/Controllers/Pending.php) menyajikan ringkasan, data mentah/detail, dan breakdown algoritma. [PendingModel](../../../app/Modules/Klaim/Models/PendingModel.php) memasok data dan [PendingAnalytics](../../../app/Modules/Klaim/Services/PendingAnalytics.php) menyusun metrik. |

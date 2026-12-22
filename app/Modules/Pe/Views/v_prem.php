@@ -1,5 +1,6 @@
 <?php
 $isProm = ($surveyType ?? 'PREM') === 'PROM';
+$isPrem = ($surveyType ?? 'PREM') === 'PREM';
 $phaseLabel = ($phase ?? '') === 'T0' ? 'PRE / T0 · Sebelum atau awal perawatan' : 'POST / T1 · Saat pulang perawatan';
 $labels = [1 => 'Sangat tidak setuju', 2 => 'Tidak setuju', 3 => 'Ragu-ragu', 4 => 'Setuju', 5 => 'Sangat setuju'];
 $surveyScale = $questions ? count(\Modules\Pe\Config\SkmQuestionnaire::options($questions[0])) : 5;
@@ -88,7 +89,7 @@ $sections = array_values($sections);
                             <div class="prem-sidebar-note"><i class="bi bi-info-circle"></i> <?= $isProm ? 'Pilih jawaban yang paling sesuai dengan kondisi pasien saat ini.' : 'Pilih jawaban yang paling sesuai dengan pengalaman Anda.' ?></div>
                         </div>
                     </aside>
-                    <form id="prem-form" class="prem-card prem-form" action="<?= esc($submitUrl, 'attr') ?>" method="post" novalidate data-total="<?= count($questions) ?>" data-from-skm="<?= !empty($visit['skm_response_id']) ? '1' : '0' ?>" data-visit-url="<?= esc($visitUrl, 'attr') ?>" data-service-label="<?= esc($serviceLabels[$visit['service_type'] ?? ''] ?? '', 'attr') ?>" data-medical-record="<?= esc($visit['medical_record_number'] ?? '', 'attr') ?>" data-respondent="<?= esc(json_encode($respondentSummary, JSON_UNESCAPED_UNICODE), 'attr') ?>">
+                    <form id="prem-form" class="prem-card prem-form" action="<?= esc($submitUrl, 'attr') ?>" method="post" novalidate data-total="<?= count($questions) ?>" data-from-skm="<?= !empty($visit['skm_response_id']) ? '1' : '0' ?>" data-visit-url="<?= esc($visitUrl, 'attr') ?>" data-service-label="<?= esc($serviceLabels[$visit['service_type'] ?? ''] ?? '', 'attr') ?>" data-medical-record="<?= esc($visit['medical_record_number'] ?? '', 'attr') ?>" data-ward-floor="<?= $isProm ? esc((string) ($visit['ward_floor'] ?? ''), 'attr') : '' ?>" data-respondent="<?= esc(json_encode($respondentSummary, JSON_UNESCAPED_UNICODE), 'attr') ?>">
                         <?= csrf_field() ?>
                         <input type="hidden" name="instrument_id" value="<?= esc($instrument['instrument_id'], 'attr') ?>">
                         <input type="hidden" name="submission_token" value="<?= esc($submissionToken, 'attr') ?>">
@@ -109,7 +110,16 @@ $sections = array_values($sections);
                                     </fieldset>
                                 <?php endforeach; ?>
                                 <?php if ($isSkm && $index === count($sections) - 1): ?>
-                                    <div class="prem-suggestions mt-8"><label for="prem-suggestions" class="form-label fs-6 fw-bold">Saran dan Masukan</label><textarea id="prem-suggestions" name="suggestions" rows="4" maxlength="4000" class="form-control form-control-solid" placeholder="Tuliskan saran dan masukan Anda untuk perbaikan pelayanan"></textarea><div class="form-text">Opsional, maksimal 4000 karakter.</div></div>
+                                    <div class="prem-suggestions mt-8"><label for="prem-suggestions" class="form-label fs-6 fw-bold">Saran dan Masukan</label><textarea id="prem-suggestions" name="suggestions" data-review-label="Saran dan Masukan" rows="4" maxlength="4000" class="form-control form-control-solid" placeholder="Tuliskan saran dan masukan Anda untuk perbaikan pelayanan"></textarea><div class="form-text">Opsional, maksimal 4000 karakter.</div></div>
+                                <?php endif; ?>
+                                <?php if ($isPrem && $index === count($sections) - 1): ?>
+                                    <?php foreach (\Modules\Pe\Config\PremFeedback::FIELDS as $field => $label): ?>
+                                        <div class="prem-suggestions mt-8">
+                                            <label for="prem-<?= esc($field, 'attr') ?>" class="form-label fs-6 fw-bold"><?= esc($label) ?></label>
+                                            <textarea id="prem-<?= esc($field, 'attr') ?>" name="<?= esc($field, 'attr') ?>" data-review-label="<?= esc($label, 'attr') ?>" aria-describedby="prem-<?= esc($field, 'attr') ?>-help" rows="4" maxlength="<?= \Modules\Pe\Config\PremFeedback::MAX_LENGTH ?>" class="form-control form-control-solid"></textarea>
+                                            <div id="prem-<?= esc($field, 'attr') ?>-help" class="form-text">Opsional. Maksimal <?= \Modules\Pe\Config\PremFeedback::MAX_LENGTH ?> karakter. Hindari nama dan nomor rekam medis.</div>
+                                        </div>
+                                    <?php endforeach; ?>
                                 <?php endif; ?>
                             </section>
                         <?php endforeach; ?>
@@ -117,7 +127,7 @@ $sections = array_values($sections);
                             <div class="prem-section-heading"><span class="prem-eyebrow">SATU LANGKAH LAGI</span><h2 id="prem-review-title" tabindex="-1">Periksa jawaban Anda</h2><p>Pastikan semua jawaban sudah sesuai sebelum dikirim.</p></div>
                             <div id="prem-review-answers"></div>
                         </section>
-                        <div class="prem-form-footer"><button type="button" id="prem-back" class="btn btn-light">Kembali</button><span id="prem-step-label" class="text-muted"></span><button type="button" id="prem-next" class="btn prem-btn-primary">Selanjutnya <i class="bi bi-arrow-right ms-2"></i></button><button type="submit" id="prem-submit" class="btn prem-btn-primary d-none"><?= ($surveyType ?? '') === 'SKM' ? 'Simpan SKM &amp; lanjut PREM' : 'Kirim jawaban' ?> <i class="bi bi-send ms-2"></i></button></div>
+                        <div class="prem-form-footer"><button type="button" id="prem-back" class="btn btn-light">Kembali</button><span id="prem-step-label" class="text-muted"></span><button type="button" id="prem-next" class="btn prem-btn-primary">Selanjutnya <i class="bi bi-arrow-right ms-2"></i></button><button type="submit" id="prem-submit" class="btn prem-btn-primary d-none"><?= ($surveyType ?? '') === 'SKM' ? 'Simpan SKM' : 'Kirim jawaban' ?> <i class="bi bi-send ms-2"></i></button></div>
                     </form>
                 </div>
             </div>

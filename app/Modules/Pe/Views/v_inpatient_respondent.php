@@ -10,8 +10,8 @@
     </div>
 <?php endif; ?>
 <?php foreach ($definitions as $field => $definition): ?>
-    <?php if ($field === 'ward_class' && \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '') === 'IGD') continue; ?>
-    <?php if ($field === 'ward_class' && \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '') === 'RJ'): ?>
+    <?php if ($field === 'ward_class' && $fixedService === 'IGD') continue; ?>
+    <?php if ($field === 'ward_class' && $fixedService === 'RJ'): ?>
         <div class="mb-7">
             <label for="prem-clinic" class="form-label required">Poli</label>
             <select id="prem-clinic" name="clinic" class="form-select form-select-solid" data-control="select2" data-placeholder="Pilih poli" required>
@@ -37,6 +37,17 @@
             </div>
         <?php endif; ?>
     </fieldset>
+    <?php if ($field === 'ward_class' && $fixedService === 'RI' && !empty($showRespondentPhone)): ?>
+        <div class="mb-7">
+            <label for="skm-ward-floor" class="form-label required">Lantai</label>
+            <select id="skm-ward-floor" name="ward_floor" class="form-select form-select-solid" data-control="select2" required>
+                <option value="">Pilih lantai</option>
+                <?php foreach (range(\Modules\Pe\Config\InpatientRespondent::MIN_FLOOR, \Modules\Pe\Config\InpatientRespondent::MAX_FLOOR) as $floor): ?>
+                    <option value="<?= $floor ?>"<?= (string) ($context['ward_floor'] ?? '') === (string) $floor ? ' selected' : '' ?>>Lantai <?= $floor ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    <?php endif; ?>
     <?php if ($field === 'respondent_gender'): ?>
         <div class="mb-7"><label for="prem-respondent-age" class="form-label required">Usia (tahun)</label><input id="prem-respondent-age" name="respondent_age" type="number" min="0" max="120" step="1" inputmode="numeric" class="form-control form-control-solid" placeholder="Masukkan usia dalam tahun" value="<?= esc($context['respondent_age'] ?? '', 'attr') ?>" required></div>
     <?php endif; ?>

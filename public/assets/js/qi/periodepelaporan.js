@@ -13,15 +13,8 @@ function datamasterperiodepelaporan(onComplete = null) {
         url       : url+"qi/periodepelaporan/datamasterperiodepelaporan",
         type      : "POST",
         dataType  : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat periode pelaporan', 'Menyiapkan daftar periode dan status pelaporan.', xhr);
 
             $("#resultdatamasterperiodepelaporan").empty();
         },
@@ -148,7 +141,6 @@ function datamasterperiodepelaporan(onComplete = null) {
             });
         },
         complete: function () {
-            Swal.close();
             if (typeof onComplete === "function") {
                 onComplete(refreshSucceeded);
             }

@@ -20,7 +20,6 @@ $('#master-indikator-status-options').on('click', '[data-status]', function () {
 datamasterindikator();
 
 function finishIndicatorLoading() {
-    window.showDataLoading.owner = null;
     Swal.close();
 }
 $('#master-indikator-refresh').on('click', datamasterindikator);
@@ -79,7 +78,7 @@ function updateActivation(el) {
             dataType: 'JSON',
             beforeSend: function () {
                 el.data('submitting', true);
-                showDataLoading('Memperbarui status', 'Menyimpan status master indikator.');
+                showActionLoading('Memperbarui status', 'Menyimpan status master indikator.');
             },
             success: function (response) {
                 finishIndicatorLoading();
@@ -112,7 +111,6 @@ function datamasterindikator() {
             $("#master-indikator-feedback").prop("hidden", true);
         },
         success: function (response) {
-            finishIndicatorLoading();
             const rows = response.responseCode === "00" && Array.isArray(response.responseResult)
                 ? response.responseResult : [];
             const escapeValue = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -241,7 +239,6 @@ function datamasterindikator() {
             });
         },
         error: function () {
-            finishIndicatorLoading();
             $("#master-indikator-feedback").text('Gagal memuat indikator. Gunakan Perbarui untuk mencoba kembali.').prop('hidden', false);
             Swal.fire({
                 icon             : "error",
@@ -272,7 +269,7 @@ $(document).on("submit", "#formeditmasterindikator", function (e) {
         beforeSend : function () {
             form.data('submitting', true);
             form.find('[type="submit"]').prop('disabled', true);
-            showDataLoading('Menyimpan indikator', 'Menyimpan perubahan master indikator.');
+            showActionLoading('Menyimpan indikator', 'Menyimpan perubahan master indikator.');
         },
 		success: function (response) {
             finishIndicatorLoading();
@@ -329,7 +326,7 @@ $(document).on("submit", "#formaddmasterindikator", function (e) {
         beforeSend : function () {
             form.data('submitting', true);
             form.find('[type="submit"]').prop('disabled', true);
-            showDataLoading('Menyimpan indikator', 'Menyimpan perubahan master indikator.');
+            showActionLoading('Menyimpan indikator', 'Menyimpan perubahan master indikator.');
         },
 		success: function (response) {
             finishIndicatorLoading();

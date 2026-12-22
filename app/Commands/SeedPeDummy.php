@@ -80,7 +80,10 @@ class SeedPeDummy extends BaseCommand
                     $existing = $model->submitted($instrument['instrument_id'], $key);
                     if (!$existing) {
                         $context = ['service_type' => $service, 'medical_record_number' => $mr];
-                        if (!$isPrem) $context['measurement_phase'] = $phase;
+                        if (!$isPrem) {
+                            $context['measurement_phase'] = $phase;
+                            $context['ward_floor'] = 3 + ($i % 9);
+                        }
                         $id = $model->storeResponse($instrument, $items, $answers, $key, $context);
                         if (!$db->table($table)->where('response_id', $id)->update(['submitted_at' => $submittedAt])) {
                             throw new \RuntimeException('Gagal menyimpan tanggal dummy.');

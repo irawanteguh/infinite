@@ -1,27 +1,25 @@
 <?php
-$premPromOnly = $premPromOnly ?? false;
-$dashboardPath = $premPromOnly ? 'pe/dashboardpremprom' : 'pe/dashboard';
+$dashboardPaths = ['SKM' => 'pe/dashboard', 'PREM' => 'pe/dashboardpremprom', 'PROM' => 'pe/dashboardprom'];
+$dashboardPath = $dashboardPaths[$dashboardType];
+$isSkm = $dashboardType === 'SKM';
+$isPrem = $dashboardType === 'PREM';
+$isProm = $dashboardType === 'PROM';
+$phases = $isPrem ? ['PREM' => 'PREM'] : ['T0' => 'PROM PRE / T0', 'T1' => 'PROM POST / T1'];
 $number = static fn($value, $decimals = 1) => $value === null ? '—' : number_format($value, $decimals, ',', '.');
 $services = ['RJ' => 'Rawat Jalan', 'RI' => 'Rawat Inap', 'IGD' => 'IGD', 'OTHER' => 'Belum tercatat'];
 $months = ['01'=>'Januari','02'=>'Februari','03'=>'Maret','04'=>'April','05'=>'Mei','06'=>'Juni','07'=>'Juli','08'=>'Agustus','09'=>'September','10'=>'Oktober','11'=>'November','12'=>'Desember'];
+$multipleYears = substr($filters['start'], 0, 4) !== substr($filters['end'], 0, 4);
 $chart = $data ? [
-    'labels' => array_map(static fn($month) => $months[substr($month, 5, 2)], array_keys($data['monthly'])),
-    'series' => [
-        ['name' => 'PREM', 'data' => array_column($data['monthly'], 'PREM')],
-        ['name' => 'PROM PRE / T0', 'data' => array_column($data['monthly'], 'T0')],
-        ['name' => 'PROM POST / T1', 'data' => array_column($data['monthly'], 'T1')],
-    ],
-    'scoreSeries' => [
-        ['name' => 'PREM', 'data' => array_column($data['monthlyAverages'], 'PREM')],
-        ['name' => 'PROM PRE / T0', 'data' => array_column($data['monthlyAverages'], 'T0')],
-        ['name' => 'PROM POST / T1', 'data' => array_column($data['monthlyAverages'], 'T1')],
-    ],
-    'skm' => [
+    'labels' => array_map(static fn($month) => $months[substr($month, 5, 2)] . ($multipleYears ? ' ' . substr($month, 0, 4) : ''), array_keys($data['monthly'])),
+    'series' => array_map(static fn($phase, $label) => ['name' => $label, 'data' => array_map(static fn($count) => $count ?: null, array_column($data['monthly'], $phase))], array_keys($phases), array_values($phases)),
+    'scoreSeries' => array_map(static fn($phase, $label) => ['name' => $label, 'data' => array_column($data['monthlyAverages'], $phase)], array_keys($phases), array_values($phases)),
+    'type' => $dashboardType,
+    'skm' => $isSkm ? [
         'labels' => ['IGD', 'Rawat Inap', 'Rawat Jalan'],
         'counts' => array_column(array_values($data['skm']['services']), 'count'),
         'months' => array_keys($data['skm']['monthly']),
         'series' => array_map(static fn($code, $label) => ['name' => $label, 'data' => array_column($data['skm']['monthly'], $code)], ['IGD', 'RI', 'RJ'], ['IGD', 'Rawat Inap', 'Rawat Jalan']),
-    ],
+    ] : null,
     'services' => array_values($data['services']),
     'serviceLabels' => array_values($services),
 ] : null;
@@ -30,18 +28,30 @@ $chart = $data ? [
     <div class="prem-container prem-main">
         <?php include APPPATH . 'Modules/Pe/Pageheader/dashboard.php'; ?>
 
+        <nav aria-label="Dashboard Patient Experience">
+            <ul class="nav nav-tabs app-nav-tabs flex-wrap mb-5">
+                <?php foreach ($dashboardPaths as $type => $path): ?>
+                    <li class="nav-item"><a class="nav-link<?= $type === $dashboardType ? ' active' : '' ?>" <?= $type === $dashboardType ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($path) . '?' . http_build_query(array_intersect_key($filters, ['start' => true, 'end' => true])), 'attr') ?>"><?= esc($type) ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+
         <section class="prem-card pe-filter-card app-filter-card" aria-label="Filter dan laporan">
-        <div class="app-filter-heading"><h2><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter dashboard</h2><p>Tentukan periode dan cakupan data.</p></div>
-        <form method="get" action="<?= esc(site_url($dashboardPath), 'attr') ?>" class="pe-filter app-filter-fields">
+        <div class="app-filter-heading"><h2><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter dashboard</h2><p>Perubahan tanggal langsung memperbarui periode untuk semua instrumen.</p></div>
+        <form method="get" action="<?= esc(site_url($dashboardPath), 'attr') ?>" class="pe-filter app-filter-fields" data-auto-filter="<?= esc($dashboardType, 'attr') ?>">
             <div><label class="form-label" for="pe-start">Tanggal mulai</label><div class="pe-date-control"><i class="bi bi-calendar3" aria-hidden="true"></i><input class="form-control form-control-solid" id="pe-start" type="date" name="start" value="<?= esc($filters['start'], 'attr') ?>" required></div></div>
             <div><label class="form-label" for="pe-end">Tanggal akhir</label><div class="pe-date-control"><i class="bi bi-calendar3" aria-hidden="true"></i><input class="form-control form-control-solid" id="pe-end" type="date" name="end" value="<?= esc($filters['end'], 'attr') ?>" required></div></div>
-            <div><label class="form-label" for="pe-service">Jenis pelayanan</label><select id="pe-service" name="service" class="form-select form-select-solid" data-control="select2"><option value="">Semua pelayanan</option><?php foreach (['RJ', 'RI', 'IGD'] as $service): ?><option value="<?= $service ?>"<?= $filters['service'] === $service ? ' selected' : '' ?>><?= $services[$service] ?></option><?php endforeach; ?></select></div>
-            <div><label class="form-label" for="pe-instrument">Instrumen</label><select id="pe-instrument" name="instrument" class="form-select form-select-solid" data-control="select2"><option value="">Semua instrumen</option><?php foreach ($instruments as $instrument): ?><option value="<?= esc($instrument['instrument_id'], 'attr') ?>"<?= $filters['instrument'] === $instrument['instrument_id'] ? ' selected' : '' ?>><?= esc($instrument['name']) ?></option><?php endforeach; ?></select></div>
-            <div class="pe-filter-actions"><button type="submit" class="btn prem-btn-primary"><i class="bi bi-funnel"></i> Terapkan</button><a href="<?= site_url($dashboardPath) ?>" class="pe-reset" aria-label="Reset filter" title="Reset filter"><i class="bi bi-arrow-counterclockwise"></i></a></div>
+            <?php if (!$isSkm): ?>
+                <input type="hidden" name="service" value="<?= esc($filters['service'], 'attr') ?>">
+            <?php endif; ?>
+            <div class="pe-filter-actions">
+                <a href="<?= site_url($dashboardPath) ?>" class="pe-reset" aria-label="Reset filter" title="Reset filter"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
         </form>
+        <p id="pe-filter-date-error" class="alert alert-warning mx-5 d-none" role="alert"></p>
 
         <details class="pe-reports-toggle"><summary><span><i class="bi bi-file-earmark-text"></i> Laporan PDF</span><span class="pe-reports-toggle-label"><span class="pe-reports-show">Tampilkan laporan</span><span class="pe-reports-hide">Sembunyikan laporan</span><i class="bi bi-chevron-down"></i></span></summary><div class="pe-report-grid">
-            <?php if ($premPromOnly): ?>
+            <?php if (!$isSkm): ?>
             <form method="get" action="<?= esc(site_url('pe/dashboardpremprom/annualreport'), 'attr') ?>" target="_blank" class="pe-report-form">
                 <div class="pe-report-heading"><span class="pe-report-icon"><i class="bi bi-file-earmark-bar-graph"></i></span><div><h3>Laporan tahunan PE</h3><p>Ringkasan Patient Experience seluruh layanan dan instrumen.</p></div></div>
                 <div class="pe-report-fields"><div><label for="pe-report-year" class="form-label">Tahun laporan</label><input id="pe-report-year" type="number" name="year" min="2000" max="<?= date('Y') ?>" value="<?= date('Y') ?>" class="form-control form-control-solid" required></div></div>
@@ -60,11 +70,51 @@ $chart = $data ? [
         </div></details>
         </section>
 
+        <?php if (!$isSkm): ?>
+            <nav class="mt-5 mb-5" aria-label="Jenis pelayanan <?= esc($dashboardType, 'attr') ?>">
+                <ul class="nav nav-tabs app-nav-tabs flex-wrap">
+                    <?php foreach (['' => 'Semua pelayanan', 'IGD' => 'IGD', 'RJ' => 'Rawat Jalan (RJ)', 'RI' => 'Rawat Inap (RI)'] as $code => $label): ?>
+                        <li class="nav-item"><a class="nav-link<?= $filters['service'] === $code ? ' active' : '' ?>" <?= $filters['service'] === $code ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($dashboardPath) . '?' . http_build_query(['start' => $filters['start'], 'end' => $filters['end'], 'service' => $code]), 'attr') ?>"><?= esc($label) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+        <?php endif; ?>
+
         <?php if ($error !== ''): ?>
             <div class="alert alert-danger mt-6" role="alert"><?= esc($error) ?></div>
         <?php elseif ($data): ?>
 
-            <?php if (!$premPromOnly): ?>
+            <?php if ($isPrem): ?>
+                <?php include APPPATH . 'Modules/Pe/Views/v_dashboard_prem_feedback.php'; ?>
+            <?php endif; ?>
+
+            <?php if ($isProm): ?>
+                <?php include APPPATH . 'Modules/Pe/Views/v_dashboard_prom_floors.php'; ?>
+            <?php elseif (in_array($filters['service'], ['', 'RI'], true)): ?>
+                <?php include APPPATH . 'Modules/Pe/Views/v_dashboard_floors.php'; ?>
+            <?php endif; ?>
+
+            <?php if (!$isSkm && $filters['service'] === ''): ?>
+                <section class="prem-card pe-panel mb-6" aria-labelledby="pe-<?= strtolower($dashboardType) ?>-services-title">
+                    <div class="pe-panel-heading"><div><h2 id="pe-<?= strtolower($dashboardType) ?>-services-title"><?= esc($dashboardType) ?> menurut jenis pelayanan</h2><p><?= $isPrem ? 'Jumlah respons dan rerata pengalaman per layanan pada periode terpilih. Setiap respons yang dinilai berbobot sama.' : 'Jumlah pengisian dan rerata perubahan skor dari pasangan PRE–POST valid per layanan.' ?></p></div></div>
+                    <div class="pe-skm-cards">
+                        <?php foreach (['IGD', 'RJ', 'RI'] as $code): ?>
+                            <article class="pe-skm-service">
+                                <h3><?= esc($services[$code]) ?></h3>
+                                <?php if ($isPrem): ?>
+                                    <strong><?= $number($data['premServiceAverages'][$code], 2) ?><small> / 5</small></strong>
+                                    <p><?= $number($data['services'][$code], 0) ?> respons</p>
+                                <?php else: $change = $data['promServiceChanges'][$code]; ?>
+                                    <strong><?= ($change['delta'] > 0 ? '+' : '') . $number($change['delta'], 2) ?><small> poin</small></strong>
+                                    <p><?= $number($data['services'][$code], 0) ?> respons <span>· <?= $number($change['pairs'], 0) ?> pasangan PRE–POST</span></p>
+                                <?php endif; ?>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($isSkm): ?>
             <section class="prem-card pe-panel pe-skm-overview mb-6" aria-label="Analitik SKM per pelayanan">
                 <div class="pe-panel-heading"><div><span class="prem-eyebrow">SURVEI KEPUASAN MASYARAKAT</span><h2>SKM menurut jenis pelayanan</h2><p>Perbandingan IGD, Rawat Inap, dan Rawat Jalan sesuai periode serta filter aktif.</p></div></div>
                 <div class="pe-skm-cards">
@@ -189,71 +239,73 @@ $chart = $data ? [
                 </section></div>
             </div>
             <?php endif; ?>
-            <?php if ($premPromOnly): ?>
+            <?php if (!$isSkm): ?>
             <?php if (!$data['total']): ?>
-                <section class="prem-card pe-empty"><span class="prem-hero-icon"><i class="bi bi-bar-chart"></i></span><h2>Belum ada respons PREM/PROM pada periode ini</h2><p>Ubah periode atau filter pelayanan dan instrumen untuk melihat data yang tersedia.</p><a href="<?= site_url($dashboardPath) ?>" class="btn prem-btn-primary">Reset filter</a></section>
+                <section class="prem-card pe-empty"><span class="prem-hero-icon"><i class="bi bi-bar-chart"></i></span><h2>Belum ada respons <?= esc($dashboardType) ?> pada periode ini</h2><p>Ubah periode atau filter pelayanan dan instrumen untuk melihat data yang tersedia.</p><a href="<?= site_url($dashboardPath) ?>" class="btn prem-btn-primary">Reset filter</a></section>
             <?php else: ?>
             <section class="pe-kpis pe-kpis-summary" aria-label="Ringkasan analitik">
-                <article class="prem-card pe-kpi"><div class="pe-kpi-top"><span>Total respons</span><i class="bi bi-chat-square-text"></i></div><strong><?= $number($data['total'], 0) ?></strong><div class="pe-counts"><span>PREM <?= $data['counts']['PREM'] ?></span><span>PRE <?= $data['counts']['T0'] ?></span><span>POST <?= $data['counts']['T1'] ?></span></div><p>Jumlah pengisian, bukan pasien unik</p></article>
+                <article class="prem-card pe-kpi"><div class="pe-kpi-top"><span>Total respons</span><i class="bi bi-chat-square-text"></i></div><strong><?= $number($data['total'], 0) ?></strong><?php if ($isProm): ?><div class="pe-counts"><span>PRE <?= $data['counts']['T0'] ?></span><span>POST <?= $data['counts']['T1'] ?></span></div><?php endif; ?><p>Jumlah pengisian, bukan pasien unik</p></article>
+                <?php if ($isPrem): ?>
                 <article class="prem-card pe-kpi"><div class="pe-kpi-top"><span>Rerata pengalaman · PREM</span><i class="bi bi-star"></i></div><strong><?= $number($data['premAverage'], 2) ?><small> / 5</small></strong><div class="pe-kpi-meter"><span style="width:<?= (float) ($data['premAverage'] ?? 0) * 20 ?>%"></span></div><p>Dari <?= $data['counts']['PREM'] ?> respons PREM</p></article>
                 <article class="prem-card pe-kpi"><div class="pe-kpi-top"><span>Jawaban positif · PREM</span><i class="bi bi-hand-thumbs-up"></i></div><strong><?= $number($data['positive']) ?><small><?= $data['positive'] === null ? '' : '%' ?></small></strong><span class="pe-kpi-tag">Setuju &amp; sangat setuju</span><p>Skor 4–5 dari <?= $number($data['answerCount'], 0) ?> jawaban</p></article>
+                <?php else: ?>
                 <article class="prem-card pe-kpi">
-                    <div class="pe-kpi-top"><span>Ringkasan nilai PREM / PROM</span><i class="bi bi-bar-chart"></i></div>
+                    <div class="pe-kpi-top"><span>Ringkasan nilai PROM</span><i class="bi bi-bar-chart"></i></div>
                     <div class="pe-score-summary">
                         <div><span>PROM PRE</span><strong><?= $number($data['preAverage'], 2) ?><small> / 5</small></strong></div>
                         <div><span>PROM POST</span><strong><?= $number($data['postAverage'], 2) ?><small> / 5</small></strong></div>
                     </div>
                 </article>
                 <article class="prem-card pe-kpi pe-kpi-highlight"><div class="pe-kpi-top"><span>Perubahan kondisi · PROM</span><i class="bi bi-activity"></i></div><strong><?= $data['delta'] !== null && $data['delta'] > 0 ? '+' : '' ?><?= $number($data['delta'], 2) ?><small> poin</small></strong><span class="pe-kpi-tag"><?= $number($data['pairs'], 0) ?> pasangan PRE–POST</span><p>Rerata selisih POST dikurangi PRE</p></article>
+                <?php endif; ?>
             </section>
 
             <section class="prem-card pe-panel mb-6">
-                <div class="pe-panel-heading"><div><span class="prem-eyebrow">PERKEMBANGAN PENILAIAN</span><h2>Tren nilai bulanan</h2><p>Rerata skor per bulan untuk PREM, PROM PRE / T0, dan PROM POST / T1.</p></div><span class="pe-panel-label">SKALA 1–5</span></div>
-                <div id="pe-score-chart" class="pe-chart" role="img" aria-label="Grafik garis rerata skor PREM, PROM PRE, dan PROM POST per bulan"></div>
+                <div class="pe-panel-heading"><div><h2>Tren nilai bulanan</h2><p>Rerata skor <?= esc($dashboardType) ?> per bulan sesuai filter aktif.</p></div><span class="pe-panel-label">SKALA 1–5</span></div>
+                <div id="pe-score-chart" class="pe-chart" role="img" aria-label="Grafik garis rerata skor <?= esc($dashboardType, 'attr') ?> per bulan"></div>
                 <details class="pe-chart-table pe-monthly-responses">
                     <summary>Lihat nilai bulanan</summary>
                     <div class="table-responsive pe-monthly-scroll" tabindex="0" role="region" aria-label="Tabel rerata nilai bulanan">
                         <table class="table align-middle gy-2 pe-monthly-table fs-8" id="pe-monthly-score-table" data-datatable="manual">
-                            <caption class="visually-hidden">Rerata skor PREM dan PROM per bulan, skala 1–5, sesuai filter aktif</caption>
-                            <thead><tr><th scope="col">Bulan</th><th scope="col" class="text-end">PREM</th><th scope="col" class="text-end">PROM PRE <span>(T0)</span></th><th scope="col" class="text-end">PROM POST <span>(T1)</span></th></tr></thead>
+                            <caption class="visually-hidden">Rerata skor <?= esc($dashboardType) ?> per bulan, skala 1–5, sesuai filter aktif</caption>
+                            <thead><tr><th scope="col">Bulan</th><?php foreach ($phases as $label): ?><th scope="col" class="text-end"><?= esc($label) ?></th><?php endforeach; ?></tr></thead>
                             <tbody>
                             <?php foreach ($data['monthlyAverages'] as $month => $averages): ?>
-                                <tr><th scope="row"><?= esc(($months[substr($month, 5, 2)] ?? substr($month, 5, 2))) ?></th><?php foreach (['PREM', 'T0', 'T1'] as $phase): ?><td class="text-end"><?= $number($averages[$phase], 2) ?></td><?php endforeach; ?></tr>
+                                <tr><th scope="row"><?= esc($months[substr($month, 5, 2)] . ' ' . substr($month, 0, 4)) ?></th><?php foreach ($phases as $phase => $label): ?><td class="text-end"><?= $number($averages[$phase], 2) ?></td><?php endforeach; ?></tr>
                             <?php endforeach; ?>
-                            <?php if (!$data['monthlyAverages']): ?><tr><td colspan="4" class="text-center text-muted">Belum ada nilai pada periode ini.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
                 </details>
-                <div class="pe-skm-info d-flex align-items-center gap-3 rounded border mt-4" role="note"><i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i><p class="pe-method m-0">Dihitung dari rerata tiap respons berdasarkan bulan pengisian dan filter aktif. Bulan tanpa jawaban tidak diberi nilai. Komposisi instrumen dan responden dapat berbeda tiap bulan; gunakan filter instrumen untuk melihat tren instrumen tertentu. Nilai PROM hanya mencakup pasangan PRE–POST valid dengan nomor rekam medis, instrumen, dan layanan yang sama dalam periode terpilih. Setiap tahap mengikuti bulan pengisiannya.</p></div>
+                <div class="pe-skm-info d-flex align-items-center gap-3 rounded border mt-4" role="note"><i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i><p class="pe-method m-0">Dihitung dari rerata tiap respons berdasarkan bulan pengisian dan filter aktif. Bulan tanpa jawaban tidak diberi nilai.<?php if ($isProm): ?> Nilai hanya mencakup pasangan PRE–POST valid dengan nomor rekam medis, instrumen, dan layanan yang sama. Setiap tahap mengikuti bulan pengisiannya.<?php endif; ?></p></div>
             </section>
 
             <div class="pe-main-grid">
                 <section class="prem-card pe-panel">
-                    <div class="pe-panel-heading"><div><span class="prem-eyebrow">PARTISIPASI PASIEN</span><h2>Tren respons bulanan</h2><p>Perkembangan jumlah pengisian menurut jenis kuesioner.</p></div><span class="pe-panel-label">RESPONS / BULAN</span></div>
-                    <div id="pe-trend-chart" class="pe-chart" role="img" aria-label="Grafik tren jumlah respons PREM, PROM PRE, dan PROM POST per bulan"></div>
+                    <div class="pe-panel-heading"><div><h2>Tren respons bulanan</h2><p>Jumlah pengisian <?= esc($dashboardType) ?> per bulan sesuai filter aktif.</p></div><span class="pe-panel-label">RESPONS / BULAN</span></div>
+                    <div id="pe-trend-chart" class="pe-chart" role="img" aria-label="Grafik tren jumlah respons <?= esc($dashboardType, 'attr') ?> per bulan"></div>
                     <details class="pe-chart-table pe-monthly-responses">
                         <summary>Lihat data bulanan</summary>
                         <div class="table-responsive pe-monthly-scroll" tabindex="0" role="region" aria-label="Tabel jumlah respons bulanan">
                             <table class="table align-middle gy-2 pe-monthly-table fs-8" id="pe-monthly-response-table" data-datatable="manual">
-                                <caption class="visually-hidden">Jumlah respons PREM dan PROM per bulan sesuai filter aktif</caption>
-                                <thead><tr><th scope="col">Bulan</th><th scope="col" class="text-end">PREM</th><th scope="col" class="text-end">PROM PRE</th><th scope="col" class="text-end">PROM POST</th></tr></thead>
+                                <caption class="visually-hidden">Jumlah respons <?= esc($dashboardType) ?> per bulan sesuai filter aktif</caption>
+                                <thead><tr><th scope="col">Bulan</th><?php foreach ($phases as $label): ?><th scope="col" class="text-end"><?= esc($label) ?></th><?php endforeach; ?></tr></thead>
                                 <tbody>
                                 <?php foreach ($data['monthly'] as $month => $counts): ?>
-                                    <tr><th scope="row"><?= esc(($months[substr($month, 5, 2)] ?? substr($month, 5, 2))) ?></th><td class="text-end"><?= $number($counts['PREM'], 0) ?></td><td class="text-end"><?= $number($counts['T0'], 0) ?></td><td class="text-end"><?= $number($counts['T1'], 0) ?></td></tr>
+                                    <tr><th scope="row"><?= esc($months[substr($month, 5, 2)] . ' ' . substr($month, 0, 4)) ?></th><?php foreach ($phases as $phase => $label): ?><td class="text-end"><?= $number($counts[$phase], 0) ?></td><?php endforeach; ?></tr>
                                 <?php endforeach; ?>
-                                <?php if (!$data['monthly']): ?><tr><td colspan="4" class="text-center text-muted">Belum ada respons pada periode ini.</td></tr><?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
                     </details>
                 </section>
                 <section class="prem-card pe-panel">
-                    <div class="pe-panel-heading"><div><span class="prem-eyebrow">CAKUPAN PELAYANAN</span><h2>Komposisi respons</h2><p>Seluruh pengisian PREM dan PROM.</p></div></div>
+                    <div class="pe-panel-heading"><div><h2>Komposisi respons</h2><p>Jumlah dan persentase pengisian <?= esc($dashboardType) ?> menurut pelayanan.</p></div></div>
                     <div class="pe-service-layout"><div id="pe-service-chart" class="pe-donut" role="img" aria-label="Diagram komposisi respons berdasarkan jenis pelayanan"></div><div class="pe-service-legend"><?php $colorIndex = 0; foreach ($data['services'] as $service => $count): if (!$count && $service === 'OTHER') continue; ?><div><span class="pe-legend-name"><i class="pe-dot pe-dot-<?= $colorIndex++ ?>"></i><?= $services[$service] ?></span><strong><?= $number($count, 0) ?><small><?= $number($count / $data['total'] * 100) ?>%</small></strong></div><?php endforeach; ?></div></div>
                 </section>
             </div>
 
+            <?php if ($isPrem): ?>
             <div class="row g-6 mb-6">
                 <div class="col-12 col-lg-4"><section class="prem-card pe-panel app-table-card h-100">
                     <div class="pe-panel-heading app-table-heading"><div><h2 class="app-table-title">Penilaian per domain PREM</h2><p class="app-table-description">Rerata skor jawaban setiap domain pada skala 1–5.</p></div></div>
@@ -298,7 +350,8 @@ $chart = $data ? [
                 </section></div>
             </div>
 
-<div class="mb-6">                <section class="prem-card pe-panel pe-outcome">
+            <?php else: ?>
+            <div class="mb-6"><section class="prem-card pe-panel pe-outcome">
                     <div class="pe-panel-heading"><div><span class="prem-eyebrow">HASIL PERAWATAN</span><h2>Perbandingan PROM</h2><p>Pasangan dengan instrumen, pelayanan, dan nomor rekam medis yang sama.</p></div></div>
                     <?php if ($data['pairs']): ?>
                         <div class="pe-pair-score"><div><span>PRE / T0</span><strong><?= $number($data['preAverage'], 2) ?></strong><small>Sebelum perawatan</small></div><i class="bi bi-arrow-right"></i><div><span>POST / T1</span><strong><?= $number($data['postAverage'], 2) ?></strong><small>Sesudah perawatan</small></div></div>
@@ -309,20 +362,23 @@ $chart = $data ? [
 
             <div class="row g-6 pe-insight-row"><div class="col-12"><section class="prem-card pe-panel pe-domain-panel">
                 <div class="pe-panel-heading"><div><span class="prem-eyebrow">TELUSURI LEBIH DALAM</span><h2>Penilaian per domain PROM</h2><p>Rerata skor jawaban menurut instrumen dan domain, skala 1–5.</p></div></div>
+                <?php if ($data['domains']): ?>
                 <div class="table-responsive pe-insight-scroll" tabindex="0" role="region" aria-label="Tabel penilaian domain, dapat digulir">
                     <table class="table pe-table pe-insight-table pe-domain-table align-middle gy-2 fs-8" id="pe-domain-table">
                         <caption class="visually-hidden">Rerata penilaian per domain dan instrumen pada skala 1–5</caption>
-                        <colgroup><col style="width:36%"><col style="width:10%"><col style="width:12%"><col style="width:14%"><col style="width:14%"><col style="width:14%"></colgroup>
-                        <thead><tr><th scope="col">Domain / instrumen</th><th scope="col">Jenis</th><th scope="col" class="text-end">PREM</th><th scope="col" class="text-end">PROM PRE</th><th scope="col" class="text-end">PROM POST</th><th scope="col" class="text-end">Jumlah<br>pengisian</th></tr></thead>
+                        <colgroup><col style="width:55%"><col style="width:15%"><col style="width:15%"><col style="width:15%"></colgroup>
+                        <thead><tr><th scope="col">Domain / instrumen</th><th scope="col" class="text-end">PROM PRE</th><th scope="col" class="text-end">PROM POST</th><th scope="col" class="text-end">Perubahan</th></tr></thead>
                         <tbody>
-                        <?php foreach ($data['domains'] as $domain): if ($domain['type'] !== 'PROM') continue; ?>
-                            <tr><td class="pe-insight-copy"><strong><?= esc($domain['name']) ?></strong><small><?= esc($domain['instrument']) ?></small></td><td><span class="pe-type"><?= esc($domain['type']) ?></span></td><?php foreach (['PREM', 'T0', 'T1'] as $phase): ?><td class="text-end"><span class="<?= $domain['averages'][$phase] !== null ? 'pe-score-pill' : 'pe-no-value' ?>"><?= $number($domain['averages'][$phase], 2) ?></span></td><?php endforeach; ?><td class="text-end"><?= $domain['type'] === 'PROM' ? (($domain['delta'] !== null && $domain['delta'] > 0 ? '+' : '') . $number($domain['delta'], 2)) : $number($domain['submissionCount'], 0) ?></td></tr>
+                        <?php foreach ($data['domains'] as $domain): ?>
+                            <tr><td class="pe-insight-copy"><strong><?= esc($domain['name']) ?></strong><small><?= esc($domain['instrument']) ?></small></td><?php foreach ($phases as $phase => $label): ?><td class="text-end"><span class="<?= $domain['averages'][$phase] !== null ? 'pe-score-pill' : 'pe-no-value' ?>"><?= $number($domain['averages'][$phase], 2) ?></span></td><?php endforeach; ?><td class="text-end"><?= ($domain['delta'] > 0 ? '+' : '') . $number($domain['delta'], 2) ?></td></tr>
                         <?php endforeach; ?>
-                        <?php if (!$data['domains']): ?><tr><td colspan="6" class="text-center text-muted">Belum ada penilaian domain pada periode ini.</td></tr><?php endif; ?>
                         </tbody>
                     </table>
                 </div>
-                <div class="pe-skm-info d-flex align-items-center gap-3 rounded border mt-4" role="note"><i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i><p class="pe-method m-0">Jumlah pengisian menghitung setiap pengisian satu kali per domain, termasuk T0 dan T1 sebagai pengisian terpisah; bukan jumlah orang unik. Rerata domain PRE/POST mencakup seluruh jawaban pada filter ini, sehingga komposisi responden dapat berbeda. Kolom Perubahan PROM memakai rerata selisih POST dikurangi PRE dari pasangan valid pada domain tersebut.</p></div>
+                <?php else: ?>
+                    <div class="pe-panel-empty"><p>Belum ada penilaian domain PROM pada filter ini.</p></div>
+                <?php endif; ?>
+                <div class="pe-skm-info d-flex align-items-center gap-3 rounded border mt-4" role="note"><i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i><p class="pe-method m-0">Rerata domain PRE/POST mencakup seluruh jawaban pada filter ini. Kolom Perubahan memakai rerata selisih POST dikurangi PRE dari pasangan valid pada domain tersebut.</p></div>
             </section>
 
             </div></div>
@@ -330,15 +386,16 @@ $chart = $data ? [
                 <div class="card-header app-table-heading"><div><h2 class="app-table-title">Eksklusi analisis perubahan PROM</h2><p class="app-table-description">Rincian pengisian yang tidak masuk perhitungan perubahan PRE–POST pada periode terpilih.</p></div></div>
                 <div class="card-body"><div class="table-responsive">
                     <table class="table align-middle fs-8 gy-2" id="pe-exclusion-table">
-                        <thead><tr><th>Instrumen</th><th>MR</th><th class="text-end">Nilai PRE</th><th class="text-end">Nilai POST</th><th>Alasan eksklusi</th></tr></thead>
+                        <thead><tr><th>Instrumen</th><th>MR</th><th>Lantai</th><th>Tahap</th><th class="text-end">Nilai PRE</th><th class="text-end">Nilai POST</th><th>Alasan eksklusi</th></tr></thead>
                         <tbody>
                         <?php foreach ($data['promExclusionDetails'] as $item): ?>
-                            <tr><td><?= esc($item['instrument']) ?></td><td><?= esc($item['mr'] !== '' ? $item['mr'] : 'Belum tercatat') ?></td><td class="text-end"><?= $number($item['pre'], 2) ?></td><td class="text-end"><?= $number($item['post'], 2) ?></td><td><?= esc($item['reason']) ?></td></tr>
+                            <tr><td><?= esc($item['instrument']) ?></td><td><?= esc($item['mr'] !== '' ? $item['mr'] : 'Belum tercatat') ?></td><td><?= $item['floor'] === null ? 'Belum tercatat' : 'Lantai ' . $item['floor'] ?></td><td><?= $item['phase'] === 'T0' ? 'PRE' : 'POST' ?></td><td class="text-end"><?= $number($item['pre'], 2) ?></td><td class="text-end"><?= $number($item['post'], 2) ?></td><td><?= esc($item['reason']) ?></td></tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div></div>
             </section>
+            <?php endif; ?>
             <?php endif; ?>
             <?php endif; ?>
             <script type="application/json" id="pe-chart-data"><?= json_encode($chart, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>

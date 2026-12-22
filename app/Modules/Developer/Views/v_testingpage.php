@@ -391,6 +391,9 @@ $palette = [
                 </div>
                 <div class="col-md-6 d-flex flex-wrap align-items-center gap-2">
                     <button type="button" class="btn btn-light-primary" data-bs-toggle="modal" data-bs-target="#testing-modal">Buka modal contoh</button>
+                    <button type="button" class="btn btn-light-primary" id="testing-data-loading">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>Simulasi pencarian
+                    </button>
                     <button type="button" class="btn btn-primary" id="testing-report-progress">
                         <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Buat laporan contoh
                     </button>

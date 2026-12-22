@@ -18,6 +18,6 @@ Daftar Department dan Persetujuan Indikator memakai [pemuatan avatar bersama](..
 
 Halaman Department memakai koneksi `tests`. Aksi **Tambah anggota** menyimpan relasi tambahan ke `dt01_gen_department_member` pada group dan organisasi sesi. Pilihan menampilkan pengguna aktif yang belum menjadi kepala atau anggota departemen tujuan. Daftar anggota menampilkan gabungan departemen utama dari `dt01_gen_user_data.department_id` dan relasi tambahan. Keanggotaan tambahan dipakai pada daftar Department. Cakupan izin modul dan pemetaan departemen utama HR tetap mengikuti aturan masing-masing.
 
-Pemuatan daftar dan penyimpanan departemen memakai `showDataLoading()` pada beforeSend sesuai referensi modal progres. Helper menutup loading saat request selesai. Refresh daftar menghancurkan instance DataTables sebelumnya sebelum mengisi ulang baris.
+Daftar departemen memakai `showDataLoading()` di `beforeSend`. Penyimpanan memakai `showActionLoading()`. Helper menutup loading saat request selesai. Refresh daftar menghancurkan instance DataTables sebelumnya sebelum mengisi ulang baris.
 
 Siapkan tabel pada koneksi `tests` dengan `php spark department:setup-members` sebelum merilis halaman Department. [Migrasi keanggotaan](../../../app/Modules/Organization/Database/2026-12-01-000001_CreateDepartmentMembers.php)

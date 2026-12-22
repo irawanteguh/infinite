@@ -68,18 +68,11 @@ function datamasterindikator() {
         data      : {selectperiode:selectperiode},
         type      : "POST",
         dataType  : "JSON",
-        beforeSend: function () {
+        beforeSend: function (xhr) {
             if ($.fn.DataTable.isDataTable("#datamasterindikator_table")) {
                 $("#datamasterindikator_table").DataTable().destroy();
             }
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+            showDataLoading('Memuat indikator', 'Menyiapkan daftar indikator organisasi.', xhr);
 
             $("#resultdatamasterindikator").empty();
         },
@@ -264,9 +257,6 @@ function datamasterindikator() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }

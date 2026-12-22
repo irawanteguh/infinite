@@ -7,7 +7,7 @@ use Modules\Pe\Models\DashboardModel;
 
 class Dashboard extends BaseController
 {
-    protected $premPromOnly = false;
+    protected $dashboardType = 'SKM';
 
     public function index()
     {
@@ -15,14 +15,16 @@ class Dashboard extends BaseController
         $group = (string) session()->get('groupid');
         $org = (string) session()->get('orgid');
         $filters = ['start' => date('Y') . '-01-01', 'end' => date('Y') . '-12-31', 'service' => '', 'instrument' => ''];
-        $instruments = [];
         $data = null;
+        $floorAnalytics = null;
         $error = '';
         try {
             if ($group === '' || $org === '') throw new \InvalidArgumentException('Sesi organisasi tidak tersedia. Silakan login kembali.');
             $model = new DashboardModel();
-            $instruments = array_values(array_filter($model->instruments($group, $org), fn($item) => $this->premPromOnly ? in_array($item['type'], ['PREM', 'PROM'], true) : $item['type'] === 'SKM'));
-            foreach ($filters as $key => $default) {
+            $isSkm = $this->dashboardType === 'SKM';
+            $filterKeys = ['start', 'end'];
+            if (!$isSkm) $filterKeys[] = 'service';
+            foreach ($filterKeys as $key) {
                 $value = request()->getGet($key);
                 if ($value !== null) {
                     if (!is_string($value)) throw new \InvalidArgumentException('Format filter tidak valid.');
@@ -38,10 +40,13 @@ class Dashboard extends BaseController
                 throw new \InvalidArgumentException('Pilih rentang periode maksimal tiga tahun.');
             }
             if (!in_array($filters['service'], ['', 'RJ', 'RI', 'IGD'], true)) throw new \InvalidArgumentException('Jenis pelayanan tidak valid.');
-            if ($filters['instrument'] !== '' && !in_array($filters['instrument'], array_column($instruments, 'instrument_id'), true)) {
-                throw new \InvalidArgumentException('Instrumen tidak tersedia pada organisasi ini.');
+            $data = $model->analytics($group, $org, $filters, $isSkm ? null : $this->dashboardType);
+            if ($this->dashboardType === 'PREM') {
+                $data['premFeedback'] = $model->premFeedbackAnalytics($group, $org, $filters);
             }
-            $data = $model->analytics($group, $org, $filters);
+            if (in_array($filters['service'], ['', 'RI'], true) && $this->dashboardType !== 'PROM') {
+                $floorAnalytics = $model->wardFloorAnalytics($group, $org, $filters, $this->dashboardType);
+            }
         } catch (\InvalidArgumentException $e) {
             $error = $e->getMessage();
             response()->setStatusCode(422);
@@ -51,7 +56,7 @@ class Dashboard extends BaseController
             response()->setStatusCode(503);
         }
         return view('template/dashboard-light-aside', [
-            'contents' => view('Modules\Pe\Views\v_dashboard', compact('filters', 'instruments', 'data', 'error') + ['premPromOnly' => $this->premPromOnly]),
+            'contents' => view('Modules\Pe\Views\v_dashboard', compact('filters', 'data', 'error', 'floorAnalytics') + ['dashboardType' => $this->dashboardType]),
         ]);
     }
     public function annualreport()

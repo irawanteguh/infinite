@@ -29,7 +29,10 @@
         return new Promise((resolve, reject) => $.ajax({
             url: page.dataset.url + '/' + action, method: 'POST', contentType: 'application/json', dataType: 'json', timeout: 110000,
             headers: {'X-CSRF-TOKEN': page.dataset.csrf}, data: JSON.stringify(input),
-            beforeSend: () => showDataLoading(action === 'create' ? 'Membuat episode' : 'Menyiapkan EpisodeOfCare', 'Mohon tunggu hingga proses selesai.')
+            beforeSend: xhr => {
+                if (action === 'create') showActionLoading('Membuat episode', 'Mohon tunggu hingga proses selesai.', xhr);
+                else showDataLoading('Menyiapkan EpisodeOfCare', 'Memuat data pada lingkungan terpilih.', xhr);
+            }
         }).done(result => { page.dataset.csrf = result.csrfHash || page.dataset.csrf; resolve(result.data); })
             .fail(xhr => { page.dataset.csrf = xhr.responseJSON?.csrfHash || page.dataset.csrf; reject(new Error(xhr.responseJSON?.error || 'Koneksi terputus. Cari episode pasien sebelum mengirim ulang.')); }));
     }

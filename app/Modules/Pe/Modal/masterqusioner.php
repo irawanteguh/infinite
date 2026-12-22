@@ -55,6 +55,18 @@
                     <?php endforeach; ?>
                     <div class="form-text">Pilih minimal satu layanan.</div>
                 </fieldset>
+                <fieldset id="pe-prem-skm-services" class="mb-5 d-none" disabled>
+                    <legend class="fs-6">Gabungkan dengan SKM</legend>
+                    <input type="hidden" name="edit_skm_services" value="1">
+                    <?php foreach (\Modules\Pe\Config\GeneralQuestionnaires::PREM_LINKS as $service => $field): ?>
+                        <label class="form-check d-inline-flex align-items-center gap-2 me-4">
+                            <input class="form-check-input" type="checkbox" name="skm_services[]" value="<?= esc($service, 'attr') ?>" data-link-field="<?= esc($field, 'attr') ?>">
+                            <span><?= esc(\Modules\Pe\Config\GeneralQuestionnaires::SERVICES[$service]['name']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                    <div class="form-text">Setiap layanan hanya dapat ditautkan ke satu instrumen PREM per organisasi. Layanan tanpa tautan selesai setelah SKM.</div>
+                </fieldset>
+                <p id="pe-prem-skm-unavailable" class="alert alert-warning d-none" role="status">Tautan SKM belum dapat diubah. Hubungi administrator untuk menerapkan migrasi tautan PREM dan SKM.</p>
                 <div class="mb-5"><label for="pe-instrument-name" class="form-label required">Nama instrumen</label><input id="pe-instrument-name" name="name" maxlength="200" required class="form-control form-control-solid"></div>
                 <div class="mb-5"><label for="pe-instrument-respondent" class="form-label required">Responden</label><input id="pe-instrument-respondent" name="respondent" maxlength="200" required class="form-control form-control-solid" placeholder="Contoh: Pasien/ibu sendiri"></div>
                 <div class="mb-5"><label for="pe-instrument-measurement" class="form-label required">Waktu pengukuran</label><textarea id="pe-instrument-measurement" name="measurement" rows="2" maxlength="255" required class="form-control form-control-solid" placeholder="Contoh: T0 sebelum operasi; T1 saat pulang"></textarea></div>

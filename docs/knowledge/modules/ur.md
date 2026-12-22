@@ -1,5 +1,9 @@
 # UR — analisis e-Klaim dan peninjauan episode
 
+[Claim Intelligence](../../audit/phase-02.md) tersedia di `klaim/intelligence` sesuai izin sumber. Menu aplikasi mengikuti hierarki dan urutan `dt01_gen_modules_ms`. Laporan & impor mengelompokkan tautan di dalam halaman analitik. Lihat inventaris, metrik, dan batas rekonsiliasi sebelum membandingkan sumber.
+
+Dashboard UR membuka langsung filter dan grafik tanpa heading halaman tambahan. Dashboard UR, Data E-Klaim dan Casemix Index memakai [overlay pencarian bersama](../../design/report-progress.md#pemuatan-dashboard) saat menunggu respons. Agregat tersimpan hingga 120 detik menurut sesi, RS dan tahun, dibatalkan sesudah impor. Perbarui membaca ulang sumber. Pengelompokan SQL menghindari pengurutan hasil di DB, dengan urutan bulan dipertahankan di PHP. Dashboard UR memakai merah untuk seri Tarif RS. Sumbu tren CRR mengikuti rentang rasio terisi dan acuan 100% dengan ruang tambahan. Garis acuan memakai ketebalan 3 px.
+
 | Alur | Titik masuk |
 | --- | --- |
 | Data dan dashboard | [Dashboard](../../../app/Modules/Ur/Controllers/Dashboard.php) dan [Dataeklaim](../../../app/Modules/Ur/Controllers/Dataeklaim.php) menyediakan data mentah, ringkasan, review dan tren di `ur/dashboard` serta `ur/dataeklaim`. |
@@ -12,3 +16,5 @@
 Route `ur/<controller>` mengikuti login/grant. Impor bersama mengikuti izin package UR. [Views](../../../app/Modules/Ur/Views/) dan [aset UR](../../../public/assets/js/ur/) memuat dashboard, tabel, detail, dan grafik. Cakupan episode yang cocok master, kualitas impor, dan kinerja query pada dataset deployment belum diverifikasi.
 
 Impor e-Klaim menghitung exception per baris sebagai gagal dan melanjutkan ke baris berikutnya. Log kegagalan menyimpan jenis kegagalan tanpa identifier klaim atau pesan exception mentah.
+
+Data E-Klaim menampung hingga 100 baris per permintaan di memori halaman selama dua menit. Pagination dalam kelompok tersebut memakai data yang sudah dimuat. Pergantian filter dan Perbarui mengosongkan penampungan. Halaman di luar kelompok mengambil data berikutnya tanpa overlay layar penuh.

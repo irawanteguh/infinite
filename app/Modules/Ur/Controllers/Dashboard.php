@@ -37,7 +37,12 @@ class Dashboard extends BaseController{
         }
         $periode = (int) $periode;
         try {
-            $result = $this->md->dataraweklaim($this->session->get('koders'), $periode);
+            $hospital = (string)$this->session->get('koders');
+            $scope = [$this->session->get('groupid'), $this->session->get('orgid'),
+                $this->session->get('userid'), session_id()];
+            $refresh = request()->getPost('refresh') === '1';
+            $this->session->close();
+            $result = $this->md->dataraweklaim($hospital, $periode, $scope, $refresh);
         } catch (\Throwable $e) {
             log_message('error', 'UR dashboard aggregate query failed.');
             return response()->setStatusCode(500)->setJSON([

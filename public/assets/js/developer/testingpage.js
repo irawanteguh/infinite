@@ -340,6 +340,12 @@ function showTestingProgress({title, labels, completion, showBar = false}) {
     });
 }
 
+document.getElementById('testing-data-loading')?.addEventListener('click', () => {
+    const request = $.Deferred();
+    showDataLoading('Menyiapkan dashboard UR', 'Memuat ringkasan dan grafik E-Klaim.', request);
+    window.setTimeout(() => request.resolve(), 5000);
+});
+
 document.getElementById('testing-report-progress')?.addEventListener('click', () => {
     showTestingProgress({
         title: 'Menyiapkan laporan',

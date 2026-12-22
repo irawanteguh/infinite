@@ -8,4 +8,4 @@ Tampilan ada di [Views](../../../app/Modules/Additional/Views/), dengan [aset Vi
 
 Heading dan deskripsi Welcome memakai tipografi dan ukuran minimum banner bersama. Panel tanggal tetap berada di sisi kanan pada layar lebar dan di bawah teks pada ponsel.
 
-Referensi MDC menggunakan modal pemuatan bersama. Jika permintaan gagal, pesan menyarankan memuat ulang halaman.
+Referensi MDC menggunakan overlay pencarian layar penuh. Jika permintaan gagal, pesan menyarankan memuat ulang halaman.

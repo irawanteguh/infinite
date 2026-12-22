@@ -5,15 +5,8 @@ function datamasterusers() {
         url       : url+"hr/users/datamasterusers",
         type      : "POST",
         dataType  : "JSON",
-        beforeSend: function () {
-            Swal.fire({
-                title            : "Processing",
-                html             : "Please wait while the system displays the requested data.",
-                allowOutsideClick: false,
-                allowEscapeKey   : false,
-                showConfirmButton: false,
-                didOpen          : () => Swal.showLoading()
-            });
+        beforeSend: function (xhr) {
+            showDataLoading('Memuat daftar pengguna', 'Menyiapkan data akun dan hak akses.', xhr);
 
             $("#resultmasterusers").empty();
         },
@@ -145,9 +138,6 @@ function datamasterusers() {
                 text             : "An error occurred while processing your request.",
                 confirmButtonText: "OK"
             });
-        },
-        complete: function () {
-            Swal.close();
         }
     });
 }

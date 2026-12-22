@@ -707,7 +707,8 @@ function prosesImportTxtBahv(data) {
                             resetPreviewBahv();
                             $("#modal_upload_txt_bahv").modal("hide");
 
-                            load();
+                            if (document.getElementById('claim-studio')) window.dispatchEvent(new Event('claim:imported'));
+                            else load();
                         }
                     });
                 }, 200);

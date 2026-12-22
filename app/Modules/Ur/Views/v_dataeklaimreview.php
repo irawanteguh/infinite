@@ -17,12 +17,6 @@ $pageLink = static fn($after) => $reviewUrl . '?' . http_build_query(array_repla
 $tones = ['data' => 'danger', 'koding' => 'warning', 'topup' => 'success', 'klinis' => 'info', 'klaim' => 'danger'];
 ?>
 <div class="prem-page ur-dashboard ek-page ek-review">
-    <header class="ur-hero app-page-heading">
-        <div>
-            <h1>Review Verifikator Internal</h1>
-            <p>Tinjau temuan E-Klaim per SEP sebelum pengajuan.</p>
-        </div>
-    </header>
     <section class="prem-card ur-filterbar app-filter-card" aria-labelledby="review-filter-title">
         <div class="app-filter-heading">
             <h2 id="review-filter-title"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter review</h2>

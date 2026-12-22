@@ -4,5 +4,5 @@ namespace Modules\Pe\Controllers;
 
 class Dashboardpremprom extends Dashboard
 {
-    protected $premPromOnly = true;
+    protected $dashboardType = 'PREM';
 }

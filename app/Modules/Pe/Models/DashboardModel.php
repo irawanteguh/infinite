@@ -3,15 +3,12 @@
 namespace Modules\Pe\Models;
 
 use CodeIgniter\Model;
+use Modules\Pe\Config\InpatientRespondent;
+use Modules\Pe\Config\PremFeedback;
+use Modules\Pe\Libraries\FeedbackAnalysis;
 
 class DashboardModel extends Model
 {
-    public function instruments(string $group, string $org): array
-    {
-        return $this->db->table('dt01_pe_instrument_ms')->select('instrument_id, name, type')
-            ->where('group_id', $group)->where('org_id', $org)->orderBy('type')->orderBy('name')->get()->getResultArray();
-    }
-
     private function scoped(string $table, string $group, string $org, array $filters)
     {
         $builder = $this->db->table($table . ' h')
@@ -24,11 +21,64 @@ class DashboardModel extends Model
         return $builder;
     }
 
-    public function analytics(string $group, string $org, array $filters): array
+    public function wardFloorAnalytics(string $group, string $org, array $filters, string $type): array
+    {
+        $isSkm = $type === 'SKM';
+        $header = $isSkm ? 'dt01_pe_skm_response_hd' : 'dt01_pe_prem_response_hd';
+        $detail = $isSkm ? 'dt01_pe_skm_response_dt' : 'dt01_pe_prem_response_dt';
+        $scale = $isSkm ? 4 : 5;
+        $floor = 'NULL';
+        $responses = $this->scoped($header, $group, $org, $filters)->where('h.service_type', 'RI')
+            ->join('dt01_pe_instrument_ms i', 'i.instrument_id = h.instrument_id AND i.group_id = h.group_id AND i.org_id = h.org_id')
+            ->where('i.type', $type)
+            ->join($detail . ' r', 'r.response_id = h.response_id AND r.group_id = h.group_id AND r.org_id = h.org_id', 'left')
+            ->groupBy('h.response_id, h.score_scale');
+
+        if (!$isSkm) {
+            $responses->where('h.score_scale', $scale);
+        }
+        if ($this->db->fieldExists('ward_floor', 'dt01_pe_skm_response_hd')) {
+            $floor = 'h.ward_floor';
+            if (!$isSkm) {
+                $responses->join('dt01_pe_skm_response_hd s',
+                    "s.response_id = h.skm_response_id AND s.group_id = h.group_id AND s.org_id = h.org_id AND s.active = '1' AND s.service_type = 'RI'", 'left');
+                $floor = 's.ward_floor';
+            }
+            $responses->groupBy($floor);
+        }
+        $min = InpatientRespondent::MIN_FLOOR;
+        $max = InpatientRespondent::MAX_FLOOR;
+        $responses->select("CASE WHEN {$floor} BETWEEN {$min} AND {$max} THEN {$floor} ELSE NULL END AS floor", false)
+            ->select("CASE WHEN h.score_scale = {$scale} THEN AVG(r.score) ELSE NULL END AS response_average", false);
+        $rows = $this->db->newQuery()->fromSubquery($responses, 'responses')
+            ->select('floor, COUNT(*) AS response_count, AVG(response_average) AS average', false)
+            ->groupBy('floor')->get()->getResultArray();
+
+        $floors = array_fill_keys(range($min, $max), ['count' => 0, 'average' => null]);
+        $unknown = 0;
+        foreach ($rows as $row) {
+            if ($row['floor'] === null) {
+                $unknown = (int) $row['response_count'];
+                continue;
+            }
+            $floors[(int) $row['floor']] = [
+                'count' => (int) $row['response_count'],
+                'average' => $row['average'] === null ? null : (float) $row['average'],
+            ];
+        }
+        uksort($floors, static function (int $left, int $right) use ($floors): int {
+            $byAverage = ($floors[$right]['average'] ?? -INF) <=> ($floors[$left]['average'] ?? -INF);
+            return $byAverage ?: $left <=> $right;
+        });
+        return ['floors' => $floors, 'recorded' => array_sum(array_column($floors, 'count')), 'unknown' => $unknown, 'scale' => $scale];
+    }
+
+    public function analytics(string $group, string $org, array $filters, ?string $surveyType = null): array
     {
         $responses = [];
         $details = [];
         foreach (['PREM' => 'prem', 'PROM' => 'prom'] as $type => $prefix) {
+            if ($surveyType !== null && $type !== $surveyType) continue;
             $header = 'dt01_pe_' . $prefix . '_response_hd';
             $detail = 'dt01_pe_' . $prefix . '_response_dt';
             $rows = $this->scoped($header, $group, $org, $filters)
@@ -66,6 +116,7 @@ class DashboardModel extends Model
             $month = $month->modify('+1 month');
         }
         $premScores = [];
+        $premByService = array_fill_keys(['IGD', 'RJ', 'RI'], ['sum' => 0.0, 'count' => 0]);
         $cohorts = [];
         $instrumentStats = [];
         foreach ($responses as &$row) {
@@ -91,7 +142,14 @@ class DashboardModel extends Model
             if ($row['type'] === 'PREM' && $row['average'] !== null) {
                 $monthlyScores[substr($row['submitted_at'], 0, 7)][$row['phase']][] = $row['average'];
             }
-            if ($row['type'] === 'PREM' && $row['average'] !== null) $premScores[] = $row['average'];
+            if ($row['type'] === 'PREM' && $row['average'] !== null) {
+                $premScores[] = $row['average'];
+                $service = $row['service_type'];
+                if (isset($premByService[$service])) {
+                    $premByService[$service]['sum'] += $row['average'];
+                    $premByService[$service]['count']++;
+                }
+            }
             if ($row['type'] === 'PROM' && trim((string) $row['medical_record_number']) !== '' && $row['average'] !== null) {
                 $key = $row['instrument_id'] . '/' . $row['service_type'] . '/' . $row['medical_record_number'];
                 $cohorts[$key][$row['phase']][] = $row;
@@ -101,6 +159,7 @@ class DashboardModel extends Model
         // Match the PREM KPI: each completed response has equal weight.
         $pairs = [];
         $pairedResponseIds = [];
+        $promByService = array_fill_keys(['IGD', 'RJ', 'RI'], []);
         foreach ($cohorts as $cohort) {
             if (empty($cohort['T0']) || empty($cohort['T1'])) continue;
             // One comparison per MR, instrument and service: latest PRE, then first subsequent POST.
@@ -110,6 +169,10 @@ class DashboardModel extends Model
                 $pairedResponseIds[$pre['response_id']] = true;
                 $pairedResponseIds[$post['response_id']] = true;
                 $pairs[] = ['pre' => $pre['average'], 'post' => $post['average'], 'instrument_id' => $pre['instrument_id'], 'pre_id' => $pre['response_id'], 'post_id' => $post['response_id']];
+                $service = $pre['service_type'];
+                if (isset($promByService[$service])) {
+                    $promByService[$service][] = $post['average'] - $pre['average'];
+                }
                 break;
             }
         }
@@ -133,6 +196,8 @@ class DashboardModel extends Model
                 : (empty($cohort['T1']) ? 'POST belum tersedia' : 'Tidak terpilih sebagai pasangan kronologis')));
             $promExclusionDetails[] = [
                 'instrument' => $response['instrument_name'], 'mr' => $mr,
+                'floor' => InpatientRespondent::floorNumber($response['ward_floor'] ?? null),
+                'phase' => $response['phase'],
                 'pre' => $response['phase'] === 'T0' ? $response['average'] : null,
                 'post' => $response['phase'] === 'T1' ? $response['average'] : null,
                 'reason' => $reason,
@@ -242,13 +307,16 @@ class DashboardModel extends Model
         $delta = $pairs ? self::mean(array_map(static fn($pair) => $pair['post'] - $pair['pre'], $pairs)) : null;
         $improved = count(array_filter($pairs, static fn($pair) => $pair['post'] > $pair['pre']));
         return [
-            'skm' => $this->skmAnalytics($group, $org, $filters),
-            'feedback' => $this->feedbackAnalytics($group, $org, $filters),
+            'skm' => $surveyType === null ? $this->skmAnalytics($group, $org, $filters) : null,
+            'feedback' => $surveyType === null ? $this->feedbackAnalytics($group, $org, $filters) : null,
             'total' => count($responses), 'counts' => $counts, 'services' => $services,
             'premAverage' => self::mean($premScores), 'positive' => $answerCount ? $positive / $answerCount * 100 : null,
+            'premServiceAverages' => array_map(static fn($item) => $item['count'] ? $item['sum'] / $item['count'] : null, $premByService),
             'answerCount' => $answerCount, 'distribution' => $distribution, 'monthly' => $monthly, 'monthlyAverages' => $monthlyAverages,
             'promExclusions' => array_values($promExclusions),
             'promExclusionDetails' => $promExclusionDetails,
+            'promFloors' => $surveyType === 'PROM' ? self::promFloorAnalytics($responses, $pairs, $pairedResponseIds) : null,
+            'promServiceChanges' => array_map(static fn($changes) => ['delta' => self::mean($changes), 'pairs' => count($changes)], $promByService),
             'pairs' => count($pairs), 'preAverage' => self::mean(array_column($pairs, 'pre')),
             'postAverage' => self::mean(array_column($pairs, 'post')), 'delta' => $delta,
             'improved' => $improved, 'improvedPercent' => $pairs ? $improved / count($pairs) * 100 : null,
@@ -259,6 +327,39 @@ class DashboardModel extends Model
             'promDistributions' => array_values($promDistributions),
             'domains' => array_values($domains), 'priorities' => array_slice($questionStats, 0, 5),
         ];
+    }
+
+    private static function promFloorAnalytics(array $responses, array $pairs, array $pairedResponseIds): array
+    {
+        $floors = array_fill_keys(range(InpatientRespondent::MIN_FLOOR, InpatientRespondent::MAX_FLOOR),
+            ['T0' => 0, 'T1' => 0, 'pairs' => 0, 'unmatchedT0' => 0, 'unmatchedT1' => 0]);
+        $floors['unknown'] = ['T0' => 0, 'T1' => 0, 'pairs' => 0, 'unmatchedT0' => 0, 'unmatchedT1' => 0];
+        $responseFloors = [];
+        foreach ($responses as $id => $response) {
+            if ($response['type'] !== 'PROM') continue;
+            $floor = InpatientRespondent::floorNumber($response['ward_floor'] ?? null) ?? 'unknown';
+            $responseFloors[$id] = $floor;
+            $phase = $response['phase'];
+            $floors[$floor][$phase]++;
+            if (!isset($pairedResponseIds[$id])) {
+                $floors[$floor]['unmatched' . $phase]++;
+            }
+        }
+        $differentFloors = 0;
+        foreach ($pairs as $pair) {
+            $preFloor = $responseFloors[$pair['pre_id']];
+            $postFloor = $responseFloors[$pair['post_id']];
+            $floors[$preFloor]['pairs']++;
+            if ($preFloor !== 'unknown' && $postFloor !== 'unknown' && $preFloor !== $postFloor) {
+                $differentFloors++;
+            }
+        }
+        $unknown = $floors['unknown'];
+        unset($floors['unknown']);
+        uksort($floors, static fn(int $left, int $right): int =>
+            ($floors[$right]['pairs'] <=> $floors[$left]['pairs']) ?: ($left <=> $right)
+        );
+        return ['floors' => $floors + ['unknown' => $unknown], 'differentFloors' => $differentFloors];
     }
 
     public function skmAnalytics(string $group, string $org, array $filters): array
@@ -397,7 +498,26 @@ class DashboardModel extends Model
             $sources[$label] = count($values);
             $comments = array_merge($comments, $values);
         }
-        return \Modules\Pe\Libraries\FeedbackAnalysis::summarize($comments) + ['sources' => $sources];
+        return FeedbackAnalysis::summarize($comments) + ['sources' => $sources];
+    }
+
+    public function premFeedbackAnalytics(string $group, string $org, array $filters): array
+    {
+        $fields = array_keys(PremFeedback::FIELDS);
+        $rows = $this->scoped('dt01_pe_prem_response_hd', $group, $org, $filters)
+            ->select(array_map(static fn($field) => 'h.' . $field, $fields))
+            ->join('dt01_pe_instrument_ms i', 'i.instrument_id = h.instrument_id AND i.group_id = h.group_id AND i.org_id = h.org_id')
+            ->where('i.type', 'PREM')->where('h.score_scale', 5)
+            ->groupStart()->where('h.most_satisfying IS NOT NULL', null, false)
+            ->orWhere('h.needs_improvement IS NOT NULL', null, false)->groupEnd()
+            ->get()->getResultArray();
+
+        $analytics = [];
+        $allowedWords = array_fill_keys(explode(' ', PremFeedback::CLOUD_WORDS), true);
+        foreach ($fields as $field) {
+            $analytics[$field] = FeedbackAnalysis::summarize(array_column($rows, $field), $allowedWords);
+        }
+        return $analytics;
     }
 
     public static function mean(array $values): ?float

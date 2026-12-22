@@ -54,10 +54,20 @@ class MasterqusionerModel extends Model
     public function saveInstrument($group, $org, array $data, $user): void
     {
         if (!in_array($data['type'], ['SKM', 'PREM', 'PROM'], true)) throw new \InvalidArgumentException('Jenis instrumen tidak valid.');
-        if (\Modules\Pe\Config\GeneralQuestionnaires::service($data['code']) !== null && $data['type'] !== 'SKM') {
-            throw new \InvalidArgumentException('Instrumen SKM harus menggunakan jenis SKM.');
-        }
         $id = $data['instrument_id'];
+        if ($data['type'] === 'SKM' && array_key_exists('skm_service', $data)
+            && !in_array($data['skm_service'], ['IGD', 'RI', 'RJ'], true)) {
+            throw new \InvalidArgumentException('Pilih jenis pelayanan SKM yang valid.');
+        }
+        if (isset($data['skm_service']) && !$this->db->fieldExists('skm_service', self::INSTRUMENTS)) {
+            throw new \InvalidArgumentException('Kolom jenis pelayanan SKM belum tersedia.');
+        }
+        if (!$this->db->fieldExists('skm_published', self::INSTRUMENTS)) {
+            if (($data['skm_published'] ?? '0') === '1') {
+                throw new \InvalidArgumentException('Jalankan skrip kolom publikasi SKM sebelum mengaktifkan penanda.');
+            }
+            unset($data['skm_published']);
+        }
         unset($data['instrument_id']);
         $linkFields = array_flip(GeneralQuestionnaires::PREM_LINKS);
         if (array_intersect_key($data, $linkFields) && !$this->skmLinksReady()) {

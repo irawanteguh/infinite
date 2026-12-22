@@ -134,6 +134,10 @@
         const skmServices = $('pe-prem-skm-services');
         skmServices.disabled = type !== 'PREM' || !skmLinksReady;
         skmServices.classList.toggle('d-none', type !== 'PREM');
+        $('pe-skm-publication').classList.toggle('d-none', type !== 'SKM');
+        $('pe-skm-published').disabled = type !== 'SKM';
+        $('pe-skm-service').disabled = type !== 'SKM';
+        $('pe-skm-service').required = type === 'SKM';
         $('pe-prem-skm-unavailable').classList.toggle('d-none', type !== 'PREM' || skmLinksReady);
     }
     jQuery($('pe-instrument-type')).on('change', syncInstrumentServices);
@@ -143,15 +147,12 @@
         const form = $('pe-instrument-form');
         const typeSelect = $('pe-instrument-type');
         typeSelect.querySelectorAll('[data-existing-skm]').forEach(option => option.remove());
-        if (row && row.type === 'SKM') {
-            const option = new Option('SKM', 'SKM');
-            option.dataset.existingSkm = '1';
-            typeSelect.add(option);
-        }
         form.reset();
         form.querySelector('.pe-form-error').classList.add('d-none');
         form.elements.namedItem('instrument_id').value = '';
         if (row) Object.keys(row).forEach((key) => { if (form.elements.namedItem(key)) form.elements.namedItem(key).value = row[key]; });
+        $('pe-skm-published').value = '1';
+        $('pe-skm-published').checked = String(row?.skm_published) === '1';
         form.querySelectorAll('select').forEach(syncSelect);
         form.querySelectorAll('#pe-prom-services input').forEach(box => {
             box.checked = !!row && (row.prom_services || 'IGD,RJ,RI').split(',').includes(box.value);

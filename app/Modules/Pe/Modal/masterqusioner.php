@@ -46,7 +46,7 @@
                 <input type="hidden" name="instrument_id">
                 <div class="row g-4 mb-5">
                     <div class="col-sm-8"><label for="pe-instrument-code" class="form-label required">Kode</label><input id="pe-instrument-code" name="code" maxlength="50" pattern="[A-Z0-9_-]+" title="Gunakan huruf kapital, angka, garis bawah, atau tanda hubung" required class="form-control form-control-solid" placeholder="Contoh: PROM_SC"></div>
-                    <div class="col-sm-4"><label for="pe-instrument-type" class="form-label required">Jenis</label><select id="pe-instrument-type" name="type" class="form-select form-select-solid"><option value="PREM">PREM</option><option value="PROM">PROM</option></select></div>
+                    <div class="col-sm-4"><label for="pe-instrument-type" class="form-label required">Jenis</label><select id="pe-instrument-type" name="type" class="form-select form-select-solid"><option value="SKM">SKM</option><option value="PREM">PREM</option><option value="PROM">PROM</option></select></div>
                 </div>
                 <fieldset id="pe-prom-services" class="mb-5 d-none">
                     <legend class="fs-6 required">Jenis layanan PROM</legend>
@@ -70,6 +70,17 @@
                 <div class="mb-5"><label for="pe-instrument-name" class="form-label required">Nama instrumen</label><input id="pe-instrument-name" name="name" maxlength="200" required class="form-control form-control-solid"></div>
                 <div class="mb-5"><label for="pe-instrument-respondent" class="form-label required">Responden</label><input id="pe-instrument-respondent" name="respondent" maxlength="200" required class="form-control form-control-solid" placeholder="Contoh: Pasien/ibu sendiri"></div>
                 <div class="mb-5"><label for="pe-instrument-measurement" class="form-label required">Waktu pengukuran</label><textarea id="pe-instrument-measurement" name="measurement" rows="2" maxlength="255" required class="form-control form-control-solid" placeholder="Contoh: T0 sebelum operasi; T1 saat pulang"></textarea></div>
+                <div id="pe-skm-publication" class="mb-5 d-none">
+                    <label for="pe-skm-service" class="form-label required">Jenis pelayanan SKM</label>
+                    <select id="pe-skm-service" name="skm_service" class="form-select form-select-solid mb-4">
+                        <option value="">Pilih jenis pelayanan</option>
+                        <option value="IGD">IGD</option>
+                        <option value="RI">Rawat Inap (RI)</option>
+                        <option value="RJ">Rawat Jalan (RJ)</option>
+                    </select>
+                    <label class="form-check d-flex align-items-center gap-3"><input id="pe-skm-published" name="skm_published" value="1" type="checkbox" class="form-check-input"><span>Tampilkan di halaman SKM &amp; PREM</span></label>
+                    <div class="form-text">Pilih versi kuesioner yang ingin dipublikasikan. Kuesioner harus aktif dan memiliki pertanyaan aktif.</div>
+                </div>
                 <div><label for="pe-instrument-active" class="form-label">Status</label><select id="pe-instrument-active" name="active" class="form-select form-select-solid"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan instrumen</button></div>

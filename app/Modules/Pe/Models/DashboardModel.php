@@ -513,9 +513,8 @@ class DashboardModel extends Model
             ->get()->getResultArray();
 
         $analytics = [];
-        $allowedWords = array_fill_keys(explode(' ', PremFeedback::CLOUD_WORDS), true);
         foreach ($fields as $field) {
-            $analytics[$field] = FeedbackAnalysis::summarize(array_column($rows, $field), $allowedWords);
+            $analytics[$field] = FeedbackAnalysis::summarize(array_column($rows, $field));
         }
         return $analytics;
     }

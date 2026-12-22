@@ -1,7 +1,8 @@
 <?php
 $isProm = $surveyType === 'PROM';
-$fixedService = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code'] ?? '');
-$requiresRespondentData = $fixedService !== null;
+$fixedService = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument ?? []);
+$requiresRespondentData = ($instrument['type'] ?? '') === 'SKM';
+$selectedService = $context['fixed_service_type'] ?? $context['service_type'] ?? '';
 $path = $surveyPath ?? ($isProm ? 'pe/prom' : 'pe/prem');
 $phase = $context['measurement_phase'] ?? null;
 $tenant = $tenant ?? ['group_id' => '', 'org_id' => ''];
@@ -25,7 +26,7 @@ $visitAction = site_url($path . '/visit') . '?' . http_build_query($tenant);
                         <div class="prem-service-choices">
                             <?php foreach (['RJ' => 'Rawat Jalan', 'RI' => 'Rawat Inap', 'IGD' => 'IGD'] as $value => $label): if (isset($context['fixed_service_type']) && $context['fixed_service_type'] !== $value) continue; ?>
                                 <?php $allowedServices = ($instrument['type'] ?? '') === 'PROM' ? explode(',', $instrument['prom_services'] ?? 'IGD,RJ,RI') : ['IGD', 'RJ', 'RI']; ?>
-                                <label class="prem-choice"><input type="radio" name="service_type" value="<?= $value ?>" required<?= !in_array($value, $allowedServices, true) ? ' disabled' : '' ?><?= (count($allowedServices) === 1 && in_array($value, $allowedServices, true)) || ($context['fixed_service_type'] ?? $context['service_type'] ?? '') === $value ? ' checked' : '' ?>><span class="prem-choice-body"><span><?= $label ?></span><i class="bi bi-check-circle-fill"></i></span></label>
+                                <label class="prem-choice"><input type="radio" name="service_type" value="<?= $value ?>" required<?= !in_array($value, $allowedServices, true) ? ' disabled' : '' ?><?= (count($allowedServices) === 1 && in_array($value, $allowedServices, true)) || $selectedService === $value ? ' checked' : '' ?>><span class="prem-choice-body"><span><?= $label ?></span><i class="bi bi-check-circle-fill"></i></span></label>
                             <?php endforeach; ?>
                         </div>
                     </fieldset>

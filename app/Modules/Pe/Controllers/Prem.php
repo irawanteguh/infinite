@@ -92,7 +92,7 @@ class Prem extends Controller
         if ($token === null) {
             $token = bin2hex(random_bytes(32));
             $context = ['instrument_id' => $instrument['instrument_id'], 'group_id' => $instrument['group_id'], 'org_id' => $instrument['org_id']];
-            $fixedService = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']);
+            $fixedService = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument);
             if ($fixedService !== null) $context['fixed_service_type'] = $fixedService;
             if ($phase !== null) $context['measurement_phase'] = $phase;
             $tokens[$token] = $context;
@@ -109,7 +109,7 @@ class Prem extends Controller
         $context = $tokens[$token];
         $collectsFloor = $this->surveyType === 'PROM' || ($this->surveyType === 'SKM' && ($context['fixed_service_type'] ?? '') === 'RI');
         $needsFloor = $collectsFloor && !isset($context['ward_floor']);
-        if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
+        if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
             || $needsFloor || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
             return $this->visitPage($instrument, $token, $context);
         }
@@ -124,6 +124,11 @@ class Prem extends Controller
 
     protected function visitPage(array $instrument, string $token, array $context, string $error = '')
     {
+        if (($instrument['type'] ?? '') === 'SKM') {
+            $service = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument);
+            if ($service === null) throw new \InvalidArgumentException('Jenis pelayanan SKM belum diatur. Hubungi pengelola Master Kuesioner.');
+            $context['fixed_service_type'] = $service;
+        }
         return view('template/dashboard-light-blank', [
             'contents' => view('Modules\Pe\Views\v_visit', compact('instrument', 'token', 'context', 'error') + [
                 'surveyType' => $this->surveyType, 'surveyPath' => $this->surveyPath,
@@ -154,6 +159,11 @@ class Prem extends Controller
             $model = new $this->modelClass();
             $instrument = $model->resolveInstrument($context['instrument_id'], $tenant['group_id'], $tenant['org_id']);
             if (!$instrument) throw new \InvalidArgumentException('Kuesioner sudah tidak aktif.');
+            if ($this->surveyType === 'SKM') {
+                $service = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument);
+                if ($service === null) throw new \InvalidArgumentException('Jenis pelayanan SKM belum diatur.');
+                $context['fixed_service_type'] = $service;
+            }
             $visit = $model->validateVisit($context['fixed_service_type'] ?? request()->getPost('service_type'), request()->getPost('medical_record_number'));
             if ($this->surveyType === 'SKM') {
                 $visit['respondent_phone'] = $model->validateRespondentPhone(request()->getPost('respondent_phone'));
@@ -168,11 +178,11 @@ class Prem extends Controller
             if (isset($context['fixed_service_type']) && $visit['service_type'] !== $context['fixed_service_type']) {
                 throw new \InvalidArgumentException('Jenis pelayanan harus sesuai dengan kuesioner yang dipilih.');
             }
-            if (\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) !== null) {
+            if (($instrument['type'] ?? '') === 'SKM') {
                 $respondent = [];
                 foreach (\Modules\Pe\Config\InpatientRespondent::FIELDS as $field) $respondent[$field] = request()->getPost($field);
-                if (in_array(\Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']), ['RJ', 'IGD'], true)) $respondent['ward_class'] = 'KELAS_3';
-                $visit += \Modules\Pe\Config\InpatientRespondent::validate($respondent, \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']) === 'RJ');
+                if (in_array($visit['service_type'], ['RJ', 'IGD'], true)) $respondent['ward_class'] = 'KELAS_3';
+                $visit += \Modules\Pe\Config\InpatientRespondent::validate($respondent, $visit['service_type'] === 'RJ');
             }
             $tokens[$token] = array_merge($context, $visit);
             $this->saveFormTokens($tokens);

@@ -15,9 +15,15 @@ class GeneralQuestionnaires
     public static function service(string $code): ?string
     {
         foreach (self::SERVICES as $service => $definition) {
-            if ($definition['code'] === $code) return $service;
+            if ($definition['code'] === $code || preg_match('/^' . preg_quote($definition['code'], '/') . '_V[1-9][0-9]*$/D', $code)) return $service;
         }
         return null;
+    }
+
+    public static function instrumentService(array $instrument): ?string
+    {
+        $service = $instrument['skm_service'] ?? null;
+        return in_array($service, ['IGD', 'RJ', 'RI'], true) ? $service : self::service($instrument['code'] ?? '');
     }
 
     public static function questions(string $service): array

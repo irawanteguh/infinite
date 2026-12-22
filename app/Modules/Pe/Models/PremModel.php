@@ -127,7 +127,7 @@ class PremModel extends Model
         }
         $existing = $this->submitted($instrument['instrument_id'], $key);
         if ($existing) return $existing['response_id'];
-        $fixedService = \Modules\Pe\Config\GeneralQuestionnaires::service($instrument['code']);
+        $fixedService = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument);
         $isSkmInstrument = ($instrument['type'] ?? '') === 'SKM' || $fixedService !== null;
         if ($isSkmInstrument !== $this->skmTransactions) {
             throw new \InvalidArgumentException('Gunakan formulir transaksi yang sesuai: SKM atau PREM/PROM.');

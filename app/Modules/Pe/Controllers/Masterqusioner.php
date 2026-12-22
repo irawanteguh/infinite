@@ -35,6 +35,16 @@ class Masterqusioner extends BaseController
                 'active' => 'required|in_list[0,1]',
             ];
             $data = $this->validated($rules);
+            $published = request()->getPost('skm_published') ?? '0';
+            if (!is_string($published) || !in_array($published, ['0', '1'], true)) {
+                throw new \InvalidArgumentException('Pilihan publikasi SKM tidak valid.');
+            }
+            $data['skm_published'] = $data['type'] === 'SKM' ? $published : '0';
+            $service = request()->getPost('skm_service');
+            if ($data['type'] === 'SKM' && (!is_string($service) || !in_array($service, ['IGD', 'RI', 'RJ'], true))) {
+                throw new \InvalidArgumentException('Pilih jenis pelayanan SKM IGD, Rawat Inap, atau Rawat Jalan.');
+            }
+            $data['skm_service'] = $data['type'] === 'SKM' ? $service : null;
             $services = request()->getPost('prom_services');
             if ($data['type'] === 'PROM' && (!is_array($services) || !$services || array_diff($services, ['IGD', 'RJ', 'RI']))) {
                 throw new \InvalidArgumentException('Pilih minimal satu jenis layanan PROM.');

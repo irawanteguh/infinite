@@ -24,10 +24,11 @@
     const submitLabel = document.getElementById('prem-submit').innerHTML;
     const lifecycle = new AbortController();
     const byId = (id) => document.getElementById(id);
+    const skipReview = form.dataset.skipReview === '1';
     const sections = Array.from(form.querySelectorAll('[data-section]'));
     const fields = Array.from(form.querySelectorAll('.prem-question'));
     const feedbackFields = Array.from(form.querySelectorAll('textarea[data-review-label]'));
-    const steps = Array.from(document.querySelectorAll('.prem-step'));
+    const steps = Array.from(document.querySelectorAll('#prem-app button.prem-step'));
     const labels = ['Sangat tidak setuju', 'Tidak setuju', 'Ragu-ragu', 'Setuju', 'Sangat setuju'];
     let step = 0;
     let sending = false;
@@ -99,9 +100,11 @@
     }
 
     function progress() {
-        const count = fields.filter(answered).length;
-        byId('prem-progress-label').textContent = count + '/' + fields.length;
-        byId('prem-progress').style.width = (count / fields.length * 100) + '%';
+        const count = Number(form.dataset.progressCompleted || 0) + fields.filter(answered).length;
+        const total = Number(form.dataset.progressTotal || fields.length);
+        byId('prem-progress-label').textContent = count + '/' + total;
+        byId('prem-progress').style.width = (total > 0 ? count / total * 100 : 0) + '%';
+        byId('prem-progress').setAttribute('aria-valuemax', total);
         byId('prem-progress').setAttribute('aria-valuenow', count);
         steps.forEach((button, index) => {
             const complete = Array.from(sections[index].querySelectorAll('.prem-question')).every(answered);
@@ -152,7 +155,8 @@
         const visitSummary = '<section class="prem-review-profile" aria-label="' + (respondent ? 'Data responden' : 'Data kunjungan pasien') +
             '"><div class="prem-review-profile-header"><h3>' + (respondent ? 'DATA RESPONDEN' : 'DATA KUNJUNGAN PASIEN') +
             '</h3>' + visitEdit + '</div><dl class="prem-review-profile-grid">' + profileFields + '</dl></section>';
-        byId('prem-review-answers').innerHTML = visitSummary + sections.map((section, index) => '<div class="prem-review-domain"><div class="d-flex justify-content-between gap-3 align-items-start"><h3>' + escape(section.querySelector('h2').textContent) + '</h3><button type="button" class="prem-edit-section" data-edit-step="' + index + '">Ubah</button></div>' + Array.from(section.querySelectorAll('.prem-question')).map((field) => {
+        const savedSkmReview = byId('prem-skm-review')?.innerHTML || '';
+        byId('prem-review-answers').innerHTML = visitSummary + savedSkmReview + sections.map((section, index) => '<div class="prem-review-domain"><div class="d-flex justify-content-between gap-3 align-items-start"><h3>' + escape(section.querySelector('h2').textContent) + '</h3><button type="button" class="prem-edit-section" data-edit-step="' + index + '">Ubah</button></div>' + Array.from(section.querySelectorAll('.prem-question')).map((field) => {
             const value = Number(answered(field).value);
             return '<div class="prem-review-item"><p>' + escape(field.querySelector('.prem-question-number').textContent) + '. ' + escape(field.querySelector('.prem-question-text').textContent) + '</p><span class="prem-review-value">' + value + ' — ' + escape(answered(field).closest('label').querySelector('.prem-choice-label').textContent) + '</span></div>';
         }).join('') + '</div>').join('');
@@ -163,12 +167,14 @@
     }
 
     function showStep(index, focus = true) {
+        if (skipReview) index = Math.min(index, sections.length - 1);
         step = index;
-        const review = index === sections.length;
+        const review = !skipReview && index === sections.length;
+        const directSubmit = skipReview && index === sections.length - 1;
         sections.forEach((section, i) => section.classList.toggle('d-none', i !== index));
-        byId('prem-review').classList.toggle('d-none', !review);
-        byId('prem-next').classList.toggle('d-none', review);
-        byId('prem-submit').classList.toggle('d-none', !review);
+        byId('prem-review')?.classList.toggle('d-none', !review);
+        byId('prem-next').classList.toggle('d-none', review || directSubmit);
+        byId('prem-submit').classList.toggle('d-none', !(review || directSubmit));
         byId('prem-back').classList.toggle('d-none', index === 0 && form.dataset.fromSkm === '1');
         byId('prem-back').textContent = index === 0 ? 'Data kunjungan' : 'Kembali';
         byId('prem-next').innerHTML = (index === sections.length - 1 ? 'Tinjau jawaban' : 'Selanjutnya') + ' <i class="bi bi-arrow-right ms-2"></i>';
@@ -216,7 +222,7 @@
         if (sending) return;
         if (index <= step || validate(step)) showStep(index);
     }));
-    byId('prem-review-answers').addEventListener('click', (event) => {
+    byId('prem-review-answers')?.addEventListener('click', (event) => {
         const edit = event.target.closest('a.prem-edit-section');
         if (edit && edit.href === new URL(form.dataset.visitUrl, window.location.href).href) {
             event.preventDefault();
@@ -229,7 +235,7 @@
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (sending || submitted || !validate()) return;
-        if (step !== sections.length) { showStep(sections.length); return; }
+        if (step !== (skipReview ? sections.length - 1 : sections.length)) { showStep(sections.length); return; }
         const errorBox = byId('prem-form-error');
         const button = byId('prem-submit');
         errorBox.classList.add('d-none');

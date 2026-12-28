@@ -1,5 +1,5 @@
 <?php
-$dashboardPaths = ['SKM' => 'pe/dashboard', 'PREM' => 'pe/dashboardpremprom', 'PROM' => 'pe/dashboardprom'];
+$dashboardPaths = ['SKM' => 'pe/dashboard', 'PREM' => 'pe/dashboard', 'PROM' => 'pe/dashboard'];
 $dashboardPath = $dashboardPaths[$dashboardType];
 $isSkm = $dashboardType === 'SKM';
 $isPrem = $dashboardType === 'PREM';
@@ -31,7 +31,7 @@ $chart = $data ? [
         <nav aria-label="Dashboard Patient Experience">
             <ul class="nav nav-tabs app-nav-tabs flex-wrap mb-5">
                 <?php foreach ($dashboardPaths as $type => $path): ?>
-                    <li class="nav-item"><a class="nav-link<?= $type === $dashboardType ? ' active' : '' ?>" <?= $type === $dashboardType ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($path) . '?' . http_build_query(array_intersect_key($filters, ['start' => true, 'end' => true])), 'attr') ?>"><?= esc($type) ?></a></li>
+                    <li class="nav-item"><a class="nav-link<?= $type === $dashboardType ? ' active' : '' ?>" <?= $type === $dashboardType ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($path) . '?' . http_build_query(['type' => $type] + array_intersect_key($filters, ['start' => true, 'end' => true])), 'attr') ?>"><?= esc($type) ?></a></li>
                 <?php endforeach; ?>
             </ul>
         </nav>
@@ -39,20 +39,21 @@ $chart = $data ? [
         <section class="prem-card pe-filter-card app-filter-card" aria-label="Filter dan laporan">
         <div class="app-filter-heading"><h2><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter dashboard</h2><p>Perubahan tanggal langsung memperbarui periode untuk semua instrumen.</p></div>
         <form method="get" action="<?= esc(site_url($dashboardPath), 'attr') ?>" class="pe-filter app-filter-fields" data-auto-filter="<?= esc($dashboardType, 'attr') ?>">
+            <input type="hidden" name="type" value="<?= esc($dashboardType, 'attr') ?>">
             <div><label class="form-label" for="pe-start">Tanggal mulai</label><div class="pe-date-control"><i class="bi bi-calendar3" aria-hidden="true"></i><input class="form-control form-control-solid" id="pe-start" type="date" name="start" value="<?= esc($filters['start'], 'attr') ?>" required></div></div>
             <div><label class="form-label" for="pe-end">Tanggal akhir</label><div class="pe-date-control"><i class="bi bi-calendar3" aria-hidden="true"></i><input class="form-control form-control-solid" id="pe-end" type="date" name="end" value="<?= esc($filters['end'], 'attr') ?>" required></div></div>
             <?php if (!$isSkm): ?>
                 <input type="hidden" name="service" value="<?= esc($filters['service'], 'attr') ?>">
             <?php endif; ?>
             <div class="pe-filter-actions">
-                <a href="<?= site_url($dashboardPath) ?>" class="pe-reset" aria-label="Reset filter" title="Reset filter"><i class="bi bi-arrow-counterclockwise"></i></a>
+                <a href="<?= esc(site_url($dashboardPath) . '?' . http_build_query(['type' => $dashboardType]), 'attr') ?>" class="pe-reset" aria-label="Reset filter" title="Reset filter"><i class="bi bi-arrow-counterclockwise"></i></a>
             </div>
         </form>
         <p id="pe-filter-date-error" class="alert alert-warning mx-5 d-none" role="alert"></p>
 
         <details class="pe-reports-toggle"><summary><span><i class="bi bi-file-earmark-text"></i> Laporan PDF</span><span class="pe-reports-toggle-label"><span class="pe-reports-show">Tampilkan laporan</span><span class="pe-reports-hide">Sembunyikan laporan</span><i class="bi bi-chevron-down"></i></span></summary><div class="pe-report-grid">
             <?php if (!$isSkm): ?>
-            <form method="get" action="<?= esc(site_url('pe/dashboardpremprom/annualreport'), 'attr') ?>" target="_blank" class="pe-report-form">
+            <form method="get" action="<?= esc(site_url('pe/dashboard/annualreport'), 'attr') ?>" target="_blank" class="pe-report-form">
                 <div class="pe-report-heading"><span class="pe-report-icon"><i class="bi bi-file-earmark-bar-graph"></i></span><div><h3>Laporan tahunan PE</h3><p>Ringkasan Patient Experience seluruh layanan dan instrumen.</p></div></div>
                 <div class="pe-report-fields"><div><label for="pe-report-year" class="form-label">Tahun laporan</label><input id="pe-report-year" type="number" name="year" min="2000" max="<?= date('Y') ?>" value="<?= date('Y') ?>" class="form-control form-control-solid" required></div></div>
                 <div class="pe-report-actions"><button type="submit" class="btn pe-report-button"><i class="bi bi-file-earmark-pdf"></i> Laporan tahunan PDF</button></div>
@@ -74,7 +75,7 @@ $chart = $data ? [
             <nav class="mt-5 mb-5" aria-label="Jenis pelayanan <?= esc($dashboardType, 'attr') ?>">
                 <ul class="nav nav-tabs app-nav-tabs flex-wrap">
                     <?php foreach (['' => 'Semua pelayanan', 'IGD' => 'IGD', 'RJ' => 'Rawat Jalan (RJ)', 'RI' => 'Rawat Inap (RI)'] as $code => $label): ?>
-                        <li class="nav-item"><a class="nav-link<?= $filters['service'] === $code ? ' active' : '' ?>" <?= $filters['service'] === $code ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($dashboardPath) . '?' . http_build_query(['start' => $filters['start'], 'end' => $filters['end'], 'service' => $code]), 'attr') ?>"><?= esc($label) ?></a></li>
+                        <li class="nav-item"><a class="nav-link<?= $filters['service'] === $code ? ' active' : '' ?>" <?= $filters['service'] === $code ? 'aria-current="page"' : '' ?> href="<?= esc(site_url($dashboardPath) . '?' . http_build_query(['type' => $dashboardType, 'start' => $filters['start'], 'end' => $filters['end'], 'service' => $code]), 'attr') ?>"><?= esc($label) ?></a></li>
                     <?php endforeach; ?>
                 </ul>
             </nav>
@@ -241,7 +242,7 @@ $chart = $data ? [
             <?php endif; ?>
             <?php if (!$isSkm): ?>
             <?php if (!$data['total']): ?>
-                <section class="prem-card pe-empty"><span class="prem-hero-icon"><i class="bi bi-bar-chart"></i></span><h2>Belum ada respons <?= esc($dashboardType) ?> pada periode ini</h2><p>Ubah periode atau filter pelayanan dan instrumen untuk melihat data yang tersedia.</p><a href="<?= site_url($dashboardPath) ?>" class="btn prem-btn-primary">Reset filter</a></section>
+                <section class="prem-card pe-empty"><span class="prem-hero-icon"><i class="bi bi-bar-chart"></i></span><h2>Belum ada respons <?= esc($dashboardType) ?> pada periode ini</h2><p>Ubah periode atau filter pelayanan dan instrumen untuk melihat data yang tersedia.</p><a href="<?= esc(site_url($dashboardPath) . '?' . http_build_query(['type' => $dashboardType]), 'attr') ?>" class="btn prem-btn-primary">Reset filter</a></section>
             <?php else: ?>
             <section class="pe-kpis pe-kpis-summary" aria-label="Ringkasan analitik">
                 <article class="prem-card pe-kpi"><div class="pe-kpi-top"><span>Total respons</span><i class="bi bi-chat-square-text"></i></div><strong><?= $number($data['total'], 0) ?></strong><?php if ($isProm): ?><div class="pe-counts"><span>PRE <?= $data['counts']['T0'] ?></span><span>POST <?= $data['counts']['T1'] ?></span></div><?php endif; ?><p>Jumlah pengisian, bukan pasien unik</p></article>

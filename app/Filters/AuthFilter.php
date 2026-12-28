@@ -20,7 +20,7 @@ class AuthFilter implements FilterInterface{
         $segments = $request->getUri()->getSegments();
         $package = (string) ($segments[0] ?? '');
         $controller = (string) ($segments[1] ?? '');
-        if (strtolower($package) === 'pe' && in_array(strtolower($controller), ['dashboardpremprom', 'dashboardprom'], true)) $controller = 'dashboard';
+        if (strtolower($package) === 'ur' && in_array(strtolower($controller), ['tarifpositif', 'tarifnegatif'], true)) $controller = 'tarif';
         if (\App\Libraries\ModuleAccess::isWelcome($package,$controller)) return $request;
         if ($segments === ['developer', 'faq'] && strtoupper($request->getMethod()) === 'GET') {
             return $request;

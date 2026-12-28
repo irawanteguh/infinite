@@ -23,6 +23,12 @@ foreach ($questions as $question) {
     $sections[$key]['questions'][] = $question;
 }
 $sections = array_values($sections);
+$progressCompleted = (int) ($combinedProgress['completed'] ?? 0);
+$progressTotal = (int) ($combinedProgress['total'] ?? count($questions));
+$hasCombinedProgress = $progressTotal > count($questions) || !empty($visit['skm_response_id']);
+$progressPercent = $progressTotal > 0 ? $progressCompleted / $progressTotal * 100 : 0;
+$completedDomains = $combinedProgress['completedDomains'] ?? [];
+$upcomingDomains = $combinedProgress['upcomingDomains'] ?? [];
 ?>
 <main class="prem-page" id="prem-app">
     <header class="prem-header">
@@ -62,7 +68,7 @@ $sections = array_values($sections);
                     <p><?= $isProm ? 'Tidak ada jawaban benar atau salah. Pilih jawaban yang paling sesuai dengan kondisi pasien saat ini.' : 'Berikan penilaian sesuai pengalaman pelayanan yang Anda terima hari ini.' ?></p>
                     <div class="prem-guide"><span>01</span><div>Pilih satu jawaban untuk setiap pernyataan.</div></div>
                     <div class="prem-guide"><span>02</span><div><?= $isProm ? 'Gunakan skala 1 sampai 5. Nilai lebih tinggi menunjukkan kondisi atau kemampuan yang lebih baik.' : 'Gunakan skala 1 sampai ' . $surveyScale . ' sesuai pengalaman Anda.' ?></div></div>
-                    <div class="prem-guide"><span>03</span><div>Periksa jawaban sebelum mengirim.</div></div>
+                    <div class="prem-guide"><span>03</span><div><?= ($surveyType ?? '') === 'SKM' ? 'Simpan dan lanjutkan ke kuesioner berikutnya.' : 'Periksa jawaban sebelum mengirim.' ?></div></div>
                 </aside>
             </section>
 
@@ -74,22 +80,28 @@ $sections = array_values($sections);
                         <span class="<?= !empty($visit['skm_response_id']) ? 'is-current' : '' ?>">2 · PREM RSUD Pasar Minggu</span>
                     </div>
                 <?php endif; ?>
-                <?php if (!empty($visit['skm_response_id'])): ?><div class="alert alert-primary mb-6" role="status">Jawaban SKM sudah tersimpan. Silakan lanjutkan mengisi <?= esc($instrument['name']) ?>. Data responden telah diteruskan.</div><?php endif; ?>
+                <?php if (!empty($visit['skm_response_id'])): ?><div class="alert alert-primary mb-6" role="status">Lanjutkan bagian PREM untuk melengkapi pengisian SKM dan PREM. Jawaban SKM dan data responden telah diteruskan.</div><?php endif; ?>
                 <div class="prem-heading"><span class="prem-eyebrow">KUESIONER <?= esc($surveyType ?? 'PREM') ?></span><h1><?= esc($instrument['name']) ?></h1><p><?= $isProm ? esc($phaseLabel) . ' — Berikan penilaian berdasarkan kondisi pasien saat ini.' : 'Mohon berikan penilaian berdasarkan pengalaman pelayanan Anda hari ini.' ?></p></div>
                 <div class="prem-layout">
                     <aside class="prem-sidebar">
                         <div class="prem-card prem-sidebar-inner">
-                            <div class="d-flex justify-content-between align-items-center mb-3"><span class="fw-bold">Progres pengisian</span><span id="prem-progress-label" class="prem-progress-label">0/<?= count($questions) ?></span></div>
-                            <div class="progress h-6px mb-6"><div id="prem-progress" class="progress-bar" role="progressbar" aria-label="Pertanyaan terjawab" aria-valuemin="0" aria-valuemax="<?= count($questions) ?>" aria-valuenow="0" style="width:0%"></div></div>
+                            <div class="d-flex justify-content-between align-items-center mb-3"><span class="fw-bold">Progres pengisian<?= $hasCombinedProgress ? ' SKM dan PREM' : '' ?></span><span id="prem-progress-label" class="prem-progress-label"><?= $progressCompleted ?>/<?= $progressTotal ?></span></div>
+                            <div class="progress h-6px mb-6"><div id="prem-progress" class="progress-bar" role="progressbar" aria-label="Pertanyaan terjawab<?= $hasCombinedProgress ? ' SKM dan PREM' : '' ?>" aria-valuemin="0" aria-valuemax="<?= $progressTotal ?>" aria-valuenow="<?= $progressCompleted ?>" style="width:<?= $progressPercent ?>%"></div></div>
                             <nav aria-label="Bagian kuesioner" class="prem-step-list">
+                                <?php foreach ($completedDomains as $index => $domain): ?>
+                                    <div class="prem-step"><span class="prem-step-number"><?= $index + 1 ?></span><span><?= esc($domain) ?></span><i class="bi bi-check-circle-fill" aria-label="Terisi"></i></div>
+                                <?php endforeach; ?>
                                 <?php foreach ($sections as $index => $section): ?>
-                                    <button type="button" class="prem-step" data-step="<?= $index ?>"><span class="prem-step-number"><?= $index + 1 ?></span><span><?= esc($section['name']) ?></span><i class="bi bi-check-circle-fill prem-step-check d-none"></i></button>
+                                    <button type="button" class="prem-step" data-step="<?= $index ?>"><span class="prem-step-number"><?= count($completedDomains) + $index + 1 ?></span><span><?= esc($section['name']) ?></span><i class="bi bi-check-circle-fill prem-step-check d-none"></i></button>
+                                <?php endforeach; ?>
+                                <?php foreach ($upcomingDomains as $index => $domain): ?>
+                                    <div class="prem-step text-muted" aria-disabled="true"><span class="prem-step-number"><?= count($sections) + $index + 1 ?></span><span><?= esc($domain) ?></span></div>
                                 <?php endforeach; ?>
                             </nav>
                             <div class="prem-sidebar-note"><i class="bi bi-info-circle"></i> <?= $isProm ? 'Pilih jawaban yang paling sesuai dengan kondisi pasien saat ini.' : 'Pilih jawaban yang paling sesuai dengan pengalaman Anda.' ?></div>
                         </div>
                     </aside>
-                    <form id="prem-form" class="prem-card prem-form" action="<?= esc($submitUrl, 'attr') ?>" method="post" novalidate data-total="<?= count($questions) ?>" data-from-skm="<?= !empty($visit['skm_response_id']) ? '1' : '0' ?>" data-visit-url="<?= esc($visitUrl, 'attr') ?>" data-service-label="<?= esc($serviceLabels[$visit['service_type'] ?? ''] ?? '', 'attr') ?>" data-medical-record="<?= esc($visit['medical_record_number'] ?? '', 'attr') ?>" data-ward-floor="<?= $isProm ? esc((string) ($visit['ward_floor'] ?? ''), 'attr') : '' ?>" data-respondent="<?= esc(json_encode($respondentSummary, JSON_UNESCAPED_UNICODE), 'attr') ?>">
+                    <form id="prem-form" class="prem-card prem-form" action="<?= esc($submitUrl, 'attr') ?>" method="post" novalidate data-progress-completed="<?= $progressCompleted ?>" data-progress-total="<?= $progressTotal ?>" data-skip-review="<?= ($surveyType ?? '') === 'SKM' ? '1' : '0' ?>" data-total="<?= count($questions) ?>" data-from-skm="<?= !empty($visit['skm_response_id']) ? '1' : '0' ?>" data-visit-url="<?= esc($visitUrl, 'attr') ?>" data-service-label="<?= esc($serviceLabels[$visit['service_type'] ?? ''] ?? '', 'attr') ?>" data-medical-record="<?= esc($visit['medical_record_number'] ?? '', 'attr') ?>" data-ward-floor="<?= $isProm ? esc((string) ($visit['ward_floor'] ?? ''), 'attr') : '' ?>" data-respondent="<?= esc(json_encode($respondentSummary, JSON_UNESCAPED_UNICODE), 'attr') ?>">
                         <?= csrf_field() ?>
                         <input type="hidden" name="instrument_id" value="<?= esc($instrument['instrument_id'], 'attr') ?>">
                         <input type="hidden" name="submission_token" value="<?= esc($submissionToken, 'attr') ?>">
@@ -123,20 +135,23 @@ $sections = array_values($sections);
                                 <?php endif; ?>
                             </section>
                         <?php endforeach; ?>
+                        <?php if (($surveyType ?? '') !== 'SKM'): ?>
                         <section id="prem-review" class="d-none" aria-labelledby="prem-review-title">
-                            <div class="prem-section-heading"><span class="prem-eyebrow">SATU LANGKAH LAGI</span><h2 id="prem-review-title" tabindex="-1">Periksa jawaban Anda</h2><p>Pastikan semua jawaban sudah sesuai sebelum dikirim.</p></div>
+                            <div class="prem-section-heading"><span class="prem-eyebrow">SATU LANGKAH LAGI</span><h2 id="prem-review-title" tabindex="-1"><?= !empty($skmReview) ? 'Periksa jawaban SKM dan PREM' : 'Periksa jawaban Anda' ?></h2><p>Pastikan semua jawaban sudah sesuai sebelum dikirim.</p></div>
+                            <?php if (!empty($skmReview)): ?><template id="prem-skm-review"><?= view('Modules\\Pe\\Views\\v_skm_review', ['skmReview' => $skmReview]) ?></template><?php endif; ?>
                             <div id="prem-review-answers"></div>
                         </section>
-                        <div class="prem-form-footer"><button type="button" id="prem-back" class="btn btn-light">Kembali</button><span id="prem-step-label" class="text-muted"></span><button type="button" id="prem-next" class="btn prem-btn-primary">Selanjutnya <i class="bi bi-arrow-right ms-2"></i></button><button type="submit" id="prem-submit" class="btn prem-btn-primary d-none"><?= ($surveyType ?? '') === 'SKM' ? 'Simpan SKM' : 'Kirim jawaban' ?> <i class="bi bi-send ms-2"></i></button></div>
+                        <?php endif; ?>
+                        <div class="prem-form-footer"><button type="button" id="prem-back" class="btn btn-light">Kembali</button><span id="prem-step-label" class="text-muted"></span><button type="button" id="prem-next" class="btn prem-btn-primary">Selanjutnya <i class="bi bi-arrow-right ms-2"></i></button><button type="submit" id="prem-submit" class="btn prem-btn-primary d-none"><?= ($surveyType ?? '') === 'SKM' ? 'Simpan dan lanjutkan' : 'Kirim jawaban' ?> <i class="bi bi-send ms-2"></i></button></div>
                     </form>
                 </div>
             </div>
 
             <section id="prem-success" class="prem-card prem-empty text-center d-none" tabindex="-1" aria-live="polite" data-return-url="<?= esc($publicUrl, 'attr') ?>">
                 <span class="prem-success-icon"><i class="bi bi-check-lg"></i></span>
-                <span class="prem-eyebrow d-block mt-7">JAWABAN BERHASIL DIKIRIM</span>
+                <span class="prem-eyebrow d-block mt-7"><?= !empty($visit['skm_response_id']) ? 'SKM DAN PREM BERHASIL DIKIRIM' : 'JAWABAN BERHASIL DIKIRIM' ?></span>
                 <h1 class="mt-3 mb-4">Terima kasih telah mengisi kuesioner.</h1>
-                <p class="prem-lead mx-auto">Masukan Anda menjadi bagian dari upaya kami memberikan pelayanan yang lebih baik.</p>
+                <p class="prem-lead mx-auto"><?= !empty($visit['skm_response_id']) ? 'Seluruh jawaban SKM dan PREM sudah tersimpan. Terima kasih telah melengkapi kedua bagian.' : 'Masukan Anda menjadi bagian dari upaya kami memberikan pelayanan yang lebih baik.' ?></p>
                 <div class="prem-receipt">Referensi pengisian: <strong id="prem-receipt"></strong></div>
                 <p class="text-muted mt-6 mb-4">Kembali ke halaman awal dalam <strong id="prem-return-seconds">10</strong> detik.</p>
                 <a href="<?= esc($publicUrl, 'attr') ?>" class="btn btn-light">Kembali sekarang</a>

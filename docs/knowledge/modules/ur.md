@@ -18,3 +18,9 @@ Route `ur/<controller>` mengikuti login/grant. Impor bersama mengikuti izin pack
 Impor e-Klaim menghitung exception per baris sebagai gagal dan melanjutkan ke baris berikutnya. Log kegagalan menyimpan jenis kegagalan tanpa identifier klaim atau pesan exception mentah.
 
 Data E-Klaim menampung hingga 100 baris per permintaan di memori halaman selama dua menit. Pagination dalam kelompok tersebut memakai data yang sudah dimuat. Pergantian filter dan Perbarui mengosongkan penampungan. Halaman di luar kelompok mengambil data berikutnya tanpa overlay layar penuh.
+
+Analisis tarif positif dan negatif memakai satu controller `Tarif` pada `ur/tarif`. Tab memakai parameter `type=positif` (default) atau `type=negatif` yang divalidasi server, termasuk summary, cases, dan rawdata (POST). Model dan rumus tetap terpisah. Modul katalog bernama **Selisih Tarif**; dua modul lama beserta grant aksesnya telah dihapus dari katalog dan tabel akses, tanpa penambahan grant otomatis. Administrator memberikan izin baru melalui HR Akses. Tautan lama untuk ringkasan dan detail diarahkan ke controller baru dengan filter tahun/bulan/layanan setelah pemeriksaan izin modul baru.
+
+Atas instruksi pengguna, akses Selisih Tarif telah dipindahkan dari cadangan grant Tarif Positif/Negatif: delapan grant sumber menjadi empat grant unik menurut group, organisasi, dan pengguna. Setiap grant baru disertai audit sebelum/sesudah; grant lain dipertahankan. Cadangan awal tidak diubah dan tersedia cadangan sebelum pemindahan akses. Pengguna tambahan tetap diatur melalui HR Akses.
+
+Tabel per dokter Selisih Tarif Positif/Negatif ditampilkan bergantian melalui tab Rawat Jalan dan Rawat Inap. Filter layanan menyelaraskan tab aktif dan menonaktifkan tab di luar filter. Pada Semua layanan pengguna dapat berpindah tab; pencarian dan pagination tetap per tabel, dengan penyesuaian lebar DataTables sesudah panel ditampilkan. Tab mendukung panah kiri/kanan, Home, dan End.

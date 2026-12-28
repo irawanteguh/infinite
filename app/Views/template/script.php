@@ -46,7 +46,9 @@
             $segment2 = 'analystslsimulation';
         }
         $jsPage = ($segment1 === 'pe' && in_array($segment2, ['prom', 'skm', 'premgeneral'], true)) ? 'prem' : $segment2;
-        if ($segment1 === 'pe' && in_array($segment2, ['dashboardpremprom', 'dashboardprom'], true)) $jsPage = 'dashboard';
+        if ($segment1 === 'ur' && $segment2 === 'tarif') {
+            $jsPage = $segment3 === 'detail' ? 'tarifdetail' : (request()->getGet('type') === 'negatif' ? 'tarifnegatif' : 'tarifpositif');
+        }
         if ($segment1 === 'qi' && $segment2 === 'summarydept') {
             $jsPage = 'summary';
         }

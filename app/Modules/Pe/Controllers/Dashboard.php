@@ -19,6 +19,11 @@ class Dashboard extends BaseController
         $floorAnalytics = null;
         $error = '';
         try {
+            $type = request()->getGet('type') ?? 'SKM';
+            if (!is_string($type) || !in_array($type, ['SKM', 'PREM', 'PROM'], true)) {
+                throw new \InvalidArgumentException('Jenis dashboard tidak valid.');
+            }
+            $this->dashboardType = $type;
             if ($group === '' || $org === '') throw new \InvalidArgumentException('Sesi organisasi tidak tersedia. Silakan login kembali.');
             $model = new DashboardModel();
             $isSkm = $this->dashboardType === 'SKM';

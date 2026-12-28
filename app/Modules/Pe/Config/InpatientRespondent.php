@@ -80,13 +80,16 @@ class InpatientRespondent
 
     public const FIELDS = ['respondent_name', 'respondent_gender', 'respondent_age', 'ward_class', 'occupation', 'occupation_other', 'education', 'insurance', 'clinic'];
 
-    public static function validate(array $input, bool $requireClinic = false): array
+    public static function validate(array $input, bool $requireClinic = false, bool $requireName = false): array
     {
         $data = [];
         foreach (self::FIELDS as $field) {
             $value = $input[$field] ?? '';
             if (!is_string($value) && !is_int($value)) throw new \InvalidArgumentException('Format data responden tidak valid.');
             $data[$field] = trim((string) $value);
+        }
+        if ($requireName && $data['respondent_name'] === '') {
+            throw new \InvalidArgumentException('Nama responden wajib diisi.');
         }
         if (mb_strlen($data['respondent_name']) > 200 || preg_match('/[\x00-\x1F\x7F]/u', $data['respondent_name'])) {
             throw new \InvalidArgumentException('Jika diisi, nama responden maksimal 200 karakter.');

@@ -51,7 +51,8 @@
             echo '<link rel="stylesheet" href="' . esc(base_url($path . '?v=' . filemtime(FCPATH . $path)), 'attr') . '">' . PHP_EOL;
         }
     } elseif ($segment1 !== '' && $segment1 !== 'root' && $segment2 !== '') {
-        $cssPage = ($segment1 === 'pe' && in_array($segment2, ['dashboardpremprom', 'dashboardprom'], true)) ? 'dashboard' : $segment2;
+        $cssPage = $segment2;
+        if ($segment1 === 'ur' && $segment2 === 'tarif') $cssPage = request()->getGet('type') === 'negatif' ? 'tarifnegatif' : 'tarifpositif';
         $cssFile = FCPATH . 'assets/css/' . $segment1 . '/' . $cssPage . '.css';
         if (file_exists($cssFile)) {
             echo PHP_EOL . '<!-- Load CSS Files Folder ' . $segment1 . '/' . $segment2 . ' -->' . PHP_EOL;

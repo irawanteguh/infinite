@@ -1,7 +1,7 @@
 <?php $definitions = \Modules\Pe\Config\InpatientRespondent::OPTIONS; ?>
 <div class="mb-7">
-    <label for="prem-respondent-name" class="form-label">Nama Responden (optional)</label>
-    <input id="prem-respondent-name" name="respondent_name" type="text" class="form-control form-control-solid" maxlength="200" autocomplete="name" value="<?= esc($context['respondent_name'] ?? '', 'attr') ?>" placeholder="Masukkan nama responden">
+    <label for="prem-respondent-name" class="form-label required">Nama Responden</label>
+    <input id="prem-respondent-name" name="respondent_name" type="text" class="form-control form-control-solid" maxlength="200" autocomplete="name" value="<?= esc($context['respondent_name'] ?? '', 'attr') ?>" placeholder="Masukkan nama responden" required>
 </div>
 <?php if (!empty($showRespondentPhone)): ?>
     <div class="mb-7">

@@ -16,7 +16,7 @@
         if(request)request.abort();
         $('#tp-refresh').prop('disabled',true);
         showDataLoading();
-        request=$.ajax({url:url+'ur/tarifpositif/'+endpoint,type:'POST',dataType:'json',data:{selectperiode:$('#selectperiode').val(),...params}})
+        request=$.ajax({url:url+'ur/tarif/'+endpoint+'?type=positif',type:'POST',dataType:'json',data:{selectperiode:$('#selectperiode').val(),...params}})
             .done(function(response){if(token!==generation)return;if(response.responseCode!=='00'){showStatus('#tp-status',response.responseDesc||'Data gagal dimuat.');return;}success(response.responseResult);})
             .fail(function(xhr,state){if(token!==generation||state==='abort')return;showStatus('#tp-status',xhr.responseJSON?.responseDesc||'Data gagal dimuat. Klik Perbarui untuk mencoba kembali.');})
             .always(function(){if(token===generation){$('#tp-refresh').prop('disabled',false);}});
@@ -42,12 +42,40 @@
         }else{$('#tp-trend').html('<p class="ur-empty">Grafik tidak tersedia. Gunakan rekap bulanan di bawah.</p>');}
         return true;
     }
+    let dpjpService = '2';
+    function syncDpjpTabs() {
+        const service = $('#tp-service').val();
+        if (service) dpjpService = service;
+        document.querySelectorAll('#tp-dpjp [data-dpjp-service]').forEach(button => {
+            const active = button.dataset.dpjpService === dpjpService;
+            button.disabled = Boolean(service && service !== button.dataset.dpjpService);
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-selected', String(active));
+            button.tabIndex = active ? 0 : -1;
+            document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+        });
+        const table = '#tp-dpjp-table-' + dpjpService;
+        if ($.fn.DataTable.isDataTable(table)) $(table).DataTable().columns.adjust();
+    }
+    $('#tp-dpjp [data-dpjp-service]').on('click', function () {
+        dpjpService = this.dataset.dpjpService;
+        syncDpjpTabs();
+    }).on('keydown', function (event) {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const tabs = [...document.querySelectorAll('#tp-dpjp [data-dpjp-service]:not(:disabled)')];
+        const current = tabs.indexOf(this);
+        const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+            : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[index].click();
+        tabs[index].focus();
+    });
     function renderDpjp(){
         const month=$('#tp-month').val(),service=$('#tp-service').val();
 
         ['1','2'].forEach(ptd=>{
             const term=String($('#tp-dpjp-search-'+ptd).val()||'').toLocaleLowerCase('id-ID');
-            $('#tp-dpjp-service-'+ptd).prop('hidden',Boolean(service&&service!==ptd));
+
             const grouped=new Map();
             rows.filter(row=>String(row.ptd)===ptd&&(!month||num(row.month)===num(month))).forEach(row=>{
                 const name=String(row.dpjp||'Belum terisi');
@@ -63,6 +91,7 @@
             $('#tp-dpjp-total-'+ptd).html(groups.length?'<tr><td>Total DPJP ditampilkan</td>'+cells(totals)+'</tr>':'');
             initDataTable('#tp-dpjp-table-'+ptd, null, 10, {searching:false, dom:"<'app-datatable-scroll't><'app-table-footer'<'app-table-meta'li>p>", language:{emptyTable:'Belum ada DPJP yang sesuai filter.'}});
         });
+        syncDpjpTabs();
     }
     window.load=function(){
         ready=false;rows=[];$('#tp-content,#tp-dpjp').prop('hidden',true);$('#tp-status').prop('hidden',true);$('#tp-coverage').text('Memuat cakupan data…');
@@ -78,6 +107,14 @@
             else target.searchParams.delete(key);
         });
         scopeLink.href = target.href;
+        document.querySelectorAll('[data-tariff-tab]').forEach(link => {
+            const tab = new URL(link.href);
+            ['year', 'month', 'service'].forEach(key => {
+                if (target.searchParams.has(key)) tab.searchParams.set(key, target.searchParams.get(key));
+                else tab.searchParams.delete(key);
+            });
+            link.href = tab.href;
+        });
     }
     $('#selectperiode').on('change', () => { updateScopeLink(); window.load(); });
     $('#tp-month,#tp-service').on('change',function(){

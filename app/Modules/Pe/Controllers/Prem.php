@@ -110,7 +110,8 @@ class Prem extends Controller
         $collectsFloor = $this->surveyType === 'PROM' || ($this->surveyType === 'SKM' && ($context['fixed_service_type'] ?? '') === 'RI');
         $needsFloor = $collectsFloor && !isset($context['ward_floor']);
         if (request()->getGet('edit') === '1' || (\Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument) === 'RJ' && empty($context['clinic'])) || (\Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument) !== null && !isset($context['respondent_name'])) || !isset($context['service_type'], $context['medical_record_number'])
-            || $needsFloor || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
+            || $needsFloor || ($this->surveyType === 'SKM' && trim((string) ($context['respondent_name'] ?? '')) === '')
+            || ($this->surveyType === 'PROM' && $context['medical_record_number'] === '')) {
             return $this->visitPage($instrument, $token, $context);
         }
         return view('template/dashboard-light-blank', [
@@ -118,8 +119,14 @@ class Prem extends Controller
                 'surveyType' => $this->surveyType, 'surveyPath' => $this->surveyPath, 'phase' => $phase,
                 'instrument' => $instrument, 'questions' => $questions, 'error' => '',
                 'submissionToken' => $token, 'revision' => PremModel::revision($questions), 'tenant' => ['group_id' => $instrument['group_id'], 'org_id' => $instrument['org_id']], 'visit' => $context,
+                'combinedProgress' => $this->combinedProgress($instrument, $questions),
             ]),
         ]);
+    }
+
+    protected function combinedProgress(array $instrument, array $questions): array
+    {
+        return ['completed' => 0, 'total' => count($questions)];
     }
 
     protected function visitPage(array $instrument, string $token, array $context, string $error = '')
@@ -182,14 +189,14 @@ class Prem extends Controller
                 $respondent = [];
                 foreach (\Modules\Pe\Config\InpatientRespondent::FIELDS as $field) $respondent[$field] = request()->getPost($field);
                 if (in_array($visit['service_type'], ['RJ', 'IGD'], true)) $respondent['ward_class'] = 'KELAS_3';
-                $visit += \Modules\Pe\Config\InpatientRespondent::validate($respondent, $visit['service_type'] === 'RJ');
+                $visit += \Modules\Pe\Config\InpatientRespondent::validate($respondent, $visit['service_type'] === 'RJ', $this->surveyType === 'SKM');
             }
             $tokens[$token] = array_merge($context, $visit);
             $this->saveFormTokens($tokens);
             $query = $tenant + ['instrument_id' => $instrument['instrument_id'], 'form' => $token];
             if (isset($context['measurement_phase'])) $query['phase'] = $context['measurement_phase'];
             $path = $this->surveyPath;
-            return redirect()->to(site_url($path) . '?' . http_build_query($query))->setStatusCode(303);
+            return redirect()->to(site_url($path) . '?' . http_build_query($query))->withCookies()->setStatusCode(303);
         } catch (\InvalidArgumentException $e) {
             $error = $e->getMessage();
             response()->setStatusCode(422);

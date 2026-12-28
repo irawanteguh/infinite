@@ -9,7 +9,7 @@ final class ClaimWorkspace
     public const GROUPS = [
         'Ringkasan dan data' => ['ur/dashboard', 'ur/dataeklaim'],
         'Utilisasi dan kompleksitas' => ['ur/los', 'ur/severity1', 'ur/severity3', 'ur/casemixindex', 'ur/analystsl'],
-        'Tarif dan komponen' => ['ur/biaya', 'ur/tarifpositif', 'ur/tarifnegatif', 'ur/topup'],
+        'Tarif dan komponen' => ['ur/biaya', 'ur/tarif', 'ur/topup'],
         'Klinis dan audit' => ['ur/diagnosa', 'ur/auditkoding', 'ur/auditmedik', 'ur/dm', 'ur/icu',
             'ur/malnutrisi', 'ur/pneumonia', 'ur/tumor', 'ur/ventilator'],
         'Verifikasi klaim' => ['klaim/pending', 'klaim/berulang', 'klaim/slitlamp'],

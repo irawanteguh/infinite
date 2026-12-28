@@ -2,6 +2,8 @@
 
 Audit dan validasi 16 Desember 2026. [Indeks](../README.md) · [UR](../knowledge/modules/ur.md) · [Klaim](../knowledge/modules/klaim.md) · [FAQ](../../app/Modules/Developer/Config/HelpGuides.php).
 
+Pembaruan konsolidasi tarif: `ur/tarifpositif` dan `ur/tarifnegatif` kini diarahkan ke `ur/tarif` (termasuk `/detail`) dengan pilihan jenis yang tetap. Controller lama dihapus, model dan rumus dipertahankan. Katalog aktif aplikasi telah diverifikasi: modul **Selisih Tarif** dibuat, dua entri lama dinonaktifkan dalam transaksi dengan cadangan katalog lokal. Grant tidak diubah; izin baru diberikan melalui HR Akses. Catatan inventaris di bawah merekam keadaan sebelum konsolidasi ini. Rujukan perilaku terkini ada di [UR](../knowledge/modules/ur.md).
+
 ## Perbaikan pemuatan data dan Select2
 
 Pemeriksaan koneksi aktif mengikuti Database.defaultGroup, yang berbeda dari default. Log menunjukkan timeout max_statement_time 8 detik. Kueri tahunan digabung dengan WITH ROLLUP agar jumlah unik dan LOS tetap tepat, tanpa membaca periode aktif dua kali. Filter satu bulan memakai satu agregasi. Dataset terkait hanya membawa kolom yang diperlukan, dengan layanan disaring sebelum pengelompokan.
@@ -130,3 +132,5 @@ Rekonsiliasi [fixture](../../tests/klaim/analytics-fixture.php) menghasilkan 6 e
 ### Batas penerimaan
 
 Belum ada uji beban serentak, rekonsiliasi periode nyata, cakupan semua halaman legacy dengan data operasional, pengujian semua browser, audit skema target atau pelaksanaan migrasi di deployment. Tidak ada penghapusan record. Verifikasi target yang benar, aturan kepemilikan impor dan interpretasi proporsi lintas sumber bersama pengelola data sebelum menerima hasil sebagai laporan operasional. Skill lokal teguh-dev-workflow dan teguh-data-analysis tidak tersedia pada sesi ini. Audit mengikuti pedoman repositori dan implementasi aktual.
+
+Pembersihan lanjutan atas permintaan pengguna: tiga entri katalog lama (UR Tarif Positif, UR Tarif Negatif, PE Dashboard PROM) dan sembilan grant terkait dihapus dalam transaksi dengan cadangan lokal. PE Dashboardpremprom tidak ditemukan di katalog. Verifikasi memastikan empat route lama tidak tersisa di katalog, grant target kosong, serta record Selisih Tarif dan Dashboard PE tetap sama. Riwayat audit akses dipertahankan.

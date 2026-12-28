@@ -1,5 +1,4 @@
 <div id="ur-executive" class="prem-page pe-dashboard ur-dashboard tn-page">
-    <?php include APPPATH . 'Modules/Ur/Pageheader/tarifnegatif.php'; ?>
     <section class="ur-filterbar app-filter-card" aria-label="Filter data"><div class="app-filter-heading"><h2><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter tarif negatif</h2><p>Pilih bulan pulang dan jenis layanan untuk menyesuaikan ringkasan.</p></div><div class="app-filter-fields"><div class="ur-filter"><label for="tn-month">Bulan pulang</label><select id="tn-month" class="form-select form-select-sm form-select-solid"><option value="">Semua bulan</option><?php foreach (['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] as $i => $month): ?><option value="<?= $i + 1 ?>"<?= $selectedMonth === $i + 1 ? ' selected' : '' ?>><?= $month ?></option><?php endforeach; ?></select></div><div class="ur-filter"><label for="tn-service">Jenis layanan</label><select id="tn-service" class="form-select form-select-sm form-select-solid"><option value="">Semua layanan</option><option value="1"<?= $selectedService === '1' ? ' selected' : '' ?>>Rawat inap</option><option value="2"<?= $selectedService === '2' ? ' selected' : '' ?>>Rawat jalan</option></select></div><span class="ur-filter-note">Acuan: tanggal pulang · INA-CBG menggunakan TOTAL_TARIF</span></div><div class="app-filter-scope"><i class="bi bi-calendar-range" aria-hidden="true"></i><span id="tn-coverage">Memuat cakupan data…</span></div></section>
     <div id="tn-status" class="ur-status" role="status" aria-live="polite" hidden></div>
     <div id="tn-content" hidden>
@@ -9,8 +8,16 @@
         <div class="tn-method"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Dasar pembacaan.</strong> Episode negatif memenuhi TOTAL_TARIF &lt; TARIF_RS; episode dengan tarif sama atau kosong tidak termasuk. Selisih = total INA-CBG − tarif RS, ditampilkan sebagai nilai negatif. Tarif RS bukan biaya aktual, sehingga angka ini bukan rugi akuntansi maupun konfirmasi pembayaran. IDRG merupakan pembanding dari data impor. Bulan terakhir bisa belum lengkap.</div></div>
     </div>
     <div id="tn-dpjp" hidden>
+        <nav aria-label="Layanan tabel tarif per dokter">
+            <ul class="nav nav-tabs app-nav-tabs flex-wrap mb-5" role="tablist" aria-label="Layanan per dokter">
+                <?php foreach (['2' => 'Rawat jalan', '1' => 'Rawat inap'] as $tabService => $tabLabel): ?>
+                    <?php $activeTab = ($selectedService ?: '2') === (string) $tabService; ?>
+                    <li class="nav-item" role="presentation"><button type="button" id="tn-dpjp-tab-<?= $tabService ?>" class="nav-link<?= $activeTab ? ' active' : '' ?>" role="tab" data-dpjp-service="<?= $tabService ?>" aria-controls="tn-dpjp-service-<?= $tabService ?>" aria-selected="<?= $activeTab ? 'true' : 'false' ?>" tabindex="<?= $activeTab ? '0' : '-1' ?>"<?= $selectedService !== '' && $selectedService !== (string) $tabService ? ' disabled' : '' ?>><?= $tabLabel ?></button></li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
         <?php foreach (['2' => 'Rawat jalan', '1' => 'Rawat inap'] as $service => $label): ?>
-        <section id="tn-dpjp-service-<?= $service ?>" class="card card-flush ur-panel app-table-card tn-dpjp-service" aria-labelledby="tn-dpjp-title-<?= $service ?>">
+        <section id="tn-dpjp-service-<?= $service ?>" class="card card-flush ur-panel app-table-card tn-dpjp-service" role="tabpanel" aria-labelledby="tn-dpjp-tab-<?= $service ?>" tabindex="0"<?= ($selectedService ?: '2') !== (string) $service ? ' hidden' : '' ?>>
             <div class="ur-panel-head app-table-heading">
                 <div><h2 id="tn-dpjp-title-<?= $service ?>" class="app-table-title">Tarif negatif per dokter · <?= $label ?></h2><p class="app-table-description">Bandingkan total episode, episode negatif, dan persentasenya per dokter pada periode terpilih.</p></div>
                 <div class="app-table-search"><label for="tn-dpjp-search-<?= $service ?>" class="visually-hidden">Cari DPJP <?= strtolower($label) ?></label><input id="tn-dpjp-search-<?= $service ?>" type="search" class="form-control form-control-solid" placeholder="Cari nama DPJP…" maxlength="200"></div>

@@ -3,21 +3,25 @@
 namespace Modules\Ur\Controllers;
 
 use App\Controllers\BaseController;
-use Modules\Ur\Models\TarifnegatifModel;
+use Modules\Ur\Models\TarifpositifModel;
 
-class Tarifnegatif extends BaseController
+class Tarif extends BaseController
 {
     protected $md;
+    private $tariffType;
 
     public function __construct()
     {
         parent::__construct();
-        $this->md = new TarifnegatifModel();
+        $this->tariffType = request()->getGet('type') ?? 'positif';
+        if (in_array($this->tariffType, ['positif', 'negatif'], true)) {
+            $this->md = $this->tariffType === 'positif' ? new TarifpositifModel() : new \Modules\Ur\Models\TarifnegatifModel();
+        }
     }
 
     public function index()
     {
-        return $this->renderPage('v_tarifnegatif');
+        return $this->renderPage('v_tarif');
     }
 
     public function detail()
@@ -33,6 +37,7 @@ class Tarifnegatif extends BaseController
 
     private function renderPage(string $view)
     {
+        if (!$this->md) return $this->errorResponse(422, 'Jenis selisih tarif tidak valid.');
         $year = request()->getGet('year');
         $selectedYear = $this->validYear($year) ? (int) $year : (int) date('Y');
         $month = request()->getGet('month');
@@ -49,14 +54,17 @@ class Tarifnegatif extends BaseController
             'contents' => view('Modules\\Ur\\Views\\' . $view, [
                 'periode' => $periode,
                 'selectedMonth' => $selectedMonth,
+                'selectedYear' => $selectedYear,
                 'selectedService' => $selectedService,
-                'tariffType' => 'negatif',
+                'tariffType' => $this->tariffType,
             ]),
         ]);
     }
 
     private function dataResponse($method)
     {
+        if (!$this->md) return $this->errorResponse(422, 'Jenis selisih tarif tidak valid.');
+        if (strtoupper(request()->getMethod()) !== 'POST') return $this->errorResponse(405, 'Gunakan metode POST.');
         $post = request()->getPost();
         $year = $post['selectperiode'] ?? '';
         if (!$this->validYear($year)) {
@@ -88,7 +96,7 @@ class Tarifnegatif extends BaseController
             }
             return response()->setJSON(['responseCode' => '00', 'responseHead' => 'success', 'responseDesc' => 'Data berhasil dimuat.', 'responseResult' => $result]);
         } catch (\Throwable $e) {
-            log_message('error', 'UR negative tariff query failed.');
+            log_message('error', 'UR tariff query failed.');
             return $this->errorResponse(500, 'Data gagal dimuat. Silakan coba kembali.');
         }
     }

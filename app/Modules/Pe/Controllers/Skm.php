@@ -85,6 +85,18 @@ class Skm extends Prem
         return $result;
     }
 
+    protected function combinedProgress(array $instrument, array $questions): array
+    {
+        $service = \Modules\Pe\Config\GeneralQuestionnaires::instrumentService($instrument);
+        $linked = $service === null ? null : (new SkmModel())->linkedPrem($service, $instrument['group_id'], $instrument['org_id']);
+        $premQuestions = $linked ? (new \Modules\Pe\Models\PremModel())->questions($linked['instrument_id']) : [];
+        $domains = [];
+        foreach ($premQuestions as $question) {
+            $domains[$question['domain_id']] = $question['domain'];
+        }
+        return ['completed' => 0, 'total' => count($questions) + count($premQuestions), 'upcomingDomains' => array_values($domains)];
+    }
+
     public function submitprem()
     {
         // The second stage stays on the SKM page, but uses PREM validation and transaction tables.
@@ -156,11 +168,18 @@ class Skm extends Prem
             if (array_key_exists($field, $source)) $premTokens[$nextToken][$field] = $source[$field];
         }
         $this->saveFormTokens($premTokens, 'prem_form_tokens');
+        $skmAnswers = (new SkmModel())->responseDetails($id, $tenant['group_id'], $tenant['org_id']);
+        $completedDomains = [];
+        foreach ($skmAnswers as $answer) {
+            $completedDomains[$answer['domain_id']] = $answer['domain_name'];
+        }
         return view('Modules\Pe\Views\v_prem', [
             'surveyType' => 'PREM', 'surveyPath' => 'pe/skm', 'phase' => null,
             'instrument' => $instrument, 'questions' => $questions, 'error' => '', 'tenant' => $tenant,
             'submissionToken' => $nextToken, 'revision' => \Modules\Pe\Models\PremModel::revision($questions),
             'visit' => $premTokens[$nextToken],
+            'combinedProgress' => ['completed' => count($skmAnswers), 'total' => count($skmAnswers) + count($questions), 'completedDomains' => array_values($completedDomains)],
+            'skmReview' => ['answers' => $skmAnswers, 'suggestions' => $source['suggestions'] ?? ''],
             'respondentEditUrl' => site_url('pe/skm') . '?' . http_build_query($tenant + [
                 'instrument_id' => $source['instrument_id'], 'form' => $sourceToken, 'edit' => '1',
             ]),

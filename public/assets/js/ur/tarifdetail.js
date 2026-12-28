@@ -95,7 +95,7 @@
         const {year, month, service} = scope();
 
         request = $.ajax({
-            url: url + 'ur/tarif' + tariffType + '/cases',
+            url: url + 'ur/tarif/cases?type=' + tariffType,
             type: 'POST',
             dataType: 'json',
             data: {

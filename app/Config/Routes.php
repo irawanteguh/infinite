@@ -67,7 +67,14 @@ $routes->post('bahv/importtxtbahv', '\App\Controllers\Bahv::importtxtbahv');
 $routes->post('developer/backupdb/delete/(:segment)', '\Modules\Developer\Controllers\Backupdb::delete/$1');
 $routes->get('developer/faq', '\Modules\Developer\Controllers\Faq::index');
 $routes->get('educations/mrmik', '\Modules\Educations\Controllers\Mrmik::index');
-$routes->get('pe/dashboardprom', '\Modules\Pe\Controllers\Dashboardprom::index');
+foreach (['tarifpositif' => 'positif', 'tarifnegatif' => 'negatif'] as $legacyTariff => $tariffType) {
+    foreach (['' => '', '/detail' => '/detail'] as $legacySuffix => $targetSuffix) {
+        $routes->get('ur/' . $legacyTariff . $legacySuffix, static function () use ($tariffType, $targetSuffix) {
+            $filters = array_intersect_key(request()->getGet(), array_flip(['year', 'month', 'service']));
+            return redirect()->to(site_url('ur/tarif' . $targetSuffix) . '?' . http_build_query(['type' => $tariffType] + $filters));
+        });
+    }
+}
 
 /*
 |--------------------------------------------------------------------------

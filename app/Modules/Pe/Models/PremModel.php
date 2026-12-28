@@ -112,7 +112,7 @@ class PremModel extends Model
     {
         return $this->db->table($this->responseDetail . ' r')
             ->where('h.active', '1')
-            ->select('r.response_id, r.question_id, r.domain_id, d.name AS domain_name, q.question AS question_text, r.sort_order, r.score')
+            ->select('r.response_id, r.question_id, r.domain_id, d.name AS domain_name, q.question AS question_text, q.answer_options, r.sort_order, r.score')
             ->join($this->responseHeader . ' h', 'h.response_id = r.response_id AND h.group_id = r.group_id AND h.org_id = r.org_id')
             ->join('dt01_pe_instrument_ms i', 'i.instrument_id = h.instrument_id AND i.group_id = h.group_id AND i.org_id = h.org_id')
             ->join('dt01_pe_question_ms q', 'q.question_id = r.question_id AND q.instrument_id = h.instrument_id AND q.group_id = h.group_id AND q.org_id = h.org_id')
@@ -150,7 +150,7 @@ class PremModel extends Model
             if ($previous) return $previous['response_id'];
         }
         $respondent = ($isSkmInstrument || ($linkedSkm && isset($context['respondent_name'])))
-            ? \Modules\Pe\Config\InpatientRespondent::validate($context, ($context['service_type'] ?? '') === 'RJ') : [];
+            ? \Modules\Pe\Config\InpatientRespondent::validate($context, ($context['service_type'] ?? '') === 'RJ', $this->instrumentType === 'SKM') : [];
         $answers = $this->validateAnswers($questions, $answers);
         $survey = [];
         if (in_array($this->instrumentType, ['PREM', 'SKM'], true)) {

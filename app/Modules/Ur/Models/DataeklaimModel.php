@@ -72,8 +72,8 @@ class DataeklaimModel extends Model
             throw new \DomainException('Penanda status Automated Flag belum tersedia. Administrator perlu menjalankan migrasi status.');
         }
         $builder = $this->db->table('dt01_bpjs_ur_dt AS a')->where('a.kode_rs', $koders);
-        if ($selection === 'synced') $builder->where('a.' . $statusColumn, 1);
-        if ($selection === 'unsynced') $builder->where('a.' . $statusColumn, 0);
+        if ($selection === 'synced') $builder->where('a.synced', 1);
+        if ($selection === 'unsynced') $builder->where('a.synced', 0);
         return $builder;
     }
 
@@ -111,14 +111,13 @@ class DataeklaimModel extends Model
             $builder->where('DATE(a.discharge_date)', $day);
         }
         $expressions = TariffComparison::expressions('a.tarif_rs', 'a.total_tarif', 'a.idrg_total_tarif');
-        $statusColumn = TariffComparison::statusColumn($this->db);
-        $changed = ['COALESCE(a.' . $statusColumn . ', 0) <> 1'];
+        $changed = ['a.synced <> 1'];
         foreach ($expressions as $column => $expression) {
             $builder->set($column, $expression, false);
             $operator = $this->db->DBDriver === 'SQLite3' ? 'IS' : '<=>';
             $changed[] = "NOT (a.$column $operator ($expression))";
         }
-        $builder->set($statusColumn, 1)->where('(' . implode(' OR ', $changed) . ')', null, false);
+        $builder->set('synced', 1)->where('(' . implode(' OR ', $changed) . ')', null, false);
         if (!$builder->update()) throw new \RuntimeException('Automated Flag gagal.');
         return $this->db->affectedRows();
     }

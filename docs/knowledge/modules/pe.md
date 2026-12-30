@@ -2,7 +2,7 @@
 
 Pada tahap **Data Responden** SKM IGD, Rawat Jalan (RJ), dan Rawat Inap (RI), nama responden wajib diisi, maksimal 200 karakter. Form dan server menolak nama kosong atau hanya spasi sebelum melanjutkan maupun menyimpan jawaban. No. HP tetap opsional.
 
-Di Master Kuesioner, buka **Edit instrumen** untuk PREM dan centang layanan pada **Gabungkan dengan SKM**. Migrasi [tautan PREM dan SKM](../../../app/Modules/Pe/Database/2026-12-21-000001_AddPremSkmServices.php), yang juga dijalankan oleh `php spark pe:setup`, menetapkan SKM IGD, RJ, dan RI ke `PREM_RS` yang sudah ada pada setiap organisasi. Setiap layanan hanya dapat dimiliki satu instrumen per group dan organisasi. Untuk memindahkan tautan, lepaskan dari instrumen lama lalu centang pada instrumen tujuan. Pengisian untuk layanan tanpa tautan selesai setelah SKM. Respons lama tetap memakai instrumen PREM yang tersimpan pada respons tersebut.
+Di Master Kuesioner, buka **Edit instrumen** untuk PREM dan centang layanan pada **Gabungkan dengan SKM**. Migrasi [tautan PREM dan SKM](../../../app/Modules/Pe/Database/2026-12-21-000001_AddPremSkmServices.php), menetapkan SKM IGD, RJ, dan RI ke `PREM_RS` yang sudah ada pada setiap organisasi. Setiap layanan hanya dapat dimiliki satu instrumen per group dan organisasi. Untuk memindahkan tautan, lepaskan dari instrumen lama lalu centang pada instrumen tujuan. Pengisian untuk layanan tanpa tautan selesai setelah SKM. Respons lama tetap memakai instrumen PREM yang tersimpan pada respons tersebut.
 
 Instrumen PROM menyimpan pilihan layanan IGD, Rawat Jalan, dan Rawat Inap pada kolom `prom_services`. Form tambah/edit mewajibkan minimal satu layanan. Halaman kunjungan menampilkan semua layanan dan menonaktifkan layanan di luar konfigurasi dengan latar merah soft serta teks dan garis tepi merah. Satu layanan otomatis terpilih. Instrumen lama dengan konfigurasi null mendukung ketiga layanan sampai disunting.
 
@@ -17,7 +17,7 @@ Model memakai koneksi CI4. Tabel `dt01_pe_instrument_ms`, `dt01_pe_question_ms`,
 
 Perintah [`pe:purge-responses`](../../../app/Commands/PurgePeResponses.php) menampilkan jumlah transaksi SKM, PREM, dan PROM untuk satu group dan organisasi. Jalankan `php spark pe:purge-responses <group_id> <org_id>` untuk pratinjau. Setelah target diperiksa dan cadangan diverifikasi, tambahkan `--execute` untuk menghapus permanen semua respons aktif dan nonaktif pada cakupan itu, termasuk detail jawabannya. Perintah memakai database default aplikasi. Detail dihapus sebelum header, dengan header PREM dihapus sebelum SKM. Master instrumen, pertanyaan, dan domain tidak termasuk dalam cakupan.
 
-Kolom No. HP opsional tersedia pada tahap Data Responden SKM. Nilainya disimpan sebagai teks di header respons SKM, dengan `NULL` untuk isian kosong. Kolom ditambahkan melalui [migrasi No. HP SKM](../../../app/Modules/Pe/Database/2026-12-02-000001_AddSkmRespondentPhone.php) yang juga dijalankan oleh `php spark pe:setup`.
+Kolom No. HP opsional tersedia pada tahap Data Responden SKM. Nilainya disimpan sebagai teks di header respons SKM, dengan `NULL` untuk isian kosong. Kolom ditambahkan melalui [migrasi No. HP SKM](../../../app/Modules/Pe/Database/2026-12-02-000001_AddSkmRespondentPhone.php).
 
 Pada tahap Data Responden SKM Rawat Inap, responden wajib memilih lantai 3–11 selain kelas perawatan. [Migrasi lantai SKM](../../../app/Modules/Pe/Database/2026-12-21-000002_AddSkmWardFloor.php) menambahkan kolom `ward_floor` pada header SKM. Respons lama serta respons IGD dan Rawat Jalan dapat memiliki nilai `NULL`.
 

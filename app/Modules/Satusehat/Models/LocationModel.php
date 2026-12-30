@@ -9,7 +9,7 @@ class LocationModel extends Model
     private function scope(string $group, string $org, string $target): array
     {
         if (!$this->db->tableExists(CreateLocationMaster::TABLE)) {
-            throw new \DomainException('Jalankan php spark satusehat:setup-location terlebih dahulu.');
+            throw new \DomainException('Skema Location belum tersedia. Hubungi administrator untuk menerapkan migrasi modul SATUSEHAT.');
         }
         return ['group_id' => $group, 'org_id' => $org, 'target_hash' => $target];
     }

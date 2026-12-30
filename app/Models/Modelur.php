@@ -39,8 +39,8 @@ class Modelur extends Model{
             foreach (['TARIF_RS', 'TOTAL_TARIF', 'IDRG_TOTAL_TARIF'] as $column) {
                 $values[] = 'CAST(' . $this->db->escape($data[$column] ?? null) . ' AS DECIMAL(18,2))';
             }
-            if ($statusColumn = TariffComparison::statusColumn($this->db)) {
-                $builder->set($statusColumn, 1);
+            if (TariffComparison::statusColumn($this->db) !== null) {
+                $builder->set('synced', 1);
             }
             foreach (TariffComparison::expressions(...$values) as $column => $expression) {
                 $builder->set($column, $expression, false);

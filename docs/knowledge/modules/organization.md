@@ -20,4 +20,4 @@ Halaman Department memakai koneksi `tests`. Aksi **Tambah anggota** menyimpan re
 
 Daftar departemen memakai `showDataLoading()` di `beforeSend`. Penyimpanan memakai `showActionLoading()`. Helper menutup loading saat request selesai. Refresh daftar menghancurkan instance DataTables sebelumnya sebelum mengisi ulang baris.
 
-Siapkan tabel pada koneksi `tests` dengan `php spark department:setup-members` sebelum merilis halaman Department. [Migrasi keanggotaan](../../../app/Modules/Organization/Database/2026-12-01-000001_CreateDepartmentMembers.php)
+Command setup keanggotaan lama telah dihapus setelah deployment. Definisi tabel pada koneksi `tests` tetap tersedia melalui file migrasi. [Migrasi keanggotaan](../../../app/Modules/Organization/Database/2026-12-01-000001_CreateDepartmentMembers.php)

@@ -25,7 +25,7 @@ class SetupSkm extends BaseCommand
             throw new \InvalidArgumentException('Organisasi belum memiliki master PE. Siapkan organisasi terlebih dahulu.');
         }
         $model = new MasterqusionerModel();
-        if (!$model->ready()) throw new \RuntimeException('Jalankan pe:setup terlebih dahulu.');
+        if (!$model->ready()) throw new \RuntimeException('Skema PE belum lengkap. Hubungi administrator untuk menerapkan migrasi modul PE.');
         $db->transBegin();
         try {
             foreach (GeneralQuestionnaires::SERVICES as $service => $definition) {

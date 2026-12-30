@@ -19,7 +19,7 @@ class SeedPeDummy extends BaseCommand
         $premModel = new PremModel();
         $promModel = new PromModel();
         if (!$premModel->responsesReady() || !$promModel->responsesReady()) {
-            throw new \RuntimeException('Jalankan pe:setup terlebih dahulu.');
+            throw new \RuntimeException('Skema PE belum lengkap. Hubungi administrator untuk menerapkan migrasi modul PE.');
         }
         $instruments = $db->table('dt01_pe_instrument_ms')->where('active', '1')->whereIn('type', ['PREM', 'PROM'])->whereNotIn('code', array_column(\Modules\Pe\Config\GeneralQuestionnaires::SERVICES, 'code'))
             ->orderBy('type')->orderBy('code')->get()->getResultArray();

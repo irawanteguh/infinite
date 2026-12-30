@@ -9,7 +9,7 @@ class OrganizationModel extends Model
     private function scope(string $group, string $org, string $target): array
     {
         if (!$this->db->tableExists(CreateOrganizationMaster::TABLE)) {
-            throw new \DomainException('Jalankan php spark satusehat:setup-organization terlebih dahulu.');
+            throw new \DomainException('Skema Organization belum tersedia. Hubungi administrator untuk menerapkan migrasi modul SATUSEHAT.');
         }
         return ['group_id' => $group, 'org_id' => $org, 'target_hash' => $target];
     }

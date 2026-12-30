@@ -17,8 +17,7 @@ class TariffComparison
     public static function statusColumn(BaseConnection $db): ?string
     {
         $fields = array_map('strtolower', $db->getFieldNames('dt01_bpjs_ur_dt'));
-        if (in_array('synced', $fields, true)) return 'synced';
-        return in_array('tariff_synced', $fields, true) ? 'tariff_synced' : null;
+        return in_array('synced', $fields, true) ? 'synced' : null;
     }
 
     // Arguments are internal SQL expressions, never request parameters.

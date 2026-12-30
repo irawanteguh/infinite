@@ -139,7 +139,7 @@ class Patient extends BaseController
             $environment = $service->environment((string)($input['environment_id'] ?? ''));
             $body = $this->patientPayload($input, $group, $org, $environment);
             $db = \Config\Database::connect();
-            if (!$db->fieldExists('mother_nik', 'dt01_satusehat_patient_ms')) throw new \DomainException('Jalankan php spark satusehat:setup-newborn terlebih dahulu.');
+            if (!$db->fieldExists('mother_nik', 'dt01_satusehat_patient_ms')) throw new \DomainException('Skema newborn belum lengkap. Hubungi administrator untuk menerapkan migrasi modul SATUSEHAT.');
             // Serialize creates per organization to prevent simultaneous duplicate POSTs.
             $lock = fopen(WRITEPATH . 'patient-create-' . $workspace->scope() . '.lock', 'c');
             if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new \DomainException('Penambahan pasien sedang diproses. Tunggu lalu perbarui daftar.');

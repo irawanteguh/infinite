@@ -20,7 +20,7 @@ class SeedSkmDummy extends BaseCommand
         $db = db_connect();
         $model = new SkmModel();
         if (!$model->responsesReady() || !$db->fieldExists('clinic', 'dt01_pe_skm_response_hd')) {
-            throw new \RuntimeException('Jalankan pe:setup terlebih dahulu.');
+            throw new \RuntimeException('Skema PE belum lengkap. Hubungi administrator untuk menerapkan migrasi modul PE.');
         }
         $instruments = $model->availableInstruments($group, $org);
         foreach (['IGD', 'RJ', 'RI'] as $service) {

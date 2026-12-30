@@ -2,7 +2,7 @@
 
 ## Koneksi
 
-[Database.php](../../app/Config/Database.php) mendefinisikan `default` (MySQLi) dan `tests` (SQLite3 in-memory). Constructor memilih `tests` pada environment `testing`. Model dengan `DBGroup = null` memakai grup default yang berlaku. [SetupCaMasters](../../app/Commands/SetupCaMasters.php) memilih grup bernama `default` secara eksplisit. Beberapa model menerima koneksi lewat constructor untuk pengujian. Dialek SQL produksi yang terlihat mencakup `YEAR`, `DATE_FORMAT` dan `LEAST`, sehingga cakupan SQLite terbatas pada kode yang kompatibel atau punya cabang khusus.
+[Database.php](../../app/Config/Database.php) mendefinisikan `default` (MySQLi) dan `tests` (SQLite3 in-memory). Constructor memilih `tests` pada environment `testing`. Model dengan `DBGroup = null` memakai grup default yang berlaku. Command setup CA lama telah dihapus setelah deployment; file migrasi CA tetap dipertahankan. Beberapa model menerima koneksi lewat constructor untuk pengujian. Dialek SQL produksi yang terlihat mencakup `YEAR`, `DATE_FORMAT` dan `LEAST`, sehingga cakupan SQLite terbatas pada kode yang kompatibel atau punya cabang khusus.
 
 ## Definisi dari migrasi
 

@@ -181,9 +181,9 @@ class Ur extends BaseController{
                 $cekData = $this->md->cekdatastatusur($sep, $koders);
 
                 if (empty($cekData)) {
-                    $result = $this->md->insertstatusur($data);
+                    $result = $this->md->insertstatusur($data, (string) session()->get('kodeppk'));
                 } else {
-                    $result = $this->md->updatestatusur($sep,$data);
+                    $result = $this->md->updatestatusur($sep,$data, (string) session()->get('kodeppk'));
                 }
 
                 if ($result === false) {

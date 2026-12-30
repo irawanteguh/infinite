@@ -5,6 +5,124 @@
         const form = document.querySelector('#review-filters');
         if (!form) return;
 
+        const reviewModal = document.getElementById('ek-review-modal');
+        if (reviewModal) {
+            let trigger = null;
+            $(document).on('click.reviewDetail', '.ek-review-open', function () {
+                    const button = this;
+                    const template = document.getElementById(button.dataset.reviewTemplate);
+                    if (!template) return;
+                    trigger = button;
+                    reviewModal.querySelector('.modal-body').replaceChildren(template.content.cloneNode(true));
+                    bootstrap.Modal.getOrCreateInstance(reviewModal).show(button);
+            });
+            reviewModal.addEventListener('hidden.bs.modal', () => {
+                reviewModal.querySelector('.modal-body').replaceChildren();
+                if (trigger?.isConnected) trigger.focus();
+                trigger = null;
+            });
+        }
+        let reviewRequest = null, reviewGeneration = 0;
+        const loadReview = (endpoint, updateUrl = true) => {
+            const generation = ++reviewGeneration;
+            if (reviewRequest) reviewRequest.abort();
+            reviewRequest = $.ajax({
+                url:endpoint.toString(), type:'GET', dataType:'html', timeout:60000,
+                beforeSend:xhr => showDataLoading('Menyiapkan Review E-Klaim', 'Memuat episode dan temuan sesuai filter terpilih.', xhr),
+                success:html => {
+                    if (generation !== reviewGeneration) return;
+                    const parsed = new DOMParser().parseFromString(html, 'text/html');
+                    const panel = parsed.querySelector('.ek-review .ek-panel');
+                    const current = document.querySelector('.ek-review .ek-panel');
+                    if (!panel || !current) { showReviewError('Respons tidak valid. Periksa sesi lalu muat ulang halaman.'); return; }
+                    current.replaceWith(document.importNode(panel, true));
+                    if (updateUrl) history.replaceState(null, '', endpoint.toString());
+                },
+                error:(xhr, state) => {
+                    if (state !== 'abort' && generation === reviewGeneration) {
+                        const parsed = new DOMParser().parseFromString(xhr.responseText || '', 'text/html');
+                        const message = parsed.querySelector('.ek-review .ek-status[role="alert"]')?.textContent;
+                        showReviewError(message || 'Review belum dapat dimuat. Ubah filter atau muat ulang halaman untuk mencoba kembali.');
+                    }
+                },
+                complete:() => { if (generation === reviewGeneration) reviewRequest = null; }
+            });
+        };
+        const showReviewError = message => {
+            const panel = document.querySelector('.ek-review .ek-panel');
+            if (!panel) return;
+            let status = panel.querySelector('[data-review-error]');
+            if (!status) { status = document.createElement('div'); status.className = 'ek-status is-error'; status.setAttribute('role', 'alert'); status.dataset.reviewError = ''; panel.prepend(status); }
+            status.textContent = message;
+        };
+        if (reviewModal) {
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const endpoint = new URL(form.action);
+                endpoint.search = new URLSearchParams(new FormData(form)).toString();
+                loadReview(endpoint);
+            });
+            $(document).on('click.reviewPage', '.ek-review .ek-table-footer a', function (event) {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                loadReview(new URL(this.href));
+            });
+            loadReview(new URL(window.location.href), false);
+        }
+        const reviewConfig = document.getElementById('review-status-config');
+        let writingReview = false;
+        const postReview = async (endpoint, data, showLoader = false) => {
+            data[reviewConfig.dataset.csrfName] = reviewConfig.dataset.csrfHash;
+            const token = response => {
+                if (response?.csrfName && response?.csrfHash) {
+                    reviewConfig.dataset.csrfName = response.csrfName;
+                    reviewConfig.dataset.csrfHash = response.csrfHash;
+                }
+            };
+            try {
+                const response = await $.ajax({url:endpoint, type:'POST', dataType:'json', timeout:120000, data, beforeSend:xhr => { if (showLoader) showActionLoading('Menyimpan status review', 'Memperbarui status temuan terpilih.', xhr); }});
+                token(response);
+                if (response?.responseCode !== '00') throw new Error(response?.responseDesc || 'Respons pemeriksaan tidak valid.');
+                return response.result;
+            } catch (error) {
+                token(error.responseJSON);
+                throw new Error(error.responseJSON?.responseDesc || error.message || 'Koneksi terputus. Periksa hasil sebelum mencoba lagi.');
+            }
+        };
+        if (reviewConfig) {
+            $(document).on('change.reviewStatus', '#ek-review-modal .review-status-select', async function () {
+                const control=this, previous=control.dataset.savedStatus;
+                if (writingReview) { control.value=previous; return; }
+                writingReview=true;
+                control.disabled=true;
+                const message=control.parentElement.querySelector('.review-status-message');
+                message.textContent='Menyimpan…';
+                try {
+                    await postReview(reviewConfig.dataset.statusEndpoint,{finding_id:control.dataset.findingId,review_status:control.value},true);
+                    control.dataset.savedStatus=control.value;
+                    document.querySelectorAll('template[id^="review-detail-"]').forEach(template => {
+                        const stored=template.content.querySelector('[data-finding-id="'+control.dataset.findingId+'"]');
+                        if (stored) {
+                            stored.dataset.savedStatus=control.value;
+                            stored.querySelectorAll('option').forEach(option=>{option.selected=option.value===control.value;option.toggleAttribute('selected',option.selected);});
+                        }
+                    });
+                    message.textContent='Tersimpan';
+                } catch (error) { control.value=previous; message.textContent=error.message; }
+                finally { control.disabled=false; writingReview=false; }
+            });
+        }
+        document.querySelector('#ek-sync')?.addEventListener('click', () => { window.location.assign(url + 'ur/dataeklaim#automated-flag'); });
+        const updateCategoryInfo = () => {
+            const selected = $('#review-category').val() || '';
+            document.querySelectorAll('[data-review-category]').forEach(card => {
+                card.hidden = card.dataset.reviewCategory !== selected;
+            });
+            const general = document.querySelector('[data-review-category-all]');
+            if (general) general.hidden = selected !== '';
+        };
+        $('#review-category').on('change', updateCategoryInfo);
+        updateCategoryInfo();
         $('#review-year').on('change', () => form.requestSubmit());
         $('#review-filters select').on('change', () => form.requestSubmit());
         const section = document.querySelector('#review-trends');
@@ -19,17 +137,16 @@
         const currentMonth = Number(section.dataset.currentMonth);
 
         const loadTrends = async () => {
-            status.textContent = 'Menghitung tren dari data E-Klaim…';
+            status.textContent = 'Memuat tren hasil pemeriksaan tersimpan…';
             const counts = Array.from({length:12}, () => ({}));
             const endpoint = new URL(section.dataset.endpoint);
             endpoint.searchParams.set('year', section.dataset.year);
             endpoint.searchParams.set('service', section.dataset.service);
             try {
-                const response = await fetch(endpoint, {
-                    cache:'no-store', headers:{Accept:'application/json'}
+                const {months} = await $.ajax({
+                    url:endpoint.toString(), type:'GET', dataType:'json', cache:false, timeout:45000,
+                    beforeSend:xhr => showDataLoading('Menyiapkan tren Review E-Klaim', 'Memuat tren temuan sesuai periode dan layanan terpilih.', xhr)
                 });
-                if (!response.ok) throw new Error('Tren gagal dimuat.');
-                const {months} = await response.json();
                 if (!months || typeof months !== 'object') throw new Error('Hasil tren tidak valid.');
                 for (let month = 1; month <= 12; month++) {
                     counts[month - 1] = months[month] || {};
@@ -37,7 +154,7 @@
 
                 const last = counts.reduce((latest, month, index) => month.episodes ? index : latest, -1);
                 if (last < 0) {
-                    status.textContent = 'Tidak ada data episode untuk tahun dan layanan ini.';
+                    status.textContent = 'Belum ada pemeriksaan tersimpan untuk tahun dan layanan ini. Jalankan Automated Flag pada Data E-Klaim.';
                     return;
                 }
 
@@ -265,7 +382,7 @@
         const choice = await Swal.fire({
             titleText:'Pilih cakupan Automated Flag',
             width:'min(760px, calc(100vw - 32px))',
-            html:'<p>Mencakup seluruh periode dan layanan rumah sakit akun. Filter halaman dan pencarian tidak membatasi proses ini.</p><div class="app-filter-options ek-sync-options" role="group" aria-label="Cakupan Automated Flag">' +
+            html:'<p>Memperbarui flag tarif dan hasil temuan untuk seluruh periode rumah sakit akun. Pilihan di bawah membatasi baris tarif; pemeriksaan temuan memakai seluruh episode dan menggunakan kembali hasil yang belum berubah. Filter halaman diabaikan.</p><div class="app-filter-options ek-sync-options" role="group" aria-label="Cakupan Automated Flag">' +
                 [['unsynced','Belum diproses'],['synced','Sudah diproses'],['all','Semua baris']].map(([value,label]) =>
                     '<button type="button" class="btn btn-sm app-filter-option" data-sync-selection="' + value + '" aria-pressed="' + (value === 'unsynced') + '">' + label + '</button>').join('') + '</div>',
             showCancelButton:true, confirmButtonText:'Mulai Automated Flag', cancelButtonText:'Batal',
@@ -297,7 +414,7 @@
         syncButton.disabled = true;
         syncButton.setAttribute('aria-busy', 'true');
         syncButton.querySelector('span').textContent = 'Automated Flag · Memproses…';
-        $('#ek-sync-status').removeClass('is-error').text('Menghitung dan menyimpan selisih serta flag untuk seluruh periode rumah sakit akun…');
+        $('#ek-sync-status').removeClass('is-error').text('Memperbarui flag tarif dan hasil temuan untuk seluruh periode rumah sakit akun…');
         const send = async extra => {
             const payload = {...data, ...extra};
             payload[syncButton.dataset.csrfName] = syncButton.dataset.csrfHash;
@@ -312,7 +429,7 @@
             }
         };
         (async () => {
-            let processed = 0, updated = 0, stopRequested = false;
+            let processed = 0, updated = 0, reviewed = 0, computed = 0, stopRequested = false;
             await Swal.fire({
                 titleText:'Automated Flag · ' + selectionLabels[data.selection],
                 width:'min(560px, calc(100vw - 32px))',
@@ -330,12 +447,14 @@
                         popup.querySelector('[data-sync-stop-note]').textContent = 'Permintaan berhenti diterima. Menunggu respons aktif; tidak ada batch berikutnya yang dikirim.';
                     });
                     try {
-                        const {plan} = await send({mode:'plan'});
-                        if (!Array.isArray(plan)) throw new Error('Cakupan tidak valid.');
-                        const total = plan.reduce((sum, batch) => sum + Number(batch.total), 0);
+                        const {plan, reviewPlan} = await send({mode:'plan'});
+                        if (!Array.isArray(plan) || !Array.isArray(reviewPlan)) throw new Error('Cakupan tidak valid.');
+                        const tariffTotal = plan.reduce((sum, batch) => sum + Number(batch.total), 0);
+                        const reviewTotal = reviewPlan.reduce((sum, batch) => sum + Number(batch.total), 0);
+                        const total = tariffTotal + reviewTotal;
                         const render = () => {
-                            const percent = total ? Math.round(processed / total * 100) : 100;
-                            popup.querySelector('[data-sync-count]').textContent = nf.format(processed) + ' / ' + nf.format(total) + ' baris (' + percent + '%) · ' + nf.format(updated) + ' diperbarui';
+                            const percent = total ? Math.min(100, Math.round((processed + reviewed) / total * 100)) : 100;
+                            popup.querySelector('[data-sync-count]').textContent = 'Tarif: ' + nf.format(processed) + '/' + nf.format(tariffTotal) + ' baris · Temuan: ' + nf.format(reviewed) + '/' + nf.format(reviewTotal) + ' episode (' + percent + '%)';
                             const bar = popup.querySelector('[data-sync-bar]');
                             bar.style.width = percent + '%'; bar.setAttribute('aria-valuenow', String(percent));
                         };
@@ -346,14 +465,30 @@
                             const response = await send({day:batch.day});
                             processed += Number(batch.total); updated += numeric(response.updated); render();
                         }
+                        for (const job of reviewPlan) {
+                            if (stopRequested) break;
+                            let after = '';
+                            do {
+                                if (stopRequested) break;
+                                popup.querySelector('[data-sync-stage]').textContent = 'Memeriksa temuan tahun ' + job.year;
+                                const response = await send({mode:'review', year:String(job.year), after});
+                                if (!response.review) throw new Error('Respons pemeriksaan temuan tidak valid.');
+                                reviewed += numeric(response.review.processed);
+                                computed += numeric(response.review.computed);
+                                render();
+                                if (!response.review.next) break;
+                                if (response.review.next === after) throw new Error('Cursor temuan tidak bergerak. Jalankan Automated Flag kembali.');
+                                after = response.review.next;
+                            } while (true);
+                        }
                         succeeded = !stopRequested;
                         popup.querySelector('[data-sync-stage]').textContent = stopRequested ? 'Automated Flag dihentikan oleh pengguna' : 'Automated Flag selesai';
                         popup.querySelector('.report-progress-step').classList.replace('is-current', 'is-complete');
                         popup.querySelector('.report-progress-icon').innerHTML = stopRequested ? '<i class="bi bi-stop-fill" aria-hidden="true"></i>' : '<i class="bi bi-check-lg" aria-hidden="true"></i>';
-                        $('#ek-sync-status').text((stopRequested ? 'Automated Flag dihentikan. ' : 'Automated Flag selesai. ') + nf.format(processed) + ' baris diproses; ' + nf.format(updated) + ' diperbarui.');
+                        $('#ek-sync-status').text((stopRequested ? 'Automated Flag dihentikan. ' : 'Automated Flag selesai. ') + nf.format(updated) + ' baris tarif diperbarui; ' + nf.format(reviewed) + ' episode ditinjau sistem, ' + nf.format(computed) + ' diperiksa ulang.');
                     } catch (error) {
                         popup.querySelector('[data-sync-stage]').textContent = 'Proses terhenti: ' + error.message;
-                        $('#ek-sync-status').addClass('is-error').text('Automated Flag terhenti setelah ' + nf.format(processed) + ' baris. ' + error.message);
+                        $('#ek-sync-status').addClass('is-error').text('Automated Flag terhenti setelah ' + nf.format(processed) + ' baris tarif dan ' + nf.format(reviewed) + ' episode temuan. ' + error.message);
                     } finally {
                         stopButton.remove();
                         popup.querySelector('[data-sync-stop-note]').textContent = stopRequested ? 'Batch yang sudah selesai tetap tersimpan. Automated Flag dapat dijalankan kembali.' : '';
@@ -372,6 +507,7 @@
             load();
         })();
     });
+    if (syncButton && window.location.hash === '#automated-flag') queueMicrotask(() => syncButton.click());
     const reviewLink = document.querySelector('#ek-review-link');
     if (reviewLink) {
         const reviewUrl = new URL(reviewLink.href);

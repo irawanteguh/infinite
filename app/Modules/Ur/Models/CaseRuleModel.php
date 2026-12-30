@@ -112,6 +112,8 @@ class CaseRuleModel extends Model
                 }
                 $findings[] = [
                     'category' => $this->ruleSet === 'topup' ? 'topup' : 'koding',
+                    'rule_code' => $this->ruleSet . '.' . substr(hash('sha256', json_encode($rule)),0,32),
+                    'entry_status' => $this->ruleSet === 'topup' ? $status : null,
                     'title' => $rule['description'] ?? '',
                     'note' => $note,
                 ];
@@ -167,6 +169,7 @@ class CaseRuleModel extends Model
         $reviewFields = $pendingOnly ? ', a.vent_hour, a.icu_indikator, a.icu_los' : '';
         $query = "SELECT a.ptd, a.sep, a.mrn, a.nama_pasien, a.dpjp, a.los, a.diaglist, a.proclist,
             a.total_tarif, a.tarif_rs, a.idrg_total_tarif, a.sl, a.inacbg,
+            a.selisih_inacbg, a.flag_inacbg, a.selisih_idrg, a.flag_idrg,
             a.in_sp, a.in_sr, a.in_si, a.in_sd, a.tarif_sp, a.tarif_sr, a.tarif_si, a.tarif_sd, $extraData,
             DATE_FORMAT(a.admission_date, '%d.%m.%Y') admission_date,
             DATE_FORMAT(a.discharge_date, '%d.%m.%Y') discharge_date,

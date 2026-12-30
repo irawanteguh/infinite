@@ -76,3 +76,25 @@ Penerapan rename produksi selesai: hanya kolom `synced` tersedia (`TINYINT(1) NO
 Setelah rename produksi, proses Automated Flag dan impor hanya mengenali kolom `synced`; fallback nama lama dihapus. Query seleksi/UPDATE dan penandaan impor memakai `synced` secara eksplisit. Migrasi historis dan rollback rename tetap menyebut nama lama untuk riwayat skema; bukan fallback proses operasional. Setup indeks juga mensyaratkan `synced`.
 
 Atas permintaan pengguna, empat command migrasi Automated Flag yang selesai diterapkan (penambahan kolom perbandingan, penanda status, indeks gabungan, dan rename status) dihapus dari `app/Commands`. Command setup/pemeliharaan modul lain dan seluruh file dalam folder Database masing-masing modul tetap dipertahankan. Penghapusan wrapper CLI tidak menjalankan rollback atau mengubah database produksi.
+
+Tabel Review E-Klaim menampilkan INA-CBG dan Severity dalam kolom terpisah. Severity membaca `sl` yang sudah dimuat untuk episode; nilai kosong tampil —. Baris rincian temuan mencakup seluruh 13 kolom.
+
+Review E-Klaim menampilkan empat kolom hasil tersimpan (`selisih_inacbg`, `flag_inacbg`, `selisih_idrg`, `flag_idrg`) pada tabel dan rincian temuan. Query antrean umum dan sumber kasus top-up memilih keempat kolom secara langsung tanpa perhitungan ulang dari tarif. Cache antrean top-up dinaikkan versinya agar payload lama tidak kehilangan field baru. Severity tetap kolom terpisah; colspan rincian mengikuti 17 kolom. Nilai null tampil —, flag Lebih rendah memakai badge danger palet aplikasi.
+
+Tabel Review E-Klaim diringkas menjadi sembilan kolom, termasuk severity terpisah dan tombol Detail. Tanggal masuk, tarif, empat kolom selisih/flag tersimpan, diagnosis/prosedur, temuan, dan riwayat BAHV berada dalam satu modal Bootstrap xl yang dapat digulir dan fullscreen pada ponsel kecil. Isi berasal dari template baris yang sudah dimuat, tanpa permintaan data tambahan. Modal membersihkan isi dan mengembalikan fokus saat ditutup.
+
+Pemuatan Review E-Klaim memakai overlay `showDataLoading` bersama saat form filter disubmit atau pagination dibuka pada tab yang sama. Karena antrean memakai navigasi GET, overlay mengikuti navigasi dan dipulihkan saat pageshow/BFCache. Feed tren memakai jQuery AJAX dengan `beforeSend` serta timeout 45 detik; overlay ditutup otomatis saat sukses/gagal. Detail modal memakai data yang sudah dimuat sehingga tidak memerlukan request atau loading buatan.
+
+Review E-Klaim kini merender kerangka sebelum query antrean, kemudian membaca antrean melalui GET AJAX pada route yang sama dengan pemeriksaan izin tetap berlaku. `beforeSend` menampilkan overlay bersama saat kunjungan awal, perubahan filter dan pagination. Respons mengganti panel antrean tanpa memuat ulang shell; request lama dibatalkan saat filter berubah. Detail modal dibagi pasien/episode, diagnosis/prosedur, perbandingan tarif tersimpan, temuan, dan riwayat.
+
+Review E-Klaim menyediakan kartu Panduan kategori temuan sesudah filter, dengan parameter dan contoh pemicu aktual untuk data, koding, klinis, top-up, serta riwayat klaim. Rujukan implementasi: EpisodeReview dan evaluator CaseRuleModel dengan katalog Audit Koding/Top-up/PPK 1/Tumor. Kartu menjelaskan bahwa hasil tersimpan selisih/flag merupakan informasi perbandingan, bukan pemicu kategori tersebut. Tidak mengubah aturan atau keputusan review.
+
+Panduan kategori hanya menampilkan satu kartu sesuai pilihan Kategori temuan dan langsung berubah saat select diganti. Pilihan Semua kategori menampilkan penjelasan umum untuk memilih kategori, bukan seluruh kartu sekaligus.
+
+### Hasil Review tersimpan
+
+Implementasi penyimpanan hasil temuan terpisah tersedia di [Penyimpanan Review E-Klaim](ur-review-findings.md), termasuk struktur dua tabel, pemeriksaan batch eksplisit, status review, invalidasi sumber/versi, dan batas penerapan. Antrean/tren tidak menjalankan evaluator saat dibuka. Migrasi dua tabel telah diterapkan di produksi setelah persetujuan pengguna dan 29 pemeriksaan sintetis lulus. Kedua tabel masih kosong saat verifikasi; jalankan Automated Flag untuk pengisian awal. Keterangan alur review yang menghitung langsung di atas merupakan riwayat sebelum penyimpanan ini.
+
+Insert dan update impor TXT e-Klaim kini memperbarui kedua flagging: selisih/flag tarif dan `synced`, serta hasil temuan Review untuk provider sesi. Penyimpanan dilakukan dalam satu transaksi per baris; kegagalan temuan membatalkan perubahan sumber/flag tarif baris tersebut. Status review dipertahankan jika input aturan/versinya sama; perubahan tarif saja tidak mereset status review. Rincian dan batas tanggal kosong tercantum pada [penyimpanan Review](ur-review-findings.md).
+
+Automated Flag kini menggabungkan pemrosesan tarif dan hasil temuan dalam satu modal dua tahap dengan satu progress bar. Pilihan status membatasi tarif; tahap temuan tetap mencakup seluruh episode valid RS sesi pada tahun 2014–tahun berjalan dan memakai hasil yang belum berubah. Tombol pembaruan temuan terpisah dihapus. Review hanya menyediakan tautan ke Automated Flag; perubahan status petugas tetap tersedia dalam modal Detail. Tidak ada perubahan skema pada penggabungan alur ini.

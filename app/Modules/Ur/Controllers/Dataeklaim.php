@@ -69,9 +69,12 @@ class Dataeklaim extends BaseController
         $error = '';
         $data = ['rows' => [], 'history' => [], 'next' => ''];
         try {
-            $data = (new InternalReviewModel())->queue(
+            if (request()->isAJAX()) $data = (new InternalReviewModel())->queue(
                 $hospital, (string) $this->session->get('kodeppk'), $filters
             );
+        } catch (\DomainException $e) {
+            response()->setStatusCode(503);
+            $error = $e->getMessage();
         } catch (\Throwable $e) {
             log_message('error', 'Antrean review E-Klaim gagal dimuat ({type}, kode {code}).', [
                 'type' => get_class($e), 'code' => $e->getCode(),
@@ -79,6 +82,8 @@ class Dataeklaim extends BaseController
             response()->setStatusCode(503);
             $error = 'Antrean belum dapat dimuat. Silakan coba kembali.';
         }
+
+        if (request()->isAJAX()) return response()->setHeader('Cache-Control', 'private, no-store')->setBody(view('Modules\\Ur\\Views\\v_dataeklaimreview', $data + compact('filters', 'categories', 'error')));
 
         return view('template/dashboard-light-aside', [
             'reviewFilters' => $filters,
@@ -146,6 +151,33 @@ class Dataeklaim extends BaseController
         }
     }
 
+    public function reviewstatus()
+    {
+        return $this->reviewWrite(function () {
+            $id=request()->getPost('finding_id'); $status=request()->getPost('review_status');
+            if (!is_string($id) || !is_string($status)) throw new \InvalidArgumentException('Status review tidak valid.');
+            if (!(new \Modules\Ur\Models\ReviewFindingModel())->setStatus((string)$this->session->get('koders'),(string)$this->session->get('kodeppk'),$id,$status,(string)$this->session->get('userid'))) throw new \RuntimeException('Status belum tersimpan.');
+            return ['review_status'=>$status];
+        });
+    }
+
+    private function reviewWrite(callable $callback)
+    {
+        if (strtoupper(request()->getMethod())!=='POST') return $this->syncResponse(405,'Gunakan POST.')->setHeader('Allow','POST');
+        if (!$this->session->get('loggedin') || !$this->session->get('koders')) return $this->syncResponse(403,'Sesi organisasi belum tersedia.');
+        try {
+            service('security')->verify(request());
+            return $this->syncResponse(200,'Berhasil.')->setJSON(['responseCode'=>'00','result'=>$callback(),'csrfName'=>csrf_token(),'csrfHash'=>csrf_hash()]);
+        } catch (\CodeIgniter\Security\Exceptions\SecurityException $e) {
+            return $this->syncResponse(403,'Token keamanan berakhir. Muat ulang halaman.');
+        } catch (\DomainException | \InvalidArgumentException $e) {
+            return $this->syncResponse(422,$e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error','Penyimpanan review gagal ({type}).',['type'=>get_class($e)]);
+            return $this->syncResponse(503,'Pemeriksaan belum selesai. Batch sebelumnya tetap tersimpan; silakan coba lagi.');
+        }
+    }
+
     public function synctariffs()
     {
         if (strtoupper(request()->getMethod()) !== 'POST') {
@@ -161,10 +193,18 @@ class Dataeklaim extends BaseController
             if (!is_string($selection) || !in_array($selection, ['unsynced', 'synced', 'all'], true)) {
                 throw new \InvalidArgumentException('Pilih baris belum diproses, sudah diproses, atau semua baris.');
             }
+            if (request()->getPost('mode') === 'review') {
+                $year=request()->getPost('year'); $after=request()->getPost('after') ?? '';
+                if (!is_string($year) || !preg_match('/^[0-9]{4}$/D',$year) || (int)$year<2014 || (int)$year>(int)date('Y')
+                    || !is_string($after) || strlen($after)>100) throw new \InvalidArgumentException('Batch temuan tidak valid.');
+                $result=(new InternalReviewModel())->buildBatch($koders,(string)$this->session->get('kodeppk'),(int)$year,'',$after);
+                return $this->syncResponse(200,'Pemeriksaan temuan tersimpan.')->setJSON(['responseCode'=>'00','review'=>$result,'csrfName'=>csrf_token(),'csrfHash'=>csrf_hash()]);
+            }
             if (request()->getPost('mode') === 'plan') {
+                $reviewPlan=(new InternalReviewModel())->automatedReviewPlan($koders);
                 $plan = $this->md->tariffSyncPlan($koders, $selection);
                 return $this->syncResponse(200, 'Cakupan siap.')->setJSON([
-                    'responseCode' => '00', 'plan' => $plan, 'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
+                    'responseCode' => '00', 'plan' => $plan, 'reviewPlan' => $reviewPlan, 'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
                 ]);
             }
             $day = request()->getPost('day');

@@ -8,6 +8,8 @@ use Modules\Ur\Services\TariffComparison;
 class Modelur extends Model{
     protected $DBGroup = null;
     private $comparisonAvailable;
+    private $reviewStorageAvailable;
+    private $reviewModel;
 
     function cekdatastatusur($nomorsep, $koders){
         $query =
@@ -22,12 +24,40 @@ class Modelur extends Model{
         return $recordset->getResult();
     }
 
-    function insertstatusur($data){
-        return $this->writeBuilder($data)->insert();
+    function insertstatusur($data, string $provider = ''){
+        return $this->persistWithFlags($data, null, $provider);
     }
 
-    function updatestatusur($nomorsep, $data){
-        return $this->writeBuilder($data)->where('sep', $nomorsep)->where('kode_rs', $data['KODE_RS'])->update();
+    function updatestatusur($nomorsep, $data, string $provider = ''){
+        return $this->persistWithFlags($data, $nomorsep, $provider);
+    }
+
+    private function persistWithFlags(array $data, ?string $sep, string $provider): bool
+    {
+        $table=\Modules\Ur\Models\ReviewFindingModel::CHECKS;
+        if ($this->reviewStorageAvailable === null) $this->reviewStorageAvailable=$this->db->tableExists($table);
+        $this->db->transBegin();
+        try {
+            $builder=$this->writeBuilder($data);
+            $saved=$sep === null ? $builder->insert() : $builder->where('sep',$sep)->where('kode_rs',$data['KODE_RS'])->update();
+            if (!$saved) throw new \RuntimeException('Penyimpanan impor gagal.');
+            if ($this->reviewStorageAvailable && !$this->db->table($table)->where('kode_rs',$data['KODE_RS'])->where('sep',$data['SEP'])->update(['is_current'=>0])) throw new \RuntimeException('Invalidasi hasil review gagal.');
+            if ($this->reviewStorageAvailable) {
+                if ($this->reviewModel===null) $this->reviewModel=new \Modules\Ur\Models\InternalReviewModel($this->db);
+                $this->reviewModel->refreshImportedEpisode((string)$data['KODE_RS'],$provider,(string)$data['SEP'],$data['DISCHARGE_DATE'] ?? null);
+            }
+            if (!$this->db->transStatus() || !$this->db->transCommit()) throw new \RuntimeException('Transaksi impor gagal.');
+            return true;
+        } catch (\Throwable $e) {
+            if (!$this->db->transStatus()) {
+                // CI 4.4 keeps a failed transaction flag after a manual rollback.
+                // Complete this failed group in non-strict mode so later import rows can proceed.
+                $strict=$this->db->transStrict;
+                $this->db->transStrict(false);
+                try { $this->db->transComplete(); } finally { $this->db->transStrict($strict); }
+            } else $this->db->transRollback();
+            throw $e;
+        }
     }
 
     private function writeBuilder(array $data)

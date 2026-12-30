@@ -2,7 +2,7 @@
     <header class="ur-hero app-page-heading">
         <div>
             <h1>Tren Temuan</h1>
-            <p>Bandingkan jumlah episode yang perlu ditinjau dari bulan ke bulan.</p>
+            <p>Bandingkan jumlah episode dengan temuan dari hasil pemeriksaan tersimpan. Automated Flag pada Data E-Klaim sebelum membaca tren terbaru.</p>
         </div>
     </header>
     <section class="prem-card ur-filterbar app-filter-card" aria-labelledby="trend-filter-title">
@@ -28,7 +28,7 @@
         <div class="app-table-heading">
             <div>
                 <h2 id="review-trends-title" class="app-table-title">Tren temuan per kategori</h2>
-                <p class="app-table-description">SEP unik dengan temuan per bulan pulang, sepanjang tahun dan jenis layanan terpilih. Satu SEP bisa muncul pada beberapa kategori.</p>
+                <p class="app-table-description">SEP unik dengan temuan tersimpan dari episode yang sudah diperiksa, per bulan pulang dan jenis layanan terpilih. Satu SEP bisa muncul pada beberapa kategori.</p>
             </div>
         </div>
         <div class="ek-status" id="review-trend-status" role="status"></div>

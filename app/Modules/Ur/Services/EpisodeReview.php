@@ -33,7 +33,7 @@ class EpisodeReview
     {
         $findings = [];
         $add = static function ($category, $title, $note) use (&$findings): void {
-            $findings[] = compact('category', 'title', 'note');
+            $findings[] = compact('category', 'title', 'note') + ['rule_code'=>'episode.' . substr(hash('sha256',$category . ':' . $title . ':' . $note),0,32)];
         };
         $diagnoses = strtoupper(trim((string) $row['diaglist']));
         $procedures = strtoupper(trim((string) $row['proclist']));
@@ -112,7 +112,7 @@ class EpisodeReview
                 if (!$namedPattern && !in_array($status, ['PENDING', 'TIDAK LAYAK'], true)) continue;
                 $title = $label === '' ? 'Verifikasi BAHV · ' . $status : 'Pola BAHV · ' . $label;
                 $note = 'Tinjau alasan verifikasi historis pada SEP ini.';
-                $findings[$title] = ['category' => 'klaim', 'title' => $title, 'note' => $note];
+                $findings[$title] = ['category' => 'klaim', 'title' => $title, 'note' => $note, 'rule_code'=>'bahv.' . substr(hash('sha256',$title),0,32)];
             }
         }
         return array_values($findings);

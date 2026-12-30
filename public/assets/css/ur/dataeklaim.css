@@ -96,3 +96,12 @@
 .report-progress-popup [data-sync-stop].btn{background:var(--app-status-red-text)!important;border-color:var(--app-status-red-text)!important;color:#fff!important}
 .report-progress-popup [data-sync-stop].btn:not(:disabled):is(:hover,:active){background:var(--app-status-red-text)!important;border-color:var(--app-status-red-text)!important;color:#fff!important}
 .report-progress-popup [data-sync-stop].btn:focus-visible{outline:2px solid var(--app-status-red-text);outline-offset:3px}
+
+.ek-review table{min-width:1000px}
+#ek-review-modal .ek-detail{font-size:13px;line-height:1.6}
+#ek-review-modal .modal-body{min-width:0;overflow-wrap:anywhere}
+#ek-review-modal .ek-detail-field:nth-last-child(-n+2){grid-column:auto}
+
+#ek-review-modal .ek-review-finding{display:flex;flex-direction:column;gap:12px;min-width:0}
+#ek-review-modal .ek-review-finding h4{color:#234a54;line-height:1.5}
+#ek-review-modal .ek-review-finding p{color:#526d75;font-size:13px;line-height:1.7}

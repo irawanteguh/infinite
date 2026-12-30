@@ -14,6 +14,10 @@ class Ur extends BaseController{
     }
 
     public function importtxteklaim(){
+        $koders = (string) session()->get('koders');
+        if (!session()->get('loggedin') || $koders === '') {
+            return response()->setStatusCode(403)->setJSON(['responseCode' => '01', 'responMsg' => 'Sesi organisasi belum tersedia.']);
+        }
         $headersRaw = request()->getPost('headers');
         $rowsRaw    = request()->getPost('data');
 
@@ -68,6 +72,10 @@ class Ur extends BaseController{
                 $data = [];
 
                 $data["KODE_RS"]                = $this->cleanTxt($row["KODE_RS"]);
+                if ($data['KODE_RS'] !== $koders) {
+                    $failed++;
+                    continue;
+                }
                 $data["KELAS_RS"]               = $this->cleanTxt($row["KELAS_RS"]);
                 $data["KELAS_RAWAT"]            = $this->cleanTxt($row["KELAS_RAWAT"]);
                 $data["KODE_TARIF"]             = $this->cleanTxt($row["KODE_TARIF"]);
@@ -170,7 +178,7 @@ class Ur extends BaseController{
                 $data["IDRG_LOGIC_VERSION"]     = $this->cleanTxt($row["IDRG_LOGIC_VERSION"]);
                 $data["CREATED_BY"]             = isset($_SESSION["userid"]) ? $_SESSION["userid"] : "SYSTEM";
 
-                $cekData = $this->md->cekdatastatusur($sep);
+                $cekData = $this->md->cekdatastatusur($sep, $koders);
 
                 if (empty($cekData)) {
                     $result = $this->md->insertstatusur($data);

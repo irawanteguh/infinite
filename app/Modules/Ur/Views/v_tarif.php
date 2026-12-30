@@ -8,4 +8,5 @@ $tabFilters = ['year' => $selectedYear, 'month' => $selectedMonth ?: '', 'servic
         <?php endforeach; ?>
     </ul>
 </nav>
+<p class="text-muted mb-4">Pengelompokan Positif/Negatif mengikuti flag INA-CBG tersimpan. Selisih dan flag INA-CBG/iDRG berasal dari hasil Sync atau impor; data yang belum tersedia tidak dihitung ulang dari tarif sumber.</p>
 <?= view('Modules\\Ur\\Views\\v_tarif' . $tariffType, ['selectedMonth' => $selectedMonth, 'selectedService' => $selectedService]) ?>

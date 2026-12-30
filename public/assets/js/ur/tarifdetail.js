@@ -8,7 +8,7 @@
     const tariffType = document.getElementById('ur-executive').dataset.tariffType;
     const positive = tariffType === 'positif';
     const toolbarPrefix = positive ? 'tp' : 'tn';
-    const gapField = positive ? 'positive_gap' : 'negative_gap';
+    const gapField = 'selisih_inacbg';
     const gapClass = positive ? 'ur-positive' : 'ur-negative';
     const refreshButton = $('#' + toolbarPrefix + '-refresh');
     const scopeLink = document.getElementById('tarif-scope-link');
@@ -122,10 +122,16 @@
 
     function episodeDetail(row) {
         const field = (label, value) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+        const status = value => {
+            const tones = {'Sama':'info','Lebih tinggi':'success','Lebih rendah':'danger'};
+            return Object.prototype.hasOwnProperty.call(tones, value) ? '<span class="badge badge-light-' + tones[value] + '">' + esc(value) + '</span>' : '—';
+        };
         const codes = value => String(value ?? '').split(';').map(code => code.trim()).filter(Boolean).map(esc).join(', ') || '—';
         return '<div class="tp-episode"><div class="fw-semibold mb-3"><i class="bi bi-file-earmark-medical me-2" aria-hidden="true"></i>Rincian episode · ' + text(row.sep) + '</div>' +
             '<dl class="tp-episode-grid">' + field('Tanggal masuk', text(row.admission_date)) +
-            field('Tanggal pulang', text(row.discharge_date)) + field('IDRG', money(row.idrg_total_tarif)) + '</dl>' +
+            field('Tanggal pulang', text(row.discharge_date)) + field('Tarif RS', money(row.tarif_rs)) +
+            field('INA-CBG', money(row.total_tarif)) + field('Selisih INA-CBG', money(row.selisih_inacbg)) + field('Flag INA-CBG', status(row.flag_inacbg)) +
+            field('iDRG', money(row.idrg_total_tarif)) + field('Selisih iDRG', money(row.selisih_idrg)) + field('Flag iDRG', status(row.flag_idrg)) + '</dl>' +
             '<dl class="tp-episode-codes">' + field('Diagnosis', codes(row.diaglist)) +
             field('Prosedur', codes(row.proclist)) + '</dl></div>';
     }

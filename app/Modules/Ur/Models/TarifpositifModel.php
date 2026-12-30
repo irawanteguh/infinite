@@ -18,11 +18,11 @@ class TarifpositifModel extends Model
         $sql = "SELECT MONTH(discharge_date) AS month, ptd,
                        COALESCE(NULLIF(UPPER(TRIM(dpjp)), ''), 'Belum terisi') AS dpjp,
                        COUNT(*) AS all_episodes,
-                       SUM(CASE WHEN total_tarif > tarif_rs THEN 1 ELSE 0 END) AS positive_episodes,
-                       SUM(CASE WHEN total_tarif > tarif_rs THEN tarif_rs ELSE 0 END) AS tarif_rs,
-                       SUM(CASE WHEN total_tarif > tarif_rs THEN total_tarif ELSE 0 END) AS total_tarif,
-                       SUM(CASE WHEN total_tarif > tarif_rs THEN idrg_total_tarif ELSE 0 END) AS idrg_total_tarif,
-                       SUM(CASE WHEN total_tarif > tarif_rs THEN total_tarif - tarif_rs ELSE 0 END) AS positive_gap,
+                       SUM(CASE WHEN flag_inacbg = 'Lebih tinggi' THEN 1 ELSE 0 END) AS positive_episodes,
+                       SUM(CASE WHEN flag_inacbg = 'Lebih tinggi' THEN tarif_rs ELSE 0 END) AS tarif_rs,
+                       SUM(CASE WHEN flag_inacbg = 'Lebih tinggi' THEN total_tarif ELSE 0 END) AS total_tarif,
+                       SUM(CASE WHEN flag_inacbg = 'Lebih tinggi' THEN idrg_total_tarif ELSE 0 END) AS idrg_total_tarif,
+                       SUM(CASE WHEN flag_inacbg = 'Lebih tinggi' THEN selisih_inacbg ELSE NULL END) AS positive_gap,
                        MIN(discharge_date) AS first_discharge, MAX(discharge_date) AS last_discharge
                 FROM dt01_bpjs_ur_dt
                 WHERE kode_rs = ? AND discharge_date >= ? AND discharge_date < ?
@@ -35,8 +35,8 @@ class TarifpositifModel extends Model
     {
         $start = $month ? sprintf('%04d-%02d-01', $year, $month) : sprintf('%04d-01-01', $year);
         $end = $month ? date('Y-m-d', strtotime($start . ' +1 month')) : sprintf('%04d-01-01', $year + 1);
-        $where = 'a.kode_rs = ? AND a.discharge_date >= ? AND a.discharge_date < ? AND a.total_tarif > a.tarif_rs';
-        $params = [$koders, $start, $end];
+        $where = 'a.kode_rs = ? AND a.discharge_date >= ? AND a.discharge_date < ? AND a.flag_inacbg = ?';
+        $params = [$koders, $start, $end, 'Lebih tinggi'];
         if ($service !== '') {
             $where .= ' AND a.ptd = ?';
             $params[] = $service;
@@ -53,12 +53,13 @@ class TarifpositifModel extends Model
     {
         [$where, $params] = $this->filters($koders, $year, $month, $service, $search);
         $total = (int) $this->db->query('SELECT COUNT(*) AS total FROM dt01_bpjs_ur_dt a WHERE ' . $where, $params)->getRow()->total;
-        $orders = ['gap' => '(a.total_tarif - a.tarif_rs) DESC', 'date' => 'a.discharge_date DESC', 'tariff' => 'a.total_tarif DESC'];
+        $orders = ['gap' => 'a.selisih_inacbg DESC', 'date' => 'a.discharge_date DESC', 'tariff' => 'a.total_tarif DESC'];
         $order = $orders[$sort] ?? $orders['gap'];
         $offset = $total ? min($offset, (int) (floor(($total - 1) / $limit) * $limit)) : 0;
         $sql = "SELECT a.ptd, a.mrn, a.nama_pasien, a.sep, a.nokartu, a.dpjp, a.diaglist, a.proclist,
                        a.tarif_rs, a.total_tarif, a.idrg_total_tarif,
-                       (a.total_tarif - a.tarif_rs) AS positive_gap,
+                       a.selisih_inacbg, a.flag_inacbg, a.selisih_idrg, a.flag_idrg,
+                       a.selisih_inacbg AS positive_gap,
                        DATE_FORMAT(a.admission_date, '%d.%m.%Y') AS admission_date,
                        DATE_FORMAT(a.discharge_date, '%d.%m.%Y') AS discharge_date
                 FROM dt01_bpjs_ur_dt a WHERE " . $where . ' ORDER BY ' . $order . ', a.sep ASC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
@@ -71,6 +72,7 @@ class TarifpositifModel extends Model
         [$where, $params] = $this->filters($koders, $year, 0, '', '');
         return $this->db->query("SELECT a.ptd, a.mrn, a.nama_pasien, a.sep, a.nokartu, a.dpjp, a.diaglist, a.proclist,
             a.tarif_rs, a.total_tarif, a.idrg_total_tarif,
+                       a.selisih_inacbg, a.flag_inacbg, a.selisih_idrg, a.flag_idrg,
             DATE_FORMAT(a.admission_date, '%d.%m.%Y') AS admission_date,
             DATE_FORMAT(a.discharge_date, '%d.%m.%Y') AS discharge_date
             FROM dt01_bpjs_ur_dt a WHERE " . $where . ' ORDER BY a.admission_date ASC', $params)->getResult();

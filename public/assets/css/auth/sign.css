@@ -3,7 +3,12 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(455px, 1fr);
     min-height: 100vh;
     min-height: 100dvh;
-    background: var(--sp-paper);
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    background:
+        radial-gradient(ellipse 65% 90% at 23% 50%, rgb(142 214 205 / 33%), transparent 76%),
+        linear-gradient(115deg, var(--sp-soft), var(--sp-paper) 78%);
     color: var(--sp-ink);
     font: 14px/1.65 Poppins, sans-serif;
 }
@@ -28,6 +33,8 @@
 .login-main-header, .login-footer { justify-content: space-between; flex-wrap: wrap; }
 .login-wordmark img { display: block; max-width: 100%; height: auto; }
 .login-back { min-height: 44px; color: var(--sp-muted); font-size: 13px; }
+.login-back i { transition: transform var(--sp-normal) var(--sp-ease); }
+.login-back:hover i { transform: translateX(-3px); }
 .login-back i, .login-input i, .login-access-note i { color: inherit; }
 #infinite-login a:hover { color: var(--infinite-teal-hover); text-decoration: underline; }
 .login-heading { margin-bottom: 30px; }
@@ -47,8 +54,10 @@
     border: 1px solid var(--sp-line);
     padding-inline: 15px;
     border-radius: 12px;
-    transition: box-shadow var(--sp-fast), border-color var(--sp-fast);
+    background: var(--sp-glass);
+    transition: box-shadow var(--sp-fast), border-color var(--sp-fast), background var(--sp-fast);
 }
+#infinite-login .form-control:hover { border-color: var(--sp-mint); background: var(--sp-paper); }
 #infinite-login .form-control::placeholder { color: var(--sp-muted); }
 #infinite-login .form-control:focus { border-color: var(--sp-teal); box-shadow: 0 0 0 4px var(--sp-soft); outline-offset: 0; }
 #infinite-login .form-control[aria-invalid="true"] { border-color: var(--app-status-red-text); }
@@ -73,8 +82,11 @@
     font-weight: 600;
     --app-font-button: 15px;
     box-shadow: 0 8px 18px rgb(8 126 130 / 17%);
+    transition: transform var(--sp-normal) var(--sp-ease), box-shadow var(--sp-normal), background var(--sp-normal);
 }
-.login-card .indicator-label i { margin-left: 10px; }
+#infinite-login #kt_sign_in_submit:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgb(8 126 130 / 22%); }
+.login-card .indicator-label i { display: inline-block; margin-left: 10px; transition: transform var(--sp-normal) var(--sp-ease); }
+#infinite-login #kt_sign_in_submit:not(:disabled):hover .indicator-label i { transform: translateX(4px); }
 #infinite-login .login-access-note { margin-top: 20px; font-size: 12px; color: var(--sp-muted); justify-content: center; }
 .login-access-note i { color: var(--sp-teal); font-size: 16px; }
 .login-footer { padding-top: 20px; border-top: 1px solid var(--sp-line); font-size: 12px; color: var(--sp-muted); }
@@ -86,23 +98,36 @@
     display: grid;
     place-items: center;
     padding: 34px 4%;
-    margin: 16px 0 16px 16px;
-    border-radius: 28px;
-    background:
-        radial-gradient(ellipse at 55% 45%, rgb(8 126 130 / 58%), transparent 61%),
-        radial-gradient(circle, rgb(142 214 205 / 12%) 1px, transparent 1.1px) center / 22px 22px,
-        linear-gradient(145deg, var(--sp-night), var(--sp-deep) 75%);
-    color: var(--sp-ice);
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    color: var(--sp-ink);
     text-align: center;
 }
+.login-story::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 8% 4% 12%;
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse at 55% 42%, rgb(142 214 205 / 38%), transparent 66%),
+        radial-gradient(ellipse at 25% 72%, rgb(187 169 103 / 12%), transparent 55%);
+    pointer-events: none;
+    transition: transform 700ms var(--sp-ease), opacity 700ms;
+    opacity: .7;
+}
+.login-story:hover::before { transform: translateY(-6px) scale(1.06); opacity: 1; }
 .login-story-content { width: min(100%, 80vh, 880px); justify-items: center; }
-.login-eyebrow { color: var(--sp-mint); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .23em; }
-.login-story .spatial-scene { color: var(--sp-mint); margin: clamp(14px, 3vh, 50px) auto; }
-.login-story .scene-motion { color: var(--sp-ice); border-color: rgb(206 230 232 / 35%); background: var(--sp-night); }
-#infinite-login .scene-motion:focus-visible { outline-color: var(--sp-mint); }
-#infinite-login .login-story h2 { font-size: clamp(24px, 2.3vw, 38px); font-weight: 600; color: white; letter-spacing: -.035em; }
-.login-story h2 em { color: var(--sp-mint); font-style: normal; }
-#infinite-login .login-story-description { max-width: 48ch; font-size: 15px; line-height: 1.7; margin: 14px auto 0; }
+.login-eyebrow { color: var(--infinite-teal-hover); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .23em; }
+.login-story .spatial-scene { color: var(--sp-teal); margin: clamp(14px, 3vh, 50px) auto; }
+.login-story .scene-orbits { opacity: .17; transition: opacity 700ms, transform 700ms var(--sp-ease); }
+.login-story:hover .scene-orbits { opacity: .28; transform: rotate(-3deg) scale(1.025); }
+.login-story .scene-motion { color: var(--sp-teal); border-color: var(--sp-line); background: var(--sp-glass); }
+.login-story .scene-motion:hover { transform: translateY(-2px); border-color: var(--sp-mint); }
+#infinite-login .login-story h2 { font-size: clamp(24px, 2.3vw, 38px); font-weight: 600; color: var(--sp-deep); letter-spacing: -.035em; }
+.login-story h2 em { color: var(--sp-teal); font-style: normal; }
+#infinite-login .login-story-description { color: var(--sp-muted); max-width: 48ch; font-size: 15px; line-height: 1.7; margin: 14px auto 0; }
 @media (max-width: 991px) {
     #infinite-login { grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr); }
     #infinite-login .login-main { padding-inline: 26px; }
@@ -117,5 +142,8 @@
     .login-footer { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #infinite-login .form-control { transition: none; }
+    #infinite-login :is(.form-control, #kt_sign_in_submit, .indicator-label i, .login-back i, .scene-orbits, .scene-motion),
+    #infinite-login .login-story::before { transition: none; }
+    #infinite-login :is(#kt_sign_in_submit:not(:disabled):hover, #kt_sign_in_submit:hover .indicator-label i, .login-back:hover i, .login-story:hover .scene-orbits, .scene-motion:hover),
+    #infinite-login .login-story:hover::before { transform: none; }
 }

@@ -121,19 +121,22 @@ class Dataeklaim extends BaseController
         try {
             $koders = $this->session->get('koders');
             if (!$koders) return response()->setStatusCode(403)->setJSON(['draw' => $draw, 'responseDesc' => 'Sesi organisasi belum tersedia. Silakan masuk kembali.']);
-            $year = request()->getPost('selectperiode');
-            $service = request()->getPost('service') ?? '';
-            if (!is_string($service) || !in_array($service, ['', '1', '2'], true)) throw new \InvalidArgumentException('Jenis layanan tidak valid.');
-            $month = request()->getPost('month') ?? '';
-            if (!is_string($month) || ($month !== '' && !preg_match('/^(?:[1-9]|1[0-2])$/D', $month))) throw new \InvalidArgumentException('Pilih bulan yang valid.');
+            [$year, $service, $month] = $this->tariffScope();
+            $flags = [];
+            foreach (['flag_inacbg', 'flag_idrg'] as $key) {
+                $value = request()->getPost($key) ?? '';
+                if (!is_string($value) || !in_array($value, ['', 'Sama', 'Lebih tinggi', 'Lebih rendah'], true)) {
+                    throw new \InvalidArgumentException('Filter flag tidak valid.');
+                }
+                $flags[] = $value;
+            }
             $start = request()->getPost('start') ?? '0';
             $length = request()->getPost('length') ?? '10';
             $search = request()->getPost('search');
             $term = is_array($search) ? ($search['value'] ?? '') : '';
-            if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || (int) $year < 2014 || (int) $year > (int) date('Y')) throw new \InvalidArgumentException('Pilih periode tahun yang valid.');
             if (!is_scalar($start) || !ctype_digit((string) $start) || (int) $start > 10000000 || !is_scalar($length) || !ctype_digit((string) $length) || !in_array((int) $length, [10, 25, 50, 100], true)) throw new \InvalidArgumentException('Parameter halaman tidak valid.');
             if (!is_string($term) || mb_strlen($term) > 200) throw new \InvalidArgumentException('Pencarian maksimal 200 karakter.');
-            $result = $this->md->page((string) $koders, (int) $year, (int) $start, (int) $length, trim($term), request()->getPost('refreshSummary') === '1', $service, (int) $month);
+            $result = $this->md->page((string) $koders, (int) $year, (int) $start, (int) $length, trim($term), request()->getPost('refreshSummary') === '1', $service, (int) $month, $flags[0], $flags[1]);
             return response()->setJSON(['draw' => $draw, 'responseCode' => '00'] + $result);
         } catch (\InvalidArgumentException $e) {
             return response()->setStatusCode(422)->setJSON(['draw' => $draw, 'responseDesc' => $e->getMessage()]);
@@ -141,5 +144,69 @@ class Dataeklaim extends BaseController
             log_message('error', 'Data E-Klaim: {message}', ['message' => $e->getMessage()]);
             return response()->setStatusCode(503)->setJSON(['draw' => $draw, 'responseDesc' => 'Data belum dapat dimuat dari database. Silakan muat ulang.']);
         }
+    }
+
+    public function synctariffs()
+    {
+        if (strtoupper(request()->getMethod()) !== 'POST') {
+            return $this->syncResponse(405, 'Gunakan POST untuk Automated Flag.')->setHeader('Allow', 'POST');
+        }
+        $koders = (string) $this->session->get('koders');
+        if (!$this->session->get('loggedin') || $koders === '') {
+            return $this->syncResponse(403, 'Sesi organisasi belum tersedia. Silakan masuk kembali.');
+        }
+        try {
+            service('security')->verify(request());
+            $selection = request()->getPost('selection');
+            if (!is_string($selection) || !in_array($selection, ['unsynced', 'synced', 'all'], true)) {
+                throw new \InvalidArgumentException('Pilih baris belum diproses, sudah diproses, atau semua baris.');
+            }
+            if (request()->getPost('mode') === 'plan') {
+                $plan = $this->md->tariffSyncPlan($koders, $selection);
+                return $this->syncResponse(200, 'Cakupan siap.')->setJSON([
+                    'responseCode' => '00', 'plan' => $plan, 'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
+                ]);
+            }
+            $day = request()->getPost('day');
+            if (!is_string($day) || ($day !== 'undated' && !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $day))) throw new \InvalidArgumentException('Tanggal batch tidak valid.');
+            $updated = $this->md->syncSelectedTariffs($koders, $selection, $day);
+            return $this->syncResponse(200, 'Automated Flag selesai sesuai pilihan cakupan.', $updated);
+        } catch (\CodeIgniter\Security\Exceptions\SecurityException $e) {
+            return $this->syncResponse(403, 'Token keamanan berakhir. Muat ulang halaman lalu coba lagi.');
+        } catch (\InvalidArgumentException $e) {
+            return $this->syncResponse(422, $e->getMessage());
+        } catch (\DomainException $e) {
+            return $this->syncResponse(503, $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', 'Sinkronisasi perbandingan E-Klaim gagal ({type}, kode {code}).', [
+                'type' => get_class($e), 'code' => $e->getCode(),
+            ]);
+            return $this->syncResponse(503, 'Automated Flag belum dapat diselesaikan. Muat ulang data untuk memeriksa hasil sebelum mencoba lagi.');
+        }
+    }
+
+    private function tariffScope(): array
+    {
+        $year = request()->getPost('selectperiode');
+        $service = request()->getPost('service') ?? '';
+        $month = request()->getPost('month') ?? '';
+        if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || (int) $year < 2014 || (int) $year > (int) date('Y')) {
+            throw new \InvalidArgumentException('Pilih periode tahun yang valid.');
+        }
+        if (!is_string($service) || !in_array($service, ['', '1', '2'], true)) {
+            throw new \InvalidArgumentException('Jenis layanan tidak valid.');
+        }
+        if (!is_string($month) || ($month !== '' && !preg_match('/^(?:[1-9]|1[0-2])$/D', $month))) {
+            throw new \InvalidArgumentException('Pilih bulan yang valid.');
+        }
+        return [(int) $year, $service, (int) $month];
+    }
+
+    private function syncResponse(int $status, string $message, int $updated = 0)
+    {
+        return response()->setStatusCode($status)->setHeader('Cache-Control', 'private, no-store')->setJSON([
+            'responseCode' => $status === 200 ? '00' : '01', 'responseDesc' => $message, 'updated' => $updated,
+            'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
+        ]);
     }
 }

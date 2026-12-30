@@ -6,6 +6,7 @@
     const control = host.querySelector('.scene-motion');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const login = host.dataset.scene === 'core';
+    const interaction = login ? host.closest('.login-story') || host : host;
     const lowPower = navigator.connection?.saveData || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
     const tau = 2 * Math.PI;
 
@@ -42,7 +43,7 @@
         attribute vec3 position, normal;
         attribute vec2 uv;
         uniform vec3 angles;
-        uniform mediump float aspect, time, pulse, converge, particles, resolution;
+        uniform mediump float aspect, time, pulse, converge, particles, resolution, ambient;
         varying mediump vec3 N, P;
         varying mediump vec2 path;
         mat2 rotate(float angle) {
@@ -63,6 +64,12 @@
                 vec3 core=vec3(1.25*sin(t),.575*sin(2.*t),.39*cos(t));
                 float r=(.26+.34*uv.y)*(1.-.7*converge);
                 p=core+position*r;
+                if (ambient>.5) {
+                    vec3 drift=position*vec3(2.1,1.3,1.1);
+                    drift.x+=.10*sin(time*.19+uv.x);
+                    drift.y+=.12*cos(time*.16+uv.x);
+                    p=mix(drift,p,converge);
+                }
                 gl_PointSize=(1.5+3.5*uv.y)*resolution;
             } else {
                 p+=normalize(normal)*pulse*.012;
@@ -79,13 +86,13 @@
         varying mediump vec3 N, P;
         varying mediump vec2 path;
         uniform vec3 teal, deep, mint, gold, warning;
-        uniform float particles, time, pulse, alert, offline, success, dark;
+        uniform float particles, time, pulse, alert, offline, success, ambient;
         void main() {
             vec3 white=vec3(1.);
             if (particles>.5) {
                 float radius=length(gl_PointCoord-.5);
                 float fade=1.-smoothstep(.17,.5,radius);
-                vec3 color=mix(mix(teal,mint,dark),gold,step(.65,path.y));
+                vec3 color=mix(mix(teal,mint,ambient*.2),gold,step(.65,path.y));
                 gl_FragColor=vec4(color,fade*(.3+.6*path.y)*(1.-offline));
                 return;
             }
@@ -105,7 +112,7 @@
             float edge=1.-smoothstep(.005,.065,abs(r.x+.36*r.z-.42));
             float spots=pow(max(dot(r,normalize(vec3(-.6,.65,.3))),0.),18.);
             vec3 color=mix(deep,teal,smoothstep(.05,.54,light*.64+wave*.38));
-            color=mix(color,mint,clamp(pow(light,3.)*.62+wave*.29+dark*.13,0.,1.));
+            color=mix(color,mint,clamp(pow(light,3.)*.62+wave*.29,0.,1.));
             color=mix(color,deep,.34*(1.-wave)+.14*(1.-facet));
             color=mix(color,mint,rim*.78+flow*.08+pulse*.06);
             color=mix(color,mix(deep,gold,.48+light*.52),metal);
@@ -157,7 +164,7 @@
                 locations[key] = gl.getAttribLocation(program, key);
                 gl.enableVertexAttribArray(locations[key]);
             });
-            ['angles', 'aspect', 'time', 'pulse', 'converge', 'particles', 'resolution', 'alert', 'offline', 'success', 'dark']
+            ['angles', 'aspect', 'time', 'pulse', 'converge', 'particles', 'resolution', 'alert', 'offline', 'success', 'ambient']
                 .forEach(key => { locations[key] = gl.getUniformLocation(program, key); });
             const styles = getComputedStyle(host);
             const palette = {teal: 'sp-teal', deep: 'sp-deep', mint: 'sp-mint', gold: 'sp-gold', warning: 'app-status-red-text'};
@@ -166,15 +173,21 @@
                 const rgb = hex.slice(1).match(/../g).map(v => parseInt(v, 16) / 255);
                 gl.uniform3fv(gl.getUniformLocation(program, key), rgb);
             });
-            scalar('dark', Number(login));
+            scalar('ambient', Number(login));
             const mesh = lowPower ? sculpture(144, 22) : sculpture(256, 40);
             const surface = upload(mesh.vertices);
             upload(mesh.indices, gl.ELEMENT_ARRAY_BUFFER);
             const count = lowPower ? 90 : 240;
             const points = [];
             for (let i = 0; i < count; i++) {
-                const phi = i * 2.4;
-                points.push(Math.cos(phi), Math.sin(phi), Math.sin(5 * phi), 0, 0, 1, tau * i / count, (i * .618) % 1);
+                if (login) {
+                    // Sample once per mount; drift stays on the existing GPU render loop.
+                    points.push(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1,
+                        0, 0, 1, Math.random() * tau, Math.random());
+                } else {
+                    const phi = i * 2.4;
+                    points.push(Math.cos(phi), Math.sin(phi), Math.sin(5 * phi), 0, 0, 1, tau * i / count, (i * .618) % 1);
+                }
             }
             const dust = upload(new Float32Array(points));
             gl.enable(gl.DEPTH_TEST);
@@ -295,13 +308,13 @@
         intersection.observe(host);
         resize.observe(host);
         stateObserver.observe(host, {attributes: true, attributeFilter: ['data-state']});
-        host.addEventListener('pointermove', event => {
+        interaction.addEventListener('pointermove', event => {
             if (event.pointerType === 'touch' || still()) return;
-            const rect = host.getBoundingClientRect();
+            const rect = interaction.getBoundingClientRect();
             goalX = (event.clientX - rect.left) * 2 / rect.width - 1;
             goalY = (event.clientY - rect.top) * 2 / rect.height - 1;
         }, options);
-        host.addEventListener('pointerleave', () => { goalX = goalY = 0; }, options);
+        interaction.addEventListener('pointerleave', () => { goalX = goalY = 0; }, options);
         control?.addEventListener('click', () => {
             paused = !paused;
             control.setAttribute('aria-label', paused ? 'Lanjutkan animasi 3D' : 'Jeda animasi 3D');

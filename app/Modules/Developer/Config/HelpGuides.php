@@ -350,6 +350,18 @@ final class HelpGuides
             'access' => 'Memerlukan login dan izin halaman terkait dalam organisasi.',
         ],
         [
+            'id' => 'ur-dataeklaim',
+            'name' => 'Data E-Klaim dan perbandingan tarif',
+            'module' => 'Ur',
+            'description' => 'Lihat episode E-Klaim beserta selisih INA-CBG dan iDRG terhadap Tarif RS, lalu simpan hasil perbandingan data lama melalui Sync.',
+            'route' => 'ur/dataeklaim',
+            'steps' => ['Buka UR → Data E-Klaim, pilih Discharge Years pada toolbar, lalu bulan pulang dan jenis layanan pada filter.', 'Baca Selisih INA-CBG = INA-CBG − Tarif RS dan Selisih iDRG = iDRG − Tarif RS. Flag Sama berarti selisih nol, Lebih tinggi berarti tarif tersebut di atas Tarif RS, dan Lebih rendah berarti di bawah Tarif RS. Nilai nol tetap dibandingkan; jika salah satu tarif kosong, selisih tampil — dan flag Belum tersedia.', 'Tekan Sync pada toolbar untuk menghitung dan menyimpan empat kolom hasil perbandingan pada data lama rumah sakit akun. Sync mencakup seluruh baris sesuai tahun, bulan pulang, dan layanan aktif, termasuk baris di luar pencarian atau halaman tabel. Modal Sync menampilkan satu progress bar, tanggal batch aktif, jumlah baris diproses/total, persentase, dan jumlah diperbarui berdasarkan batch tanggal pulang yang selesai di server. Tekan Tutup setelah selesai. Jika terhenti, batch sebelumnya tetap tersimpan; Sync dapat diulang. Sync berulang hanya memperbarui hasil yang berbeda.', 'Impor TXT berikutnya otomatis menghitung hasil perbandingan saat menyimpan baris setelah kolom penyimpanan tersedia. Tarif sumber tetap mengikuti berkas impor. Jika muncul pesan kolom belum tersedia, hubungi administrator untuk menjalankan migrasi perbandingan tarif.'],
+            'filters' => 'Tahun dan bulan berdasarkan tanggal pulang, serta rawat inap/rawat jalan. Pencarian hanya membatasi tabel; tidak membatasi cakupan Sync.',
+            'question' => 'Apakah Sync memperbarui tarif dari aplikasi e-Klaim?',
+            'answer' => 'Sync menghitung dan menyimpan selisih serta flag dari tarif yang sudah tersimpan di Infinite. Untuk memperbarui tarif sumber, impor kembali TXT E-Klaim yang sesuai. Jika waktu tunggu Sync berakhir, muat ulang untuk memeriksa hasil sebelum mencoba lagi.',
+            'access' => 'Memerlukan login, izin Data E-Klaim, dan kode rumah sakit pada sesi. Sync hanya mencakup rumah sakit sesi dan memerlukan token keamanan yang valid. Impor mengikuti izin package UR dan kode RS dalam berkas harus sesuai rumah sakit akun.',
+        ],
+        [
             'id' => 'ur',
             'name' => 'Analisis e-Klaim',
             'module' => 'Ur',

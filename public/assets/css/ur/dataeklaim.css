@@ -68,3 +68,31 @@
 .ek-review .ek-toggle[aria-expanded="true"] i {
     transform: rotate(180deg);
 }
+
+/* Compact episode list; full financial comparison stays in the detail card. */
+#dataraweklaim_table{min-width:760px}
+
+.ek-detail-tariffs{border-top:1px solid #dceae5;margin-top:20px;padding-top:20px}
+.ek-detail-rs{display:flex;flex-direction:column;gap:4px;color:#42636d;font-variant-numeric:tabular-nums}
+.ek-detail-rs>span{font-size:12px;color:#81969b}
+.ek-detail-rs>strong{color:#087e82;font-size:16px}
+.ek-detail-comparison{border:1px solid #dceae5;border-radius:8px;background:#fff;padding:16px}
+.ek-detail-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.ek-detail-comparison-grid>.ek-detail-field:nth-last-child(-n+2){grid-column:auto;border-top:0;padding-top:0}
+.ek-detail-comparison-grid>.ek-detail-field:last-child{grid-column:1/-1}
+@media(max-width:575px){.ek-detail-comparison-grid{grid-template-columns:1fr}}
+
+#ek-detail-modal .ek-detail{font-size:13px;line-height:1.6}
+#ek-detail-modal .ek-detail-tariffs p{font-size:12px;color:#81969b}
+#ek-detail-modal .modal-body{min-width:0}
+
+.ek-sync-choice .ek-sync-options{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%;padding:4px;border:1px solid #d8e8e3;border-radius:9px;background:var(--app-status-teal-bg);margin-top:12px}
+.ek-sync-choice .app-filter-option{display:inline-flex;align-items:center;justify-content:center;margin:0!important;line-height:1.4;min-height:36px;padding:8px 18px;border:0;border-radius:6px;background:transparent;color:#426f65;white-space:nowrap}
+.ek-sync-choice .app-filter-option:hover{background:#dfeee9;color:var(--app-status-teal-text)}
+.ek-sync-choice .app-filter-option[aria-pressed="true"]{background:var(--app-status-teal-text);color:#fff}
+.ek-sync-choice .app-filter-option:focus-visible{outline:2px solid var(--app-status-teal-text);outline-offset:2px}
+
+/* Automated Flag stop action follows the shared danger palette. */
+.report-progress-popup [data-sync-stop].btn{background:var(--app-status-red-text)!important;border-color:var(--app-status-red-text)!important;color:#fff!important}
+.report-progress-popup [data-sync-stop].btn:not(:disabled):is(:hover,:active){background:var(--app-status-red-text)!important;border-color:var(--app-status-red-text)!important;color:#fff!important}
+.report-progress-popup [data-sync-stop].btn:focus-visible{outline:2px solid var(--app-status-red-text);outline-offset:3px}

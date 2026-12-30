@@ -84,13 +84,17 @@
     }
 
     const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+    const currency = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     const numeric = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-    const money = value => 'Rp ' + nf.format(numeric(value));
+    const money = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+        ? '—' : 'Rp ' + currency.format(Number(value));
     const text = value => esc(value || '—');
     const codes = value => value ? esc(value).split(';').join(', ') : '—';
     let request = null, generation = 0, tableApi = null, refreshSummary = true;
     let pageCache = null;
+    let syncing = false;
+    const syncButton = document.querySelector('#ek-sync');
     const status = (message, error = false) => $('#ek-status').text(message).toggleClass('is-error', error);
 
     function summary(value) {
@@ -109,12 +113,32 @@
         return String(row.ptd) === '1' ? '<span class="ek-service ek-service-inpatient">Rawat inap</span>' : String(row.ptd) === '2' ? '<span class="ek-service ek-service-outpatient">Rawat jalan</span>' : '—';
     }
 
+    function difference(value) {
+        return value === null || value === undefined ? '—'
+            : (Number(value) > 0 ? '+' : '') + money(value);
+    }
+
+    function flag(value) {
+        const tones = {'Sama':'info', 'Lebih tinggi':'success', 'Lebih rendah':'danger'};
+        return Object.prototype.hasOwnProperty.call(tones, value)
+            ? '<span class="badge badge-light-' + tones[value] + '">' + esc(value) + '</span>'
+            : '<span class="text-muted">Belum tersedia</span>';
+    }
+
     function details(row, index) {
         const field = (label, value) => '<div class="ek-detail-field"><dt>' + label + '</dt><dd>' + value + '</dd></div>';
         return '<div class="ek-detail" id="ek-detail-' + index + '"><div class="ek-detail-heading"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i> Rincian episode · ' + text(row.nama_pasien) + '</div><dl class="ek-detail-grid">' +
             field('Nomor SEP', text(row.sep)) + field('Nomor kartu', text(row.nokartu)) + field('Nomor rekam medis', text(row.mrn)) + field('DPJP', text(row.dpjp)) +
             field('Tanggal masuk', text(row.admission_date)) + field('Tanggal pulang', text(row.discharge_date)) + field('Lama perawatan (LOS)', esc(row.los ?? '—') + ' hari') + field('Jenis layanan', service(row)) +
-            field('Diagnosis', codes(row.diaglist)) + field('Prosedur', codes(row.proclist)) + '</dl></div>';
+            field('Diagnosis', codes(row.diaglist)) + field('Prosedur', codes(row.proclist)) + '</dl>' +
+            '<section class="ek-detail-tariffs" aria-label="Perbandingan tarif"><div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">' +
+            '<div><h3 class="fs-6 fw-semibold mb-1">Perbandingan tarif</h3><p class="m-0">Selisih masing-masing tarif terhadap Tarif RS, berdasarkan hasil Automated Flag tersimpan.</p></div>' +
+            '<div class="ek-detail-rs"><span>Tarif RS</span><strong>' + money(row.tarif_rs) + '</strong></div></div>' +
+            '<div class="row g-3">' + [['INA-CBG', row.total_tarif, row.selisih_inacbg, row.flag_inacbg], ['iDRG', row.idrg_total_tarif, row.selisih_idrg, row.flag_idrg]].map(([name, tariff, gap, status]) =>
+                '<div class="col-12 col-md-6"><div class="ek-detail-comparison h-100"><h4 class="fs-6 fw-semibold mb-3">' + name + '</h4>' +
+                '<dl class="ek-detail-comparison-grid mb-0">' + field('Tarif', money(tariff)) + field('Selisih terhadap Tarif RS', difference(gap)) + field('Flag', flag(status)) +
+                '</dl></div></div>').join('') + '</div></section></div>';
+
     }
 
     function loadPage(data, callback) {
@@ -123,13 +147,17 @@
         const period = $('#selectperiode').val();
         const selectedService = $('#ek-service').val() || '';
         const serviceLabel = selectedService === '1' ? 'Rawat inap' : selectedService === '2' ? 'Rawat jalan' : 'Semua layanan';
-        const key = JSON.stringify([period, selectedService, $('#ek-month').val() || '', data.search, data.order, data.length]);
+        const key = JSON.stringify([period, selectedService, $('#ek-month').val() || '', $('#ek-flag-inacbg').val() || '', $('#ek-flag-idrg').val() || '', data.search, data.order, data.length]);
         const start = Number(data.start), length = Number(data.length);
         if (!refreshSummary && pageCache && pageCache.key === key &&
             Date.now() - pageCache.time < 120000 && start >= pageCache.start &&
             start + length <= pageCache.end) {
             const response = {...pageCache.response, draw:data.draw,
                 data:pageCache.response.data.slice(start - pageCache.start, start - pageCache.start + length)};
+            request = null;
+            $(selector).attr('aria-busy', 'false');
+            $('#ek-refresh').prop('disabled', false);
+            $('#ek-sync').prop('disabled', syncing);
             summary(response.summary);
             callback(response);
             return;
@@ -138,12 +166,13 @@
         const fresh = refreshSummary;
         refreshSummary = false;
         $('#ek-refresh').prop('disabled', true);
+        $('#ek-sync').prop('disabled', true);
         $(selector).attr('aria-busy', 'true');
         status('');
         request = $.ajax({
             beforeSend: xhr => { if (fresh) showDataLoading('Menyiapkan Data E-Klaim', 'Memuat rincian data E-Klaim.', xhr); },
             url:url + 'ur/dataeklaim/dataraweklaim', type:'POST', dataType:'json', timeout:45000,
-            data:Object.assign({}, data, {start:batchStart, length:100, selectperiode:period, service:selectedService, month:$('#ek-month').val() || '', refreshSummary:fresh ? '1' : '0'}),
+            data:Object.assign({}, data, {start:batchStart, length:100, selectperiode:period, service:selectedService, month:$('#ek-month').val() || '', flag_inacbg:$('#ek-flag-inacbg').val() || '', flag_idrg:$('#ek-flag-idrg').val() || '', refreshSummary:fresh ? '1' : '0'}),
             success:function(response) {
                 if (current !== generation) return;
                 if (!response || response.responseCode !== '00' || !Array.isArray(response.data)) {
@@ -163,6 +192,7 @@
                 if (current !== generation) return;
                 $(selector).attr('aria-busy', 'false');
                 $('#ek-refresh').prop('disabled', false);
+                $('#ek-sync').prop('disabled', syncing);
                 request = null;
             }
         });
@@ -174,7 +204,9 @@
     }
 
     function load() {
+        if (syncing) return;
         refreshSummary = true;
+        pageCache = null;
         summary(null);
         if (tableApi) { tableApi.ajax.reload(null, true); return; }
         tableApi = initDataTable(selector, '#searchtable', 10, {
@@ -188,16 +220,11 @@
             columns:[
                 {data:null,render:(value,type,row,meta)=>meta.settings._iDisplayStart + meta.row + 1},
                 {data:'nama_pasien',render:value=>'<span class="ek-patient">' + text(value) + '</span>'},
-                {data:'mrn',className:'ek-rm',render:value=>text(value)},
                 {data:'sep',className:'ek-sep',render:value=>text(value)},
-                {data:'admission_date',className:'ek-date',render:value=>text(value)},
                 {data:'discharge_date',className:'ek-date',render:value=>text(value)},
-                {data:'dpjp',className:'ek-dpjp',render:value=>text(value)},
                 {data:null,render:(value,type,row)=>service(row)},
                 {data:'tarif_rs',className:'text-end',render:value=>money(value)},
-                {data:'total_tarif',className:'text-end',render:value=>money(value)},
-                {data:'idrg_total_tarif',className:'text-end',render:value=>money(value)},
-                {data:null,className:'text-end',searchable:false,orderable:false,render:(value,type,row,meta)=>'<button type="button" class="btn btn-sm btn-light-primary ek-toggle" aria-expanded="false" aria-controls="ek-detail-' + meta.row + '" aria-label="Lihat rincian ' + text(row.nama_pasien) + '"><i class="bi bi-chevron-down" aria-hidden="true"></i><span>Detail</span></button>'}
+                {data:null,className:'text-end',searchable:false,orderable:false,render:(value,type,row,meta)=>'<button type="button" class="btn btn-sm btn-light-primary ek-toggle" aria-haspopup="dialog" aria-controls="ek-detail-modal" aria-label="Lihat rincian ' + text(row.nama_pasien) + '"><i class="bi bi-eye" aria-hidden="true"></i><span>Detail</span></button>'}
             ],
             language:{emptyTable:'Belum ada data pada periode ini.',zeroRecords:'Tidak ada data yang sesuai pencarian.',processing:'Memuat data…'}
         });
@@ -206,16 +233,20 @@
         if (!tableApi) return;
         const button = $(this), row = tableApi.row(button.closest('tr'));
         if (!row.data()) return;
-        const opened = row.child.isShown();
-        if (opened) row.child.hide();
-        else row.child(details(row.data(), row.index()), 'ek-detail-row').show();
-        button.attr('aria-controls', 'ek-detail-' + row.index()).attr('aria-expanded', String(!opened));
-        button.find('span').text(opened ? 'Detail' : 'Tutup');
-        button.find('i').toggleClass('bi-chevron-down', opened).toggleClass('bi-chevron-up', !opened);
-        button.closest('tr').toggleClass('ek-row-open', !opened);
+        const modalElement = document.getElementById('ek-detail-modal');
+        if (!modalElement) return;
+        modalElement.querySelector('.modal-body').innerHTML = details(row.data(), row.index());
+        modalElement._detailTrigger = this;
+        bootstrap.Modal.getOrCreateInstance(modalElement).show(this);
+
+    });
+    document.getElementById('ek-detail-modal')?.addEventListener('hidden.bs.modal', event => {
+        event.target.querySelector('.modal-body').replaceChildren();
+        if (event.target._detailTrigger?.isConnected) event.target._detailTrigger.focus();
+        event.target._detailTrigger = null;
     });
     if ($.fn.select2) {
-        $('#selectperiode,#ek-service,#ek-month').each(function () {
+        $('#selectperiode,#ek-service,#ek-month,#ek-flag-inacbg,#ek-flag-idrg').each(function () {
             const control = $(this);
             if (!control.data('select2')) {
                 control.select2({width: '100%', minimumResultsForSearch: Infinity});
@@ -223,8 +254,124 @@
         });
     }
     window.dataraweklaim = load;
-    $('#selectperiode,#ek-service,#ek-month').on('change', load);
+    $('#selectperiode,#ek-service,#ek-month,#ek-flag-inacbg,#ek-flag-idrg').on('change', () => {
+        $('#ek-sync-status').empty().removeClass('is-error');
+        load();
+    });
     $('#ek-refresh').on('click', load);
+    if (syncButton) syncButton.addEventListener('click', async () => {
+        if (syncing) return;
+        syncing = true;
+        const choice = await Swal.fire({
+            titleText:'Pilih cakupan Automated Flag',
+            width:'min(760px, calc(100vw - 32px))',
+            html:'<p>Mencakup seluruh periode dan layanan rumah sakit akun. Filter halaman dan pencarian tidak membatasi proses ini.</p><div class="app-filter-options ek-sync-options" role="group" aria-label="Cakupan Automated Flag">' +
+                [['unsynced','Belum diproses'],['synced','Sudah diproses'],['all','Semua baris']].map(([value,label]) =>
+                    '<button type="button" class="btn btn-sm app-filter-option" data-sync-selection="' + value + '" aria-pressed="' + (value === 'unsynced') + '">' + label + '</button>').join('') + '</div>',
+            showCancelButton:true, confirmButtonText:'Mulai Automated Flag', cancelButtonText:'Batal',
+            buttonsStyling:false,
+            customClass:{popup:'ek-sync-choice', confirmButton:'btn btn-primary', cancelButton:'btn btn-light-primary ms-3'},
+            didOpen:popup => {
+                popup.querySelectorAll('[data-sync-selection]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        popup.querySelectorAll('[data-sync-selection]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+                    });
+                });
+            },
+            preConfirm:() => Swal.getPopup().querySelector('[data-sync-selection][aria-pressed="true"]').dataset.syncSelection
+        });
+        if (!choice.isConfirmed) { syncing = false; return; }
+        const controls = $('#selectperiode,#ek-service,#ek-month,#ek-flag-inacbg,#ek-flag-idrg,#searchtable,[data-bs-target="#modal_upload_txt_eklaim"]');
+        const disabled = controls.toArray().map(control => control.disabled);
+        const data = {selection:choice.value};
+        const selectionLabels = {unsynced:'Hanya baris belum diproses', synced:'Hanya baris sudah diproses', all:'Semua baris'};
+        const updateToken = response => {
+            if (response?.csrfName && response?.csrfHash) {
+                syncButton.dataset.csrfName = response.csrfName;
+                syncButton.dataset.csrfHash = response.csrfHash;
+            }
+        };
+        let succeeded = false;
+        syncing = true;
+        controls.prop('disabled', true);
+        syncButton.disabled = true;
+        syncButton.setAttribute('aria-busy', 'true');
+        syncButton.querySelector('span').textContent = 'Automated Flag · Memproses…';
+        $('#ek-sync-status').removeClass('is-error').text('Menghitung dan menyimpan selisih serta flag untuk seluruh periode rumah sakit akun…');
+        const send = async extra => {
+            const payload = {...data, ...extra};
+            payload[syncButton.dataset.csrfName] = syncButton.dataset.csrfHash;
+            try {
+                const response = await $.ajax({url:syncButton.dataset.endpoint, type:'POST', dataType:'json', timeout:120000, data:payload});
+                updateToken(response);
+                if (response?.responseCode !== '00') throw new Error(response?.responseDesc || 'Respons tidak valid.');
+                return response;
+            } catch (error) {
+                updateToken(error.responseJSON);
+                throw new Error(error.responseJSON?.responseDesc || error.message || 'Koneksi terputus. Periksa hasil sebelum menjalankan Automated Flag lagi.');
+            }
+        };
+        (async () => {
+            let processed = 0, updated = 0, stopRequested = false;
+            await Swal.fire({
+                titleText:'Automated Flag · ' + selectionLabels[data.selection],
+                width:'min(560px, calc(100vw - 32px))',
+                customClass:{popup:'report-progress-popup', confirmButton:'btn btn-primary'},
+                buttonsStyling:false,
+                allowOutsideClick:false, allowEscapeKey:false, showConfirmButton:false,
+                html:'<div class="report-progress"><div class="report-progress-step is-current"><span class="report-progress-icon"><span class="spinner-border spinner-border-sm"></span></span><span data-sync-stage>Menyiapkan cakupan data</span></div></div><div class="text-center mt-3" data-sync-count role="status" aria-live="polite">Menghitung jumlah baris…</div><div class="progress report-progress-meter mt-3"><div class="progress-bar" data-sync-bar role="progressbar" aria-label="Progres Automated Flag" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></div></div><div class="mt-4"><button type="button" class="btn btn-danger" data-sync-stop>Force Stop</button><p class="small text-muted mt-3 mb-0" data-sync-stop-note>Berhenti setelah batch aktif selesai. Hasil yang sudah tersimpan tetap dipertahankan.</p></div>',
+                didOpen:async () => {
+                    const popup = Swal.getPopup();
+                    const stopButton = popup.querySelector('[data-sync-stop]');
+                    stopButton.addEventListener('click', () => {
+                        stopRequested = true;
+                        stopButton.disabled = true;
+                        stopButton.textContent = 'Menghentikan…';
+                        popup.querySelector('[data-sync-stop-note]').textContent = 'Permintaan berhenti diterima. Menunggu respons aktif; tidak ada batch berikutnya yang dikirim.';
+                    });
+                    try {
+                        const {plan} = await send({mode:'plan'});
+                        if (!Array.isArray(plan)) throw new Error('Cakupan tidak valid.');
+                        const total = plan.reduce((sum, batch) => sum + Number(batch.total), 0);
+                        const render = () => {
+                            const percent = total ? Math.round(processed / total * 100) : 100;
+                            popup.querySelector('[data-sync-count]').textContent = nf.format(processed) + ' / ' + nf.format(total) + ' baris (' + percent + '%) · ' + nf.format(updated) + ' diperbarui';
+                            const bar = popup.querySelector('[data-sync-bar]');
+                            bar.style.width = percent + '%'; bar.setAttribute('aria-valuenow', String(percent));
+                        };
+                        render();
+                        for (const batch of plan) {
+                            if (stopRequested) break;
+                            popup.querySelector('[data-sync-stage]').textContent = batch.day === 'undated' ? 'Memproses baris tanpa tanggal pulang' : 'Memproses tanggal pulang ' + batch.day;
+                            const response = await send({day:batch.day});
+                            processed += Number(batch.total); updated += numeric(response.updated); render();
+                        }
+                        succeeded = !stopRequested;
+                        popup.querySelector('[data-sync-stage]').textContent = stopRequested ? 'Automated Flag dihentikan oleh pengguna' : 'Automated Flag selesai';
+                        popup.querySelector('.report-progress-step').classList.replace('is-current', 'is-complete');
+                        popup.querySelector('.report-progress-icon').innerHTML = stopRequested ? '<i class="bi bi-stop-fill" aria-hidden="true"></i>' : '<i class="bi bi-check-lg" aria-hidden="true"></i>';
+                        $('#ek-sync-status').text((stopRequested ? 'Automated Flag dihentikan. ' : 'Automated Flag selesai. ') + nf.format(processed) + ' baris diproses; ' + nf.format(updated) + ' diperbarui.');
+                    } catch (error) {
+                        popup.querySelector('[data-sync-stage]').textContent = 'Proses terhenti: ' + error.message;
+                        $('#ek-sync-status').addClass('is-error').text('Automated Flag terhenti setelah ' + nf.format(processed) + ' baris. ' + error.message);
+                    } finally {
+                        stopButton.remove();
+                        popup.querySelector('[data-sync-stop-note]').textContent = stopRequested ? 'Batch yang sudah selesai tetap tersimpan. Automated Flag dapat dijalankan kembali.' : '';
+                        // SweetAlert re-renders HTML on update: preserve the completed progress.
+                        Swal.update({showConfirmButton:true, confirmButtonText:'Tutup', html:popup.querySelector('.swal2-html-container').innerHTML});
+                        Swal.hideLoading();
+                    }
+                }
+            });
+            syncing = false;
+            controls.each((index, control) => { control.disabled = disabled[index]; });
+            syncButton.disabled = false;
+            syncButton.setAttribute('aria-busy', 'false');
+            syncButton.querySelector('span').textContent = 'Automated Flag';
+            pageCache = null;
+            load();
+        })();
+    });
     const reviewLink = document.querySelector('#ek-review-link');
     if (reviewLink) {
         const reviewUrl = new URL(reviewLink.href);

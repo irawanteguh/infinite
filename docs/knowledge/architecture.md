@@ -16,7 +16,7 @@ Titik masuk HTTP adalah [public/index.php](../../public/index.php), sedangkan CL
 
 ## Proses operasional
 
-[app/Commands](../../app/Commands/) berisi setup skema fitur, impor master wilayah, seed data dummy, sinkronisasi kuesioner SKM, dan pemangkasan User Log. [PruneUserActivity](../../app/Commands/PruneUserActivity.php) menyediakan perintah pemeliharaan. Laporan QI punya penyimpanan hasil dan status progres di alur aplikasinya. Jadwal cron, worker, dan konfigurasi layanan di luar repositori belum diverifikasi.
+[app/Commands](../../app/Commands/) berisi impor master wilayah, penyiapan akun/master kuesioner organisasi, sinkronisasi SKM, dan pemeliharaan. Wrapper migrasi deployment, command seed dummy, dan setup master Sandbox telah dihapus; file Database modul tetap dipertahankan. [PruneUserActivity](../../app/Commands/PruneUserActivity.php) menyediakan perintah pemeliharaan. Laporan QI punya penyimpanan hasil dan status progres di alur aplikasinya. Jadwal cron, worker, dan konfigurasi layanan di luar repositori belum diverifikasi.
 
 ## Peta direktori dan alur Phase 01
 

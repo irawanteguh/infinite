@@ -8,6 +8,7 @@ class ReviewFindingModel extends Model
     public const CHECKS = 'dt01_bpjs_ur_review_checks';
     public const FINDINGS = 'dt01_bpjs_ur_review_findings';
     public const STATUSES = ['belum_ditinjau'=>'Belum ditinjau','sedang_ditinjau'=>'Sedang ditinjau','selesai'=>'Selesai'];
+    private $schemaReady = false;
 
     public function ready(): bool
     {
@@ -16,7 +17,9 @@ class ReviewFindingModel extends Model
 
     public function requireReady(): void
     {
+        if ($this->schemaReady) return;
         if (!$this->ready()) throw new \DomainException('Penyimpanan hasil temuan belum tersedia. Administrator perlu menerapkan migrasi Review E-Klaim.');
+        $this->schemaReady = true;
     }
 
     public static function ruleVersion(): string
@@ -134,13 +137,38 @@ class ReviewFindingModel extends Model
         $predicate='f.check_id = c.check_id';
         if ($category !== '') $predicate.=' AND f.category = '.$this->db->escape($category);
         if ($category === 'topup') $predicate.=" AND f.entry_status = 'Belum di entry'";
-        $builder->where('EXISTS (SELECT 1 FROM '.self::FINDINGS.' f WHERE '.$predicate.')',null,false);
-        if ($filters['after'] !== '') $builder->where('c.sep >',$filters['after']);
-        $checks=$builder->select('c.check_id,c.sep,c.episode_json,c.checked_at,c.rule_version')->orderBy('c.sep')->limit(26)->get()->getResultArray();
-        $more=count($checks)>25;
-        $checks=array_slice($checks,0,25);
+        if ($category !== '') $builder->where('EXISTS (SELECT 1 FROM '.self::FINDINGS.' f WHERE '.$predicate.')',null,false);
+        $allRows = !empty($filters['allRows']);
+        $term = $filters['q'] ?? '';
+        // A full local table can derive its total from the rows it already needs.
+        $recordsTotal = $allRows && $term === '' ? 0 : (clone $builder)->countAllResults();
+        if ($term !== '') {
+            $builder->groupStart()->like('c.sep', $term);
+            foreach (['nama_pasien','mrn','discharge_date','dpjp','los','inacbg','sl'] as $field) {
+                $expression = "JSON_EXTRACT(c.episode_json, '$." . $field . "')";
+                if ($this->db->DBDriver !== 'SQLite3') $expression = 'JSON_UNQUOTE(' . $expression . ')';
+                $builder->orLike($expression, $term);
+            }
+            $builder->groupEnd();
+        }
+        if ($allRows) {
+            $checks=$builder->select('c.check_id,c.sep,c.episode_json,c.checked_at,c.rule_version')->orderBy('c.sep')->get()->getResultArray();
+            $recordsFiltered=count($checks);
+            if ($term === '') $recordsTotal=$recordsFiltered;
+            $more=false;
+        } else {
+            $recordsFiltered = $term === '' ? $recordsTotal : (clone $builder)->countAllResults();
+            if ($filters['after'] !== '') $builder->where('c.sep >',$filters['after']);
+            $length = $filters['length'] ?? 25;
+            $checks=$builder->select('c.check_id,c.sep,c.episode_json,c.checked_at,c.rule_version')->orderBy('c.sep')
+                ->limit(isset($filters['length']) ? $length : $length + 1, $filters['start'] ?? 0)->get()->getResultArray();
+            $more=count($checks)>$length;
+            $checks=array_slice($checks,0,$length);
+        }
         $byCheck=[];
-        if ($checks) foreach ($this->db->table(self::FINDINGS)->whereIn('check_id',array_column($checks,'check_id'))->orderBy('category')->orderBy('rule_code')->get()->getResultArray() as $finding) $byCheck[$finding['check_id']][]=$finding;
+        if ($checks) foreach ($this->db->table(self::FINDINGS)
+            ->select('check_id,finding_id,category,rule_code,title,note,entry_status,review_status')
+            ->whereIn('check_id',array_column($checks,'check_id'))->orderBy('category')->orderBy('rule_code')->get()->getResultArray() as $finding) $byCheck[$finding['check_id']][]=$finding;
         $rows=[];
         foreach ($checks as $check) {
             $row=json_decode($check['episode_json'],true,512,JSON_THROW_ON_ERROR);
@@ -149,8 +177,15 @@ class ReviewFindingModel extends Model
             $rows[]=$row;
         }
         if ($rows) {
-            $tariffs=$this->db->table('dt01_bpjs_ur_dt')->select('sep,mrn,admission_date,discharge_date,tarif_rs,total_tarif,idrg_total_tarif,selisih_inacbg,flag_inacbg,selisih_idrg,flag_idrg')
-                ->where('kode_rs',$hospital)->whereIn('sep',array_column($rows,'sep'))->get()->getResultArray();
+            $tariffBuilder=$this->db->table('dt01_bpjs_ur_dt')->select('sep,mrn,admission_date,discharge_date,tarif_rs,total_tarif,idrg_total_tarif,selisih_inacbg,flag_inacbg,selisih_idrg,flag_idrg')
+                ->where('kode_rs',$hospital)->groupStart();
+            // Keep each IN predicate below MariaDB's large-list conversion threshold.
+            // OR groups retain exactly the same SEP membership in one scoped query.
+            foreach (array_chunk(array_values(array_unique(array_column($rows,'sep'))), 500) as $index => $seps) {
+                if ($index === 0) $tariffBuilder->whereIn('sep',$seps);
+                else $tariffBuilder->orWhereIn('sep',$seps);
+            }
+            $tariffs=$tariffBuilder->groupEnd()->get()->getResultArray();
             $map=[];
             foreach ($tariffs as $tariff) $map[json_encode([$tariff['sep'],$tariff['mrn'],$tariff['admission_date'],$tariff['discharge_date']])]=$tariff;
             foreach ($rows as &$row) {
@@ -159,7 +194,8 @@ class ReviewFindingModel extends Model
             }
             unset($row);
         }
-        return ['rows'=>$rows,'next'=>$more ? end($checks)['sep'] : '','history'=>[], 'storedResults'=>true];
+        return ['rows'=>$rows,'next'=>$more ? end($checks)['sep'] : '','history'=>[], 'storedResults'=>true,
+            'recordsTotal'=>$recordsTotal,'recordsFiltered'=>$recordsFiltered];
     }
 
     public function setStatus(string $hospital, string $provider, string $id, string $status, string $actor): bool

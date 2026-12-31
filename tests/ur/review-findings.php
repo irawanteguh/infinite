@@ -58,9 +58,13 @@ verifyReview(!$store->queue('RS','PPK',array_merge($filters,['month'=>2]))['rows
 verifyReview(!$store->queue('RS','PPK',array_merge($filters,['service'=>'2']))['rows'],'service scope');
 $none=$episode; $none['sep']='NO-FINDINGS';
 $store->saveCheck('RS','PPK',$year,$none,[],Modules\Ur\Models\ReviewFindingModel::inputHash($none,[]),$version);
-verifyReview(count($store->queue('RS','PPK',$filters)['rows'])===1,'empty inspection not shown as finding');
+$allChecked=$store->queue('RS','PPK',$filters);
+verifyReview(count($allChecked['rows'])===2 && $allChecked['recordsTotal']===2,'all categories includes current inspections without findings');
+verifyReview(array_column($allChecked['rows'],null,'sep')['NO-FINDINGS']['findings']===[],'empty inspection remains explicitly without findings');
+verifyReview(count($store->queue('RS','PPK',array_merge($filters,['category'=>'data']))['rows'])===1,'specific category still excludes inspections without findings');
 $trend=$store->trend('RS','PPK',$year,'');
 verifyReview($trend[1]['episodes']===2 && $trend[1]['data']===1 && $trend[1]['topup']===1,'stored trend denominator includes clear episodes');
+$db->table(Modules\Ur\Models\ReviewFindingModel::CHECKS)->where('check_id',Modules\Ur\Models\ReviewFindingModel::key('RS','PPK',$year,'NO-FINDINGS'))->delete();
 verifyReview(Modules\Ur\Models\ReviewFindingModel::inputHash($episode,[['status'=>'PENDING']])!==$hash,'BAHV changes fingerprint');
 $changed=$episode; $changed['diaglist']='A00';
 $store->saveCheck('RS','PPK',$year,$changed,$findings,Modules\Ur\Models\ReviewFindingModel::inputHash($changed,[]),$version);
@@ -86,6 +90,67 @@ $first=$pipeline->buildBatch('RS','PPK',$year,'','');
 verifyReview($first['processed']===1 && $first['computed']===1,'pipeline computes changed episode');
 $second=$pipeline->buildBatch('RS','PPK',$year,'','');
 verifyReview($second['processed']===1 && $second['computed']===0,'unchanged episode skips evaluators on rebuild');
+$pageIds=[];
+for ($i=1; $i<=12; ++$i) {
+    $fixture=$episode;
+    $fixture['sep']='PAGE-'.str_pad((string)$i,2,'0',STR_PAD_LEFT);
+    $fixture['nama_pasien']=$i===12 ? 'SEARCH-TARGET' : 'Page fixture';
+    $store->saveCheck('RS','PPK',$year,$fixture,[['category'=>'data','rule_code'=>'fixture.page','title'=>'Fixture','note'=>'Fixture']],Modules\Ur\Models\ReviewFindingModel::inputHash($fixture,[]),$version);
+    $pageIds[]=Modules\Ur\Models\ReviewFindingModel::key('RS','PPK',$year,$fixture['sep']);
+}
+$pageFilters=array_merge($filters,['category'=>'data','start'=>0,'length'=>10,'q'=>'']);
+$page=$store->queue('RS','PPK',$pageFilters);
+verifyReview(count($page['rows'])===10 && $page['recordsTotal']===13 && $page['recordsFiltered']===13,'server page defaults to ten of scoped matches');
+$lastPage=$store->queue('RS','PPK',array_merge($pageFilters,['start'=>10]));
+verifyReview(count($lastPage['rows'])===3 && $lastPage['rows'][0]['sep']==='PAGE-11','offset page is stable');
+$searchPage=$store->queue('RS','PPK',array_merge($pageFilters,['q'=>'SEARCH-TARGET']));
+verifyReview(count($searchPage['rows'])===1 && $searchPage['rows'][0]['sep']==='PAGE-12' && $searchPage['recordsFiltered']===1 && $searchPage['recordsTotal']===13,'search reaches records beyond first page');
+verifyReview(!$store->queue('RS','OTHER',array_merge($pageFilters,['q'=>'SEARCH-TARGET']))['rows'],'search preserves provider isolation');
+verifyReview(!$store->queue('RS','PPK',array_merge($pageFilters,['category'=>'koding','q'=>'SEARCH-TARGET']))['rows'],'search preserves category scope');
+verifyReview(!$store->queue('RS','PPK',array_merge($pageFilters,['q'=>"%' OR 1=1 --"]))['rows'],'search binds and escapes SQL wildcard input');
+for ($i=13; $i<=40; ++$i) {
+    $fixture=$episode; $fixture['sep']='ALL-'.str_pad((string)$i,2,'0',STR_PAD_LEFT);
+    $store->saveCheck('RS','PPK',$year,$fixture,[],Modules\Ur\Models\ReviewFindingModel::inputHash($fixture,[]),$version);
+    $pageIds[]=Modules\Ur\Models\ReviewFindingModel::key('RS','PPK',$year,$fixture['sep']);
+}
+$allRows=$store->queue('RS','PPK',array_merge($filters,['allRows'=>true,'length'=>10]));
+verifyReview(count($allRows['rows'])===41 && $allRows['recordsFiltered']===41,'full data mode returns every current episode including clear results beyond page size');
+$allCategory=$store->queue('RS','PPK',array_merge($pageFilters,['allRows'=>true]));
+verifyReview(count($allCategory['rows'])===13,'full data mode preserves category filtering');
+$bulkIds=[]; $bulkSeps=[]; $bulkSource=[];
+for ($i=0; $i<505; ++$i) {
+    $fixture=$episode; $fixture['sep']='BULK-'.str_pad((string)$i,4,'0',STR_PAD_LEFT);
+    $store->saveCheck('RS','PPK',$year,$fixture,[],Modules\Ur\Models\ReviewFindingModel::inputHash($fixture,[]),$version);
+    $bulkIds[]=Modules\Ur\Models\ReviewFindingModel::key('RS','PPK',$year,$fixture['sep']);
+    $bulkSeps[]=$fixture['sep'];
+    $bulkSource[]=['kode_rs'=>'RS','sep'=>$fixture['sep'],'mrn'=>$fixture['mrn'],'admission_date'=>$fixture['admission_date'],
+        'discharge_date'=>$fixture['discharge_date'],'tarif_rs'=>100,'total_tarif'=>200,'idrg_total_tarif'=>0,
+        'selisih_inacbg'=>$i===504?0:17,'flag_inacbg'=>$i===504?'Sama':'Lebih rendah','selisih_idrg'=>null,'flag_idrg'=>null];
+}
+$foreignSource=end($bulkSource); $foreignSource['kode_rs']='OTHER'; $foreignSource['selisih_inacbg']=999;
+$bulkSource[]=$foreignSource;
+$otherEpisode=$bulkSource[0]; $otherEpisode['mrn']='OTHER-MRN'; $otherEpisode['selisih_inacbg']=888;
+$bulkSource[]=$otherEpisode;
+$db->table('dt01_bpjs_ur_dt')->insertBatch($bulkSource);
+$profiling=true; $countQueries=0; $writeQueries=0;
+CodeIgniter\Events\Events::on('DBQuery',static function($query)use(&$profiling,&$countQueries,&$writeQueries): void {
+    if (!$profiling) return;
+    $sql=$query->getQuery();
+    if (preg_match('/^SELECT\s+COUNT\(/i',$sql)) ++$countQueries;
+    if (preg_match('/^(INSERT|UPDATE|DELETE)\b/i',$sql)) ++$writeQueries;
+});
+$bulkResult=$store->queue('RS','PPK',array_merge($filters,['allRows'=>true]));
+$profiling=false;
+$bulkRows=array_column($bulkResult['rows'],null,'sep');
+verifyReview(count($bulkRows)===546 && $bulkResult['recordsTotal']===546,'large full table retains every scoped episode');
+verifyReview($countQueries===0 && $writeQueries===0,'full table has no redundant count or data writes');
+verifyReview((int)$bulkRows['BULK-0000']['selisih_inacbg']===17 && $bulkRows['BULK-0000']['flag_inacbg']==='Lebih rendah','tariff comparison reads stored result and matches episode identity');
+verifyReview((int)$bulkRows['BULK-0504']['selisih_inacbg']===0 && $bulkRows['BULK-0504']['flag_inacbg']==='Sama','second IN group preserves zero and hospital scope');
+verifyReview($bulkRows['BULK-0504']['selisih_idrg']===null && $bulkRows['BULK-0504']['flag_idrg']===null,'large tariff lookup preserves unavailable results');
+$db->table(Modules\Ur\Models\ReviewFindingModel::CHECKS)->whereIn('check_id',$bulkIds)->delete();
+$db->table('dt01_bpjs_ur_dt')->whereIn('sep',$bulkSeps)->delete();
+$db->table(Modules\Ur\Models\ReviewFindingModel::FINDINGS)->whereIn('check_id',$pageIds)->delete();
+$db->table(Modules\Ur\Models\ReviewFindingModel::CHECKS)->whereIn('check_id',$pageIds)->delete();
 $import=new App\Models\Modelur($db);
 $import->updatestatusur('SYNTHETIC',['KODE_RS'=>'RS','SEP'=>'SYNTHETIC','TARIF_RS'=>10,'TOTAL_TARIF'=>20,'IDRG_TOTAL_TARIF'=>30]);
 verifyReview(!$store->queue('RS','PPK',$filters)['rows'],'e-Klaim import invalidates stored review');
@@ -122,8 +187,30 @@ $stored=$db->table('dt01_bpjs_ur_dt')->where('sep','IMPORTED-TEST')->get()->getR
 verifyReview($stored['proclist']==='01' && $stored['total_tarif']==120 && $stored['flag_inacbg']==='Lebih tinggi','rollback preserves source and financial flags');
 $db->query('DROP TRIGGER reject_import_review');
 verifyReview($import->updatestatusur('IMPORTED-TEST',$data,'PPK'),'import recovers after failed nested review transaction');
-$reviewPlan=$pipeline->automatedReviewPlan('RS');
-verifyReview(count($reviewPlan)===1 && (int)$reviewPlan[0]['total']===2,'combined plan includes all source episodes');
+$db->table('dt01_bpjs_ur_dt')->insert(['kode_rs'=>'RS','sep'=>'YEAR-FIXTURE','discharge_date'=>($year-1).'-01-15','synced'=>1]);
+$db->table('dt01_bpjs_ur_dt')->insert(['kode_rs'=>'OTHER','sep'=>'SCOPE-FIXTURE','discharge_date'=>$year.'-01-15']);
+$reviewPlan=$pipeline->automatedReviewPlan('RS',$year);
+verifyReview(count($reviewPlan)===1 && (int)$reviewPlan[0]['year']===$year && (int)$reviewPlan[0]['total']===2,'combined plan includes only selected year and session hospital');
+$oldPlan=$pipeline->automatedReviewPlan('RS',$year-1);
+verifyReview(count($oldPlan)===1 && (int)$oldPlan[0]['total']===1,'another year has its own independent plan');
+verifyReview($pipeline->automatedReviewPlan('RS',$year-2)===[],'empty selected year does not expand to other years');
+$metadataStore=new class($db) extends Modules\Ur\Models\ReviewFindingModel {
+    public $metadataChecks=0;
+    public function ready(): bool { ++$this->metadataChecks; return parent::ready(); }
+};
+$metadataStore->requireReady(); $metadataStore->requireReady();
+verifyReview($metadataStore->metadataChecks===1,'storage readiness checked once per model instance');
+verifyReview($pipeline->automatedReviewPlan('RS',$year,'PPK','unsynced')===[],'pending plan excludes current checks');
+$processedPlan=$pipeline->automatedReviewPlan('RS',$year,'PPK','synced');
+verifyReview((int)$processedPlan[0]['total']===2,'processed plan includes current checks');
+$foreignPlan=$pipeline->automatedReviewPlan('RS',$year,'OTHER','unsynced');
+verifyReview((int)$foreignPlan[0]['total']===2,'checks of another provider do not mark episodes processed');
+$emptyBatch=$pipeline->buildBatch('RS','PPK',$year,'','','unsynced');
+verifyReview($emptyBatch['processed']===0 && $emptyBatch['computed']===0 && $emptyBatch['next']==='','pending batch skips current checks before loading episodes');
+$db->table(Modules\Ur\Models\ReviewFindingModel::CHECKS)->where('sep','SYNTHETIC')->where('provider','PPK')->update(['rule_version'=>'old-version']);
+$outdatedPlan=$pipeline->automatedReviewPlan('RS',$year,'PPK','unsynced');
+verifyReview((int)$outdatedPlan[0]['total']===1,'outdated rule version is pending');
+$db->table(Modules\Ur\Models\ReviewFindingModel::CHECKS)->where('sep','SYNTHETIC')->where('provider','PPK')->update(['rule_version'=>$version,'is_current'=>0]);
 $session=new class { public function get($key) { return ['loggedin'=>true,'koders'=>'RS','kodeppk'=>'PPK','userid'=>'fixture'][$key] ?? null; } };
 $controller=new class($db,$session) extends Modules\Ur\Controllers\Dataeklaim {
     public function __construct($db,$session) { $this->md=new Modules\Ur\Models\DataeklaimModel($db); $this->session=$session; }
@@ -138,13 +225,33 @@ $callCombined=static function (array $post) use ($controller) {
     Config\Services::injectMock('security',new CodeIgniter\Security\Security($security));
     return $controller->synctariffs();
 };
-$response=$callCombined(['mode'=>'plan','selection'=>'unsynced']);
+$response=$callCombined(['mode'=>'plan','selection'=>'unsynced','year'=>(string)$year]);
 $body=json_decode($response->getBody(),true);
-verifyReview($response->getStatusCode()===200 && !$body['plan'] && (int)$body['reviewPlan'][0]['total']===2,'review stage available even with no remaining tariff work');
+verifyReview($response->getStatusCode()===200 && !$body['plan'] && (int)$body['reviewPlan'][0]['year']===$year && (int)$body['reviewPlan'][0]['total']===1,'pending review plan counts only stale episode despite tariff already synced');
 $response=$callCombined(['mode'=>'review','selection'=>'unsynced','year'=>(string)$year,'after'=>'','kode_rs'=>'OTHER']);
 $body=json_decode($response->getBody(),true);
-verifyReview($response->getStatusCode()===200 && $body['review']['processed']===2,'single Automated Flag endpoint executes review within session hospital');
+verifyReview($response->getStatusCode()===200 && $body['review']['processed']===1 && $body['review']['computed']===1,'pending batch rebuilds only stale episode within session scope');
+verifyReview($pipeline->automatedReviewPlan('RS',$year,'PPK','unsynced')===[],'completed pending work disappears from next plan');
+verifyReview(!$store->existing('RS','PPK',$year-1,['YEAR-FIXTURE']),'selected year review leaves other years untouched');
 verifyReview($callCombined(['mode'=>'review','selection'=>'all','year'=>[]])->getStatusCode()===422,'review stage validates year');
+foreach ([null, [], '2013', (string)($year+1), 'invalid'] as $invalidYear) {
+    verifyReview($callCombined(['mode'=>'plan','selection'=>'all','year'=>$invalidYear])->getStatusCode()===422,'plan rejects missing or invalid year');
+}
+verifyReview(Modules\Ur\Models\ReviewFindingModel::ruleVersion()===$version,'optimization does not change rule version');
+$jsonRequest=new CodeIgniter\HTTP\IncomingRequest(config('App'),new CodeIgniter\HTTP\SiteURI(config('App'),'ur/dataeklaim/review'),null,new CodeIgniter\HTTP\UserAgent());
+$jsonRequest->setMethod('get'); $jsonRequest->setHeader('X-Requested-With','XMLHttpRequest');
+$jsonRequest->setGlobal('get',['year'=>(string)$year,'format'=>'json']);
+Config\Services::injectMock('request',$jsonRequest);
+Config\Services::injectMock('response',new CodeIgniter\HTTP\Response(config('App')));
+$jsonResponse=$controller->review(); $payload=json_decode($jsonResponse->getBody(),true);
+verifyReview($jsonResponse->getStatusCode()===200 && count($payload['rows'])===2 && $payload['recordsFiltered']===2,'one scoped JSON response supplies full local table');
+$guideCodes=[];
+foreach ($payload['rows'] as $payloadRow) foreach ($payloadRow['findings'] as $finding) {
+    $guideCodes[$finding['rule_code']]=true;
+    verifyReview(!isset($finding['reviewed_by']) && !isset($finding['check_id']),'JSON findings exclude unused audit identifiers');
+}
+verifyReview(count($payload['guides'])===count($guideCodes),'guidance sent once per distinct rule');
+$db->table('dt01_bpjs_ur_dt')->whereIn('sep',['YEAR-FIXTURE','SCOPE-FIXTURE'])->delete();
 verifyReview(!method_exists($controller,'buildfindings'),'separate findings endpoint removed');
 $migration->down();
 verifyReview(!$store->ready(),'rollback drops only review storage');

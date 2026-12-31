@@ -60,7 +60,7 @@
         }
     }
 
-    $sharedStyles = $isPublicAuth ? ['geometric-banner.css', 'button-theme.css', 'typography.css', 'spatial.css'] : [
+    $sharedStyles = $isPublicAuth ? ['geometric-banner.css', 'button-theme.css', 'typography.css', 'spatial.css', 'modal-scroll.css'] : [
         'navigation-menu.css',
         'geometric-banner.css',
         'headorganization.css',
@@ -76,6 +76,7 @@
         'select-theme.css',
         'json-viewer.css',
         'spatial.css',
+        'modal-scroll.css',
     ];
     foreach ($sharedStyles as $stylesheet):
         $cssPath = 'assets/css/root/' . $stylesheet;

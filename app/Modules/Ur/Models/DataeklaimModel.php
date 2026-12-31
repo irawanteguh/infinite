@@ -26,7 +26,7 @@ class DataeklaimModel extends Model
         return $builder;
     }
 
-    public function page($koders, int $year, int $start, int $length, string $term, bool $refreshSummary = false, string $service = '', int $month = 0, string $flagInacbg = '', string $flagIdrg = '')
+    public function page($koders, int $year, int $start, int $length, string $term, bool $refreshSummary = false, string $service = '', int $month = 0, string $flagInacbg = '', string $flagIdrg = '', ?array $sessionScope = null)
     {
         foreach ([$flagInacbg, $flagIdrg] as $flag) {
             if (!in_array($flag, ['', 'Sama', 'Lebih tinggi', 'Lebih rendah'], true)) throw new \InvalidArgumentException('Filter flag tidak valid.');
@@ -35,13 +35,20 @@ class DataeklaimModel extends Model
         if ($flagInacbg !== '') $scope->where('a.flag_inacbg', $flagInacbg);
         if ($flagIdrg !== '') $scope->where('a.flag_idrg', $flagIdrg);
         $cache = service('cache');
-        $key = 'eklaim_summary_' . hash('sha256', $koders . ':' . $year . ':' . $service . ':' . $month . ':' . $flagInacbg . ':' . $flagIdrg);
+        $key = 'eklaim_summary_v2_' . \Modules\Klaim\Services\ClaimAnalytics::cacheKey(
+            $sessionScope ?? [], (string)$koders, '', [], ['year'=>$year,'service'=>$service,'month'=>$month,'ina'=>$flagInacbg,'idrg'=>$flagIdrg]
+        );
+        $pageKey = 'eklaim_page_' . hash('sha256', serialize([$key,$start,$length,$term]));
+        if ($sessionScope !== null && !$refreshSummary) {
+            $cached = $cache->get($pageKey);
+            if (is_array($cached)) return $cached;
+        }
         $summary = $refreshSummary ? null : $cache->get($key);
         if (!is_array($summary)) {
             $summary = (clone $scope)
                 ->select('COUNT(*) AS episodes, COALESCE(SUM(a.tarif_rs), 0) AS tarif_rs, COALESCE(SUM(a.total_tarif), 0) AS total_tarif, COALESCE(SUM(a.idrg_total_tarif), 0) AS idrg_total_tarif', false)
                 ->get()->getRowArray();
-            $cache->save($key, $summary, 30);
+            $cache->save($key, $summary, 120);
         }
         $builder = clone $scope;
         if ($term !== '') {
@@ -59,28 +66,30 @@ class DataeklaimModel extends Model
             ->select("DATE_FORMAT(a.admission_date, '%d.%m.%Y') AS admission_date, DATE_FORMAT(a.discharge_date, '%d.%m.%Y') AS discharge_date", false)
             ->orderBy('a.discharge_date', 'DESC')->orderBy('a.sep', 'ASC')->orderBy('a.mrn', 'ASC')
             ->limit($length, $start)->get()->getResultArray();
-        return ['recordsTotal' => (int) $summary['episodes'], 'recordsFiltered' => $filtered, 'data' => $rows, 'summary' => $summary];
+        $result = ['recordsTotal' => (int) $summary['episodes'], 'recordsFiltered' => $filtered, 'data' => $rows, 'summary' => $summary];
+        if ($sessionScope !== null) $cache->save($pageKey, $result, 120);
+        return $result;
     }
 
-    private function syncSelection(string $koders, string $selection)
+    private function syncSelection(string $koders, string $selection, int $year)
     {
-        if ($koders === '' || !in_array($selection, ['unsynced', 'synced', 'all'], true)) {
+        if ($koders === '' || !in_array($selection, ['unsynced', 'synced', 'all'], true) || $year < 2014 || $year > (int)date('Y')) {
             throw new \InvalidArgumentException('Pilihan cakupan Automated Flag tidak valid.');
         }
         $statusColumn = TariffComparison::statusColumn($this->db);
         if (!TariffComparison::available($this->db) || $statusColumn === null) {
             throw new \DomainException('Penanda status Automated Flag belum tersedia. Administrator perlu menjalankan migrasi status.');
         }
-        $builder = $this->db->table('dt01_bpjs_ur_dt AS a')->where('a.kode_rs', $koders);
+        $builder = $this->scoped($koders, $year);
         if ($selection === 'synced') $builder->where('a.synced', 1);
         if ($selection === 'unsynced') $builder->where('a.synced', 0);
         return $builder;
     }
 
-    public function tariffSyncPlan(string $koders, string $selection): array
+    public function tariffSyncPlan(string $koders, string $selection, int $year): array
     {
         // Group on the indexed timestamp; combine calendar days after aggregation.
-        $rows = $this->syncSelection($koders, $selection)
+        $rows = $this->syncSelection($koders, $selection, $year)
             ->select('a.discharge_date AS discharged_at, COUNT(*) AS total', false)
             ->groupBy('a.discharge_date')->orderBy('a.discharge_date')->get()->getResultArray();
         $days = [];
@@ -93,16 +102,13 @@ class DataeklaimModel extends Model
         return $plan;
     }
 
-    public function syncSelectedTariffs(string $koders, string $selection, string $day): int
+    public function syncSelectedTariffs(string $koders, string $selection, string $day, int $year): int
     {
-        if ($day !== 'undated' && !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $day)) {
+        if (!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $day) || (int)substr($day, 0, 4) !== $year) {
             throw new \InvalidArgumentException('Tanggal batch tidak valid.');
         }
-        $builder = $this->syncSelection($koders, $selection);
-        // Include missing dates too; all periods means every row of this hospital.
-        if ($day === 'undated') {
-            $builder->where('a.discharge_date', null);
-        } elseif (checkdate((int) substr($day, 5, 2), (int) substr($day, 8, 2), (int) substr($day, 0, 4))) {
+        $builder = $this->syncSelection($koders, $selection, $year);
+        if (checkdate((int) substr($day, 5, 2), (int) substr($day, 8, 2), (int) substr($day, 0, 4))) {
             $builder->where('a.discharge_date >=', $day . ' 00:00:00');
             if ($day === '9999-12-31') $builder->where('a.discharge_date <=', $day . ' 23:59:59.999999');
             else $builder->where('a.discharge_date <', date('Y-m-d', strtotime($day . ' +1 day')) . ' 00:00:00');

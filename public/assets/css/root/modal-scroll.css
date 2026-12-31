@@ -1,0 +1,6 @@
+/* Retain the page scrollbar without allowing the page to move behind a modal. */
+html.app-modal-scroll-active{overflow-y:var(--app-modal-page-overflow,auto)!important}
+html.app-modal-scroll-active body{overflow-x:clip!important;overflow-y:var(--app-modal-body-overflow-y,visible)!important;padding-right:var(--app-modal-page-padding-right,0px)!important}
+.modal.app-modal-scrollbar{padding-left:var(--app-modal-padding-left,0px)!important;padding-right:var(--app-modal-padding-right,0px)!important;overscroll-behavior:contain}
+.modal.app-modal-scrollbar .modal-body{overscroll-behavior-y:contain}
+.app-modal-fixed-scrollbar{padding-right:var(--app-modal-fixed-padding-right,0px)!important;margin-right:var(--app-modal-fixed-margin-right,0px)!important}

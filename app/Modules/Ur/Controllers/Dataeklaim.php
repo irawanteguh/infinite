@@ -33,6 +33,22 @@ class Dataeklaim extends BaseController
         return $this->renderReviewPage(true);
     }
 
+    public function reviewreferences()
+    {
+        if (strtoupper(request()->getMethod()) !== 'GET') return response()->setStatusCode(405)->setHeader('Allow', 'GET');
+        if (!$this->session->get('loggedin') || !$this->session->get('koders')) {
+            return response()->setStatusCode(403)->setJSON(['message' => 'Sesi organisasi belum tersedia.']);
+        }
+        try {
+            return response()->setHeader('Cache-Control', 'private, no-store')->setJSON([
+                'references' => \Modules\Ur\Config\ReviewGuidance::auditCodingReferences(),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Referensi Audit Koding gagal dibaca ({type}).', ['type' => get_class($e)]);
+            return response()->setStatusCode(503)->setJSON(['message' => 'Referensi Audit Koding belum dapat dimuat. Silakan coba kembali.']);
+        }
+    }
+
     private function renderReviewPage(bool $isReviewCharts)
     {
         $hospital = (string) $this->session->get('koders');
@@ -47,7 +63,7 @@ class Dataeklaim extends BaseController
         $after = request()->getGet('after');
         $currentYear = (int) date('Y');
         $categories = [
-            'data' => 'Kelengkapan data', 'koding' => 'Review koding', 'klinis' => 'Review klinis',
+            'data' => 'Kelengkapan Diagnosis dan Prosedur', 'koding' => 'Review koding', 'klinis' => 'Review klinis',
             'topup' => 'Kandidat top-up', 'klaim' => 'Riwayat verifikasi klaim',
         ];
         $filters = [
@@ -66,8 +82,27 @@ class Dataeklaim extends BaseController
             ]);
         }
 
+        if (request()->getGet('length') !== null) {
+            $start = request()->getGet('start') ?? '0';
+            $length = request()->getGet('length');
+            $term = request()->getGet('q') ?? '';
+            if (!is_string($start) || !ctype_digit($start) || (int)$start > 10000000
+                || !is_string($length) || !in_array($length, ['10','25','50','100'], true)
+                || !is_string($term) || mb_strlen($term) > 200) {
+                return response()->setStatusCode(422)->setBody('Parameter pencarian atau halaman tidak valid.');
+            }
+            $filters += ['start' => (int)$start, 'length' => (int)$length, 'q' => trim($term)];
+            $filters['after'] = '';
+        }
         $error = '';
-        $data = ['rows' => [], 'history' => [], 'next' => ''];
+        $data = ['rows' => [], 'history' => [], 'next' => '', 'recordsTotal' => 0, 'recordsFiltered' => 0];
+        $json = request()->isAJAX() && request()->getGet('format') === 'json';
+        if ($json) {
+            $filters['allRows'] = true;
+            $filters['start'] = 0;
+            $filters['after'] = '';
+            $filters['q'] = '';
+        }
         try {
             if (request()->isAJAX()) $data = (new InternalReviewModel())->queue(
                 $hospital, (string) $this->session->get('kodeppk'), $filters
@@ -83,6 +118,28 @@ class Dataeklaim extends BaseController
             $error = 'Antrean belum dapat dimuat. Silakan coba kembali.';
         }
 
+        if ($json) {
+            if ($error !== '') return response()->setHeader('Cache-Control', 'private, no-store')->setJSON(['message' => $error]);
+            $guides = [];
+            foreach ($data['rows'] as &$row) {
+                foreach ($row['findings'] as &$finding) {
+                    $finding = array_intersect_key($finding, array_fill_keys([
+                        'finding_id','category','rule_code','title','note','entry_status','review_status',
+                    ], true));
+                    $key = $finding['rule_code'];
+                    if (!isset($guides[$key])) $guides[$key] = \Modules\Ur\Config\ReviewGuidance::finding($finding);
+                    $finding['title'] = \App\Libraries\DisplayTerms::label((string)$finding['title']);
+                    $finding['note'] = \App\Libraries\DisplayTerms::label((string)$finding['note']);
+                }
+                unset($finding);
+            }
+            unset($row);
+            return response()->setHeader('Cache-Control', 'private, no-store')->setJSON($data + [
+                'guides' => $guides, 'categories' => $categories,
+                'parameters' => \Modules\Ur\Config\ReviewGuidance::parameters(),
+                'statuses' => \Modules\Ur\Models\ReviewFindingModel::STATUSES,
+            ]);
+        }
         if (request()->isAJAX()) return response()->setHeader('Cache-Control', 'private, no-store')->setBody(view('Modules\\Ur\\Views\\v_dataeklaimreview', $data + compact('filters', 'categories', 'error')));
 
         return view('template/dashboard-light-aside', [
@@ -141,7 +198,11 @@ class Dataeklaim extends BaseController
             $term = is_array($search) ? ($search['value'] ?? '') : '';
             if (!is_scalar($start) || !ctype_digit((string) $start) || (int) $start > 10000000 || !is_scalar($length) || !ctype_digit((string) $length) || !in_array((int) $length, [10, 25, 50, 100], true)) throw new \InvalidArgumentException('Parameter halaman tidak valid.');
             if (!is_string($term) || mb_strlen($term) > 200) throw new \InvalidArgumentException('Pencarian maksimal 200 karakter.');
-            $result = $this->md->page((string) $koders, (int) $year, (int) $start, (int) $length, trim($term), request()->getPost('refreshSummary') === '1', $service, (int) $month, $flags[0], $flags[1]);
+            $refresh = request()->getPost('refreshSummary') === '1';
+            $scope = [$this->session->get('groupid'),$this->session->get('orgid'),$this->session->get('userid'),session_id()];
+            $this->session->close();
+            if ($refresh) \Modules\Klaim\Services\ClaimAnalytics::invalidate();
+            $result = $this->md->page((string) $koders, (int) $year, (int) $start, (int) $length, trim($term), $refresh, $service, (int) $month, $flags[0], $flags[1], $scope);
             return response()->setJSON(['draw' => $draw, 'responseCode' => '00'] + $result);
         } catch (\InvalidArgumentException $e) {
             return response()->setStatusCode(422)->setJSON(['draw' => $draw, 'responseDesc' => $e->getMessage()]);
@@ -193,23 +254,32 @@ class Dataeklaim extends BaseController
             if (!is_string($selection) || !in_array($selection, ['unsynced', 'synced', 'all'], true)) {
                 throw new \InvalidArgumentException('Pilih baris belum diproses, sudah diproses, atau semua baris.');
             }
+            $year = request()->getPost('year');
+            if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || (int)$year < 2014 || (int)$year > (int)date('Y')) {
+                throw new \InvalidArgumentException('Pilih tahun Automated Flag yang valid.');
+            }
             if (request()->getPost('mode') === 'review') {
                 $year=request()->getPost('year'); $after=request()->getPost('after') ?? '';
                 if (!is_string($year) || !preg_match('/^[0-9]{4}$/D',$year) || (int)$year<2014 || (int)$year>(int)date('Y')
                     || !is_string($after) || strlen($after)>100) throw new \InvalidArgumentException('Batch temuan tidak valid.');
-                $result=(new InternalReviewModel())->buildBatch($koders,(string)$this->session->get('kodeppk'),(int)$year,'',$after);
+                $result=(new InternalReviewModel())->buildBatch($koders,(string)$this->session->get('kodeppk'),(int)$year,'',$after,$selection);
                 return $this->syncResponse(200,'Pemeriksaan temuan tersimpan.')->setJSON(['responseCode'=>'00','review'=>$result,'csrfName'=>csrf_token(),'csrfHash'=>csrf_hash()]);
             }
             if (request()->getPost('mode') === 'plan') {
-                $reviewPlan=(new InternalReviewModel())->automatedReviewPlan($koders);
-                $plan = $this->md->tariffSyncPlan($koders, $selection);
+                $year = request()->getPost('year');
+                if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || (int)$year < 2014 || (int)$year > (int)date('Y')) {
+                    throw new \InvalidArgumentException('Pilih tahun pemeriksaan temuan yang valid.');
+                }
+                $reviewPlan=(new InternalReviewModel())->automatedReviewPlan($koders, (int)$year, (string)$this->session->get('kodeppk'), $selection);
+                $plan = $this->md->tariffSyncPlan($koders, $selection, (int)$year);
                 return $this->syncResponse(200, 'Cakupan siap.')->setJSON([
                     'responseCode' => '00', 'plan' => $plan, 'reviewPlan' => $reviewPlan, 'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
                 ]);
             }
             $day = request()->getPost('day');
-            if (!is_string($day) || ($day !== 'undated' && !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $day))) throw new \InvalidArgumentException('Tanggal batch tidak valid.');
-            $updated = $this->md->syncSelectedTariffs($koders, $selection, $day);
+            if (!is_string($day) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $day) || (int)substr($day, 0, 4) !== (int)$year) throw new \InvalidArgumentException('Tanggal batch harus sesuai tahun yang dipilih.');
+            $updated = $this->md->syncSelectedTariffs($koders, $selection, $day, (int)$year);
+            if ($updated > 0) \Modules\Klaim\Services\ClaimAnalytics::invalidate();
             return $this->syncResponse(200, 'Automated Flag selesai sesuai pilihan cakupan.', $updated);
         } catch (\CodeIgniter\Security\Exceptions\SecurityException $e) {
             return $this->syncResponse(403, 'Token keamanan berakhir. Muat ulang halaman lalu coba lagi.');

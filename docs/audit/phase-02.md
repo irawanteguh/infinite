@@ -42,7 +42,7 @@ Untuk menghindari ambiguitas, `X` pada kolom controller merujuk ke `app/Modules/
 | ur/auditmedik | Auditmedik | U | Klinis, catatan audit | sedang | rawdata, catatan kasus terpilih |
 | ur/dm | Dm | U | Klinis, kohort khusus | sedang | D S, E11.9 dengan prosedur 96.71 atau 96.72 |
 | ur/icu | Icu | U | Klinis, kohort khusus | sedang | D S, icu_indikator selain 0 |
-| ur/malnutrisi | Malnutrisi | U | Klinis, kohort khusus | sedang | D S, klasifikasi diagnosis dan lama rawat |
+| ur/malnutrisi | Disease-Related Malnutrition | U | Klinis, kohort khusus | sedang | D S, klasifikasi diagnosis dan lama rawat |
 | ur/pneumonia | Pneumonia | U | Klinis, kohort khusus | sedang | D S, kriteria J12–J18 dan J22 |
 | ur/tumor | Tumor | U | Klinis, kohort khusus | sedang | D S, tumor.json |
 | ur/ventilator | Ventilator | U | Klinis, kohort khusus | sedang | D S, prosedur ventilasi |

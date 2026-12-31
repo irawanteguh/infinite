@@ -38,17 +38,22 @@ $migration->up();
 $migration->up();
 verifySyncIndex(count($db->getIndexData('dt01_bpjs_ur_dt')) === 1, 'index creation and idempotency');
 $model = new DataeklaimModel($db);
-$plan = $model->tariffSyncPlan('RS','unsynced');
+$plan = $model->tariffSyncPlan('RS','unsynced',2026);
 verifySyncIndex(strpos((string)$db->getLastQuery(), 'DATE(') === false, 'plan groups indexed timestamp without DATE');
-verifySyncIndex(array_column($plan,'total','day') === ['undated'=>1,'2026-01-01'=>3,'2026-01-02'=>1], 'calendar day merge and missing dates');
-verifySyncIndex($model->syncSelectedTariffs('RS','unsynced','2026-01-01') === 3, 'whole day with time boundaries');
+verifySyncIndex(array_column($plan,'total','day') === ['2026-01-01'=>3,'2026-01-02'=>1], 'calendar day merge limited to selected year');
+verifySyncIndex($model->syncSelectedTariffs('RS','unsynced','2026-01-01',2026) === 3, 'whole day with time boundaries');
 verifySyncIndex(strpos((string)$db->getLastQuery(), 'DATE(') === false, 'standard batch uses indexable date range');
 verifySyncIndex($db->table('dt01_bpjs_ur_dt')->where('discharge_date','2026-01-02 00:00:00')->get()->getRowArray()['synced'] == 0, 'next midnight excluded');
 verifySyncIndex($db->table('dt01_bpjs_ur_dt')->where('kode_rs','OTHER')->get()->getRowArray()['synced'] == 0, 'hospital boundary preserved');
-verifySyncIndex($model->syncSelectedTariffs('RS','unsynced','undated') === 1, 'missing date batch');
-verifySyncIndex($model->syncSelectedTariffs('RS','synced','2026-01-01') === 0, 'repeat remains idempotent');
-verifySyncIndex(array_sum(array_column($model->tariffSyncPlan('RS','all'),'total')) === 6, 'all periods retained');
-verifySyncIndex(array_sum(array_column($model->tariffSyncPlan('RS','synced'),'total')) === 5, 'synced selection');
+foreach (['undated','2025-12-31'] as $invalidDay) {
+    try { $model->syncSelectedTariffs('RS','all',$invalidDay,2026); throw new RuntimeException('Out of year batch accepted'); }
+    catch (InvalidArgumentException $e) { ++$checks; }
+}
+verifySyncIndex($db->table('dt01_bpjs_ur_dt')->where('discharge_date',null)->get()->getRowArray()['synced'] == 0, 'missing date left untouched');
+verifySyncIndex($db->table('dt01_bpjs_ur_dt')->where('discharge_date','2025-12-31 23:59:59')->get()->getRowArray()['selisih_inacbg'] === null, 'other year flags left untouched');
+verifySyncIndex($model->syncSelectedTariffs('RS','synced','2026-01-01',2026) === 0, 'repeat remains idempotent');
+verifySyncIndex(array_sum(array_column($model->tariffSyncPlan('RS','all',2026),'total')) === 4, 'all statuses limited to chosen year');
+verifySyncIndex(array_sum(array_column($model->tariffSyncPlan('RS','synced',2026),'total')) === 3, 'synced selection limited to chosen year');
 $migration->down();
 verifySyncIndex(!$db->getIndexData('dt01_bpjs_ur_dt') && $db->table('dt01_bpjs_ur_dt')->countAllResults() === 7, 'rollback removes only index');
 echo "PASS $checks sync index checks (isolated SQLite).\n";

@@ -56,13 +56,25 @@ class InternalReviewModel extends DataeklaimModel
         return (new ReviewFindingModel($this->db))->trend($hospital,$provider,$year,$service);
     }
 
-    public function automatedReviewPlan(string $hospital): array
+    private function applyReviewSelection($builder, string $hospital, string $provider, int $year, string $selection, string $version)
     {
+        if (!in_array($selection, ['unsynced', 'synced', 'all'], true)) throw new \InvalidArgumentException('Pilihan status temuan tidak valid.');
+        if ($selection === 'all') return $builder;
+        $checked = $this->db->table(ReviewFindingModel::CHECKS . ' AS review_check')->select('1', false)
+            ->where('review_check.kode_rs', $hospital)->where('review_check.provider', $provider)
+            ->where('review_check.period_year', $year)->where('review_check.sep = a.sep', null, false)
+            ->where('review_check.is_current', 1)->where('review_check.rule_version', $version)->getCompiledSelect();
+        return $builder->where(($selection === 'unsynced' ? 'NOT EXISTS (' : 'EXISTS (') . $checked . ')', null, false);
+    }
+
+    public function automatedReviewPlan(string $hospital, int $year, string $provider = '', string $selection = 'all'): array
+    {
+        if ($year < 2014 || $year > (int)date('Y')) throw new \InvalidArgumentException('Tahun temuan tidak valid.');
         (new ReviewFindingModel($this->db))->requireReady();
-        return $this->db->table('dt01_bpjs_ur_dt')->select('YEAR(discharge_date) AS year, COUNT(DISTINCT sep) AS total',false)
-            ->where('kode_rs',$hospital)->where('sep !=','')->where('discharge_date >=','2014-01-01')
-            ->where('discharge_date <',sprintf('%04d-01-01',(int)date('Y')+1))
-            ->groupBy('YEAR(discharge_date)',false)->orderBy('year')->get()->getResultArray();
+        $builder = $this->scoped($hospital, $year)->where('a.sep !=', '');
+        $builder = $this->applyReviewSelection($builder, $hospital, $provider, $year, $selection, ReviewFindingModel::ruleVersion());
+        $total = (int)$builder->select('COUNT(DISTINCT a.sep) AS total', false)->get()->getRow()->total;
+        return $total ? [['year' => $year, 'total' => $total]] : [];
     }
 
     public function buildPlan(string $hospital, int $year, string $service): int
@@ -71,11 +83,13 @@ class InternalReviewModel extends DataeklaimModel
         return (int)$this->scoped($hospital,$year,$service)->where('a.sep !=','')->select('COUNT(DISTINCT a.sep) AS total',false)->get()->getRow()->total;
     }
 
-    public function buildBatch(string $hospital, string $provider, int $year, string $service, string $after): array
+    public function buildBatch(string $hospital, string $provider, int $year, string $service, string $after, string $selection = 'all'): array
     {
         $store=new ReviewFindingModel($this->db);
         $store->requireReady();
         $builder=$this->sourceEpisodes($hospital,$year,$service);
+        $version=ReviewFindingModel::ruleVersion();
+        $builder=$this->applyReviewSelection($builder,$hospital,$provider,$year,$selection,$version);
         if ($after!=='') $builder->where('a.sep >',$after);
         $raw=$builder->limit(101)->get()->getResultArray();
         $more=count($raw)>100;
@@ -83,7 +97,6 @@ class InternalReviewModel extends DataeklaimModel
         $episodes=[];
         foreach ($raw as $row) if (!isset($episodes[$row['sep']])) $episodes[$row['sep']]=$row;
         $history=$this->history($provider,array_values($episodes));
-        $version=ReviewFindingModel::ruleVersion();
         $existing=$store->existing($hospital,$provider,$year,array_keys($episodes));
         $computed=0;
         foreach ($episodes as $row) {

@@ -151,7 +151,7 @@ checkTariff($call('post')->getStatusCode() === 403 && !$recording->calls, 'login
 $session->values = ['loggedin' => true];
 checkTariff($call('post')->getStatusCode() === 403 && !$recording->calls, 'session hospital required');
 $session->values['koders'] = 'RS';
-$valid = ['selection' => 'all', 'day' => $year . '-01-15'];
+$valid = ['selection' => 'all', 'day' => $year . '-01-15', 'year' => (string)$year];
 checkTariff($call('post', $valid, false)->getStatusCode() === 403 && !$recording->calls, 'CSRF required');
 foreach (['selection' => 'invalid', 'day' => 'invalid', 'selection-array' => []] as $key => $value) {
     checkTariff($call('post', array_merge($valid, [$key === 'selection-array' ? 'selection' : $key => $value]))->getStatusCode() === 422 && !$recording->calls, 'invalid request filter rejected');
@@ -159,7 +159,7 @@ foreach (['selection' => 'invalid', 'day' => 'invalid', 'selection-array' => []]
 $response = $call('post', $valid + ['kode_rs' => 'OTHER', 'search' => ['value' => 'ignored']]);
 $body = json_decode($response->getBody(), true);
 checkTariff($response->getStatusCode() === 200 && $body['updated'] === 7 && $body['responseCode'] === '00', 'sync response');
-checkTariff($recording->calls === [['RS', 'all', $year . '-01-15']], 'controller uses session hospital and validated filters');
+checkTariff($recording->calls === [['RS', 'all', $year . '-01-15', $year]], 'controller uses session hospital and validated filters');
 checkTariff(isset($body['csrfName'], $body['csrfHash']) && $body['csrfHash'] !== str_repeat('a', 32), 'rotated CSRF returned');
 
 require APPPATH . 'Modules/Ur/Database/2026-12-30-000002_AddTariffSyncStatus.php';
@@ -170,13 +170,13 @@ $renameStatus = new Modules\Ur\Database\RenameSynced();
 $renameStatus->up();
 checkTariff($db->table('dt01_bpjs_ur_dt')->where('SEP', 'equal')->get()->getRowArray()['synced'] == 1, 'legacy result recognized');
 checkTariff($db->table('dt01_bpjs_ur_dt')->where('SEP', 'missing-rs')->get()->getRowArray()['synced'] == 0, 'legacy null result remains unknown');
-$plan = $model->tariffSyncPlan('RS', 'unsynced');
-checkTariff(array_sum(array_column($plan, 'total')) >= 3, 'unsynced scope covers all periods');
-foreach ($plan as $batch) $model->syncSelectedTariffs('RS', 'unsynced', $batch['day']);
-checkTariff(!$model->tariffSyncPlan('RS', 'unsynced'), 'null results marked processed');
-checkTariff(array_sum(array_column($model->tariffSyncPlan('RS', 'synced'), 'total')) === 13, 'all hospital rows including other years and missing dates');
+$plan = $model->tariffSyncPlan('RS', 'unsynced', $year);
+checkTariff(array_sum(array_column($plan, 'total')) >= 3, 'unsynced scope covers selected year');
+foreach ($plan as $batch) $model->syncSelectedTariffs('RS', 'unsynced', $batch['day'], $year);
+checkTariff(!$model->tariffSyncPlan('RS', 'unsynced', $year), 'null results marked processed');
+checkTariff(array_sum(array_column($model->tariffSyncPlan('RS', 'synced', $year), 'total')) === $model->page('RS', $year, 0, 10, '', true)['recordsTotal'], 'synced count limited to selected year');
 checkTariff($db->table('dt01_bpjs_ur_dt')->where('KODE_RS', 'OTHER')->get()->getRowArray()['synced'] == 0, 'selection preserves tenant');
-checkTariff($model->syncSelectedTariffs('RS', 'synced', $year . '-01-15') === 0, 'synced repeat preserves matching values');
+checkTariff($model->syncSelectedTariffs('RS', 'synced', $year . '-01-15', $year) === 0, 'synced repeat preserves matching values');
 $renameStatus->down();
 $statusMigration->down();
 $migration->down();

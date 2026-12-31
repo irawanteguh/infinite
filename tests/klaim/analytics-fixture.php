@@ -12,7 +12,8 @@ function seedAnalytics($db): void
     $fees = implode(' DECIMAL(14,2), ', \Modules\Klaim\Services\ClaimAnalytics::COMPONENTS) . ' DECIMAL(14,2)';
     $db->query("CREATE TABLE dt01_bpjs_ur_dt (kode_rs VARCHAR(8),discharge_date DATE,ptd VARCHAR(2),sep VARCHAR(32),
         dpjp VARCHAR(100),diaglist VARCHAR(50),proclist VARCHAR(50),inacbg VARCHAR(16),sl VARCHAR(8),los INTEGER,
-        tarif_rs DECIMAL(14,2),total_tarif DECIMAL(14,2),idrg_total_tarif DECIMAL(14,2),$fees)");
+        tarif_rs DECIMAL(14,2),total_tarif DECIMAL(14,2),idrg_total_tarif DECIMAL(14,2),
+        selisih_inacbg DECIMAL(19,2),selisih_idrg DECIMAL(19,2),flag_inacbg VARCHAR(20),$fees)");
     $db->query("CREATE TABLE dt01_bpjs_pending_klaim (KODEPPK VARCHAR(8),TGLPULANG DATE,JNSPEL VARCHAR(2),NOSEP VARCHAR(32),
         STATUS VARCHAR(24),PENGAJUAN DECIMAL(14,2),ALGORITMA_TYPE VARCHAR(100),KDINACBG VARCHAR(16),SL VARCHAR(8))");
     $db->query("CREATE INDEX fixture_rs ON dt01_bpjs_ur_dt(kode_rs, discharge_date, ptd)");
@@ -28,6 +29,10 @@ function seedAnalytics($db): void
         ('RS','$year-12-31','1','','Gamma',NULL,NULL,NULL,NULL,2,10,10,NULL,4),
         ('RS','$prior-01-01','1','OLD','Alpha','A01','01','G1','I',1,40,50,NULL,0),
         ('X','$year-01-01','1','S1','Outside','Z99','99','GX','III',10,50000,50000,50000,50000)");
+    // Synthetic stored results mirror the fixture's baseline financial inputs.
+    $db->query("UPDATE dt01_bpjs_ur_dt SET selisih_inacbg = total_tarif - tarif_rs,
+        flag_inacbg = CASE WHEN total_tarif IS NULL OR tarif_rs IS NULL THEN NULL
+        WHEN total_tarif < tarif_rs THEN 'Lebih rendah' WHEN total_tarif > tarif_rs THEN 'Lebih tinggi' ELSE 'Sama' END");
     $db->query("INSERT INTO dt01_bpjs_pending_klaim VALUES
         ('PPK','$year-01-01','1','S1','PENDING',90,'Medis.','G1','I'),
         ('PPK','$year-01-01','1','S1',' pending ',NULL,'Medis.','G1','I'),

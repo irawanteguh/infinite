@@ -76,6 +76,20 @@ class CasemixindexModel extends Model
         ];
     }
 
+    public function chart(string $hospital, int $year, array $scope, bool $refresh = false): array
+    {
+        $key = 'ur_cmi_chart_v1_' . \Modules\Klaim\Services\ClaimAnalytics::cacheKey(
+            $scope, $hospital, '', [], ['year' => (string) $year]
+        );
+        if (!$refresh) {
+            $cached = service('cache')->get($key);
+            if (is_array($cached)) return $cached;
+        }
+        $rows = $this->monthlyCmi($hospital, $year);
+        service('cache')->save($key, $rows, 120);
+        return $rows;
+    }
+
     // Preserve the monthly response contracts of existing endpoints.
     private function monthly($koders, $periode, $field, $key, $master = [])
     {

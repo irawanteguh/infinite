@@ -43,7 +43,15 @@ class Casemixindex extends BaseController
             ]);
         }
         try {
-            $result = $this->md->$method($koders, (int) $year);
+            if ($method === 'chart') {
+                $scope = [$this->session->get('groupid'), $this->session->get('orgid'),
+                    $this->session->get('userid'), session_id()];
+                $refresh = request()->getPost('refresh') === '1';
+                $this->session->close();
+                $result = $this->md->chart((string) $koders, (int) $year, $scope, $refresh);
+            } else {
+                $result = $this->md->$method($koders, (int) $year);
+            }
             return response()->setJSON([
                 'responseCode' => '00', 'responseHead' => 'success',
                 'responseDesc' => 'Data berhasil dimuat.', 'responseResult' => $result
@@ -57,6 +65,7 @@ class Casemixindex extends BaseController
     }
 
     public function summary() { return $this->dataResponse('summary'); }
+    public function cmi() { return $this->dataResponse('chart'); }
     public function datakelompokkasus() { return $this->dataResponse('datakelompokkasus'); }
     public function datacmg() { return $this->dataResponse('datacmg'); }
     public function dataseveritylevel() { return $this->dataResponse('dataseveritylevel'); }

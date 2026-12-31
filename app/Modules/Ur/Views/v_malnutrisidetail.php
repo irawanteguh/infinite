@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="<?= base_url('assets/css/ur/malnutrisi.css?v=' . filemtime(FCPATH . 'assets/css/ur/malnutrisi.css')) ?>">
 <div id="ur-executive" class="prem-page pe-dashboard ur-dashboard mal-page">
     <section class="ur-hero app-page-heading">
-        <div><h1>Daftar kasus malnutrisi dengan LOS &lt; 7 hari</h1><p>Episode rawat inap dengan kode diagnosis E40–E45.</p></div>
+        <div><h1>Daftar kasus Disease-Related Malnutrition dengan LOS &lt; 7 hari</h1><p>Episode rawat inap dengan kode diagnosis E40–E45.</p></div>
     </section>
     <section class="prem-card ur-filterbar app-filter-card" aria-labelledby="mal-detail-filter-title">
         <div class="ur-filter-heading app-filter-heading">

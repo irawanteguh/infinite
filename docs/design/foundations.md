@@ -107,4 +107,6 @@ Panel **Dasar pembacaan** memakai latar teal muda, aksen di atas, dua kolom pada
 
 Modal berpusat di layar dan memiliki judul, isi singkat, serta tombol tutup. Modal detail mengambil data dari baris yang dipilih. Modal ringkasan mengikuti filter yang telah diterapkan.
 
+Scrollbar halaman yang sebelumnya tersedia tetap terlihat saat modal Bootstrap dibuka, sementara posisi halaman belakang dikunci. Gunakan [helper modal bersama](../../public/assets/js/root/modalscroll.js) dan [CSS scrollbar modal](../../public/assets/css/root/modal-scroll.css), yang dimuat template bersama. Kompensasi padding body, modal, serta fixed/sticky mengikuti posisi awal; semuanya dipulihkan setelah modal terakhir ditutup, termasuk modal bertumpuk atau yang dihapus dari DOM. Jangan menambahkan kompensasi scrollbar/header khusus per modul. Dropdown Select2 dan scroll isi modal tetap memakai mekanisme bersama.
+
 [Tipografi bersama](../../public/assets/css/root/typography.css) · [Layout bersama](../../public/assets/css/root/compact-layout.css) · [Palet bersama](../../public/assets/css/root/theme-palette.css) · [Tema tombol](../../public/assets/css/root/button-theme.css) · [CSS contoh](../../public/assets/css/developer/testingpage.css)

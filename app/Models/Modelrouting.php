@@ -38,7 +38,12 @@ class Modelrouting extends Model{
             $query .= ' FOR UPDATE';
         }
 
-        return $this->db->query($query)->getResultArray();
+        $rows = $this->db->query($query)->getResultArray();
+        if ($activeOnly) foreach ($rows as &$row) {
+            if (is_string($row['modules_name'])) $row['modules_name'] = \App\Libraries\DisplayTerms::label($row['modules_name']);
+        }
+        unset($row);
+        return $rows;
     }
 
     /**
